@@ -1,0 +1,22 @@
+# İşletim sistemi
+.DS_Store
+Thumbs.db
+
+# Gizli bilgiler
+.env
+.env.*
+!.env.example
+
+# Editör ve araçlar
+.idea/
+.vscode/
+.claude/settings.local.json
+
+# Bağımlılık ve derleme çıktıları
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+dist/
+build/
