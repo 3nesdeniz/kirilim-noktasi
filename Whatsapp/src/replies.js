@@ -193,11 +193,11 @@ export function formatResult(result, { voice = false, imageCheck = false, card =
   const title = result.status === 'done' ? TITLES[result.level] : undefined
   if (!title) throw new Error('tanınmayan cevap')
 
-  // Kart gidiyorsa seviye ve renk görselde yazar; altındaki metin çok kısa, tek cümledir.
-  // Kart gönderilemezse üstte renk çubuğu ve seviye yazılır. Uzun açıklama gönderilmez.
-  const head = card
-    ? summaryOf(result)
-    : [BARS[result.level].repeat(5), title, summaryOf(result)].filter(Boolean).join('\n')
+  // Kart gidiyorsa renk görseldedir (üzerinde yazı yok); altına seviye adı ve çok kısa tek cümle yazılır.
+  // Kart gönderilemezse üstte renk çubuğu da yazılır. Uzun açıklama gönderilmez.
+  const head = (card ? [title, summaryOf(result)] : [BARS[result.level].repeat(5), title, summaryOf(result)])
+    .filter(Boolean)
+    .join('\n')
   const parts = head ? [head] : []
   if (result.level === 'no_known_threat' && voice) parts.push('Ses yanlış anlaşılmış olabilir; yazarak da kontrol edin.')
   if (result.model_failed) parts.push('Eksik kontrol: sonuç eksik olabilir.')

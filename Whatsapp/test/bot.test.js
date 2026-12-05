@@ -149,7 +149,7 @@ test('sonuç tek bakışta okunur: renk çubuğu, seviye ve ne yapılacağı; ye
   }
 })
 
-test('kart: seviye görselde, altında yalnızca tek cümle; başlık ve renk çubuğu yazıyla tekrarlanmaz', async () => {
+test('kart: renk görselde; altında seviye adı ve tek cümle, renk çubuğu yok', async () => {
   const cards = []
   const { bot, sent } = setup(
     [done('high_risk', { explanation: `${LONG} IBAN TR12 0000 0000 0000 0000 0000 34 ptt-kargo.example`, rule_reason: 'Kural.' })],
@@ -161,9 +161,10 @@ test('kart: seviye görselde, altında yalnızca tek cümle; başlık ve renk ç
   assert.equal(cards[0].level, 'high_risk')
   assert.equal(cards[0].phone, PHONE)
   const caption = cards[0].text
-  assert.doesNotMatch(caption, /Yüksek risk|🟥|🟨|🟦/)
+  assert.equal(caption.split('\n')[0], '*Yüksek risk*') // görselde yazı olmadığı için ad burada
+  assert.doesNotMatch(caption, /🟥|🟨|🟦/)
   assert.match(caption, /TR12 •••• 34|ptt-kargo\[\.\]example/)
-  assert.ok(caption.split('\n').length <= 2) // tek cümle
+  assert.equal(caption.split('\n').length, 2) // ad ve tek cümle
   // Sonuç görsel olarak gitti; yazı olarak ikinci kez gönderilmez.
   assert.equal(sent.filter((message) => message.includes('Yüksek risk')).length, 0)
 })
@@ -208,7 +209,7 @@ test('açıklama gönderilmez: "?" yazmak sıradan bir mesajdır, görselin alt�
     { sendCard: async (_, level, text) => cards.push({ level, text }) },
   )
   await bot.handle(PHONE, text('Anne acil para gönder', 'yes'))
-  assert.equal(cards[0].text, 'Parayı göndermeyin, önce kişiyi sesli arayın.')
+  assert.equal(cards[0].text, '*Yüksek risk*\nParayı göndermeyin, önce kişiyi sesli arayın.')
   assert.doesNotMatch(cards[0].text, /Kural|Yapay zeka değerlendirmesi|\?/)
 
   await bot.handle(PHONE, text('?'))
@@ -217,12 +218,15 @@ test('açıklama gönderilmez: "?" yazmak sıradan bir mesajdır, görselin alt�
 
 test('açıklama yoksa seviyeye göre kısa bir öneri yazılır; kart altsız kalmaz', () => {
   const caption = (level) => formatResult({ status: 'done', level, explanation: '' }, { card: true })
-  assert.equal(caption('high_risk'), 'Para, parola ya da kod vermeyin.')
-  assert.equal(caption('suspicious'), 'Emin değilseniz kişiyi bildiğiniz numaradan arayın.')
-  assert.equal(caption('no_known_threat'), 'Yine de dikkatli olun.')
+  assert.equal(caption('high_risk'), '*Yüksek risk*\nPara, parola ya da kod vermeyin.')
+  assert.equal(caption('suspicious'), '*Şüpheli*\nEmin değilseniz kişiyi bildiğiniz numaradan arayın.')
+  assert.equal(caption('no_known_threat'), '*Bilinen tehdit bulunamadı*\nYine de dikkatli olun.')
 })
 
 test('sesli anlatım ve eksik kontrol uyarıları tek kısa satırdır', () => {
   const out = formatResult(done('no_known_threat', { model_failed: true }), { voice: true, card: true })
-  assert.equal(out, 'Yine de dikkatli olun.\n\nSes yanlış anlaşılmış olabilir; yazarak da kontrol edin.\n\nEksik kontrol: sonuç eksik olabilir.')
+  assert.equal(
+    out,
+    '*Bilinen tehdit bulunamadı*\nYine de dikkatli olun.\n\nSes yanlış anlaşılmış olabilir; yazarak da kontrol edin.\n\nEksik kontrol: sonuç eksik olabilir.',
+  )
 })

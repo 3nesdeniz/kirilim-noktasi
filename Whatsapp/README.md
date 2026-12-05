@@ -72,7 +72,7 @@ API olmadan denemek için `KALKAN_REGISTRY=kayitlar.json` (örnek: `kayitlar.exa
 - **Yüksek risk** özeti yöneticiye kendiliğinden gider ve kişiye söylenir. **Şüpheli** sonuçta önce "paylaşalım mı?" diye sorulur; cevapsız kalırsa paylaşılmaz. Kurucuya sorulmaz.
 - API'ye yalnızca seviye, kural kimlikleri ve göstergeler (alan adı, IBAN, telefon; API özetini saklar) gider. Mesaj ve model gerekçesi gitmez.
 - Motor `ai_image_guess` derse cevaba "Bu görsel yapay zekayla üretilmiş olabilir. Bu bir tahmindir." eklenir; seviyeyi değiştirmez.
-- Sonuç tek bakışta okunur: seviye bir **düz renkli kart görseli** olarak gider (`assets/*.png`, üzerinde yalnızca seviye adı: kırmızı yüksek risk, kehribar şüpheli, gri-mavi bilinen tehdit bulunamadı; yeşil yok) ve görselin altında çok kısa tek bir cümle yazar ("ne yapmalı"). Uzun açıklama ve gerekçeler WhatsApp'a gönderilmez. Kart gönderilemezse aynı sonuç yazı olarak (üstte 🟥/🟨/🟦 çubuğu) gider. Kartlar `python3 tool/make-cards.py` ile yeniden üretilir (Pillow gerekir).
+- Sonuç tek bakışta okunur: **yazısız, düz zeminde ışımalı bir renk kartı** gider (`assets/*.png`: koyu kırmızı yüksek risk, kehribar şüpheli, sakin mavi bilinen tehdit bulunamadı; yeşil yok) ve görselin altında seviye adı ile çok kısa tek bir cümle yazar ("ne yapmalı"). Uzun açıklama ve gerekçeler WhatsApp'a gönderilmez. Kart gönderilemezse aynı sonuç yazı olarak (üstte 🟥/🟨/🟦 çubuğu) gider. Kartlar `python3 tool/make-cards.py` ile yeniden üretilir (Pillow gerekir).
 - Motor hata verirse ya da cevap tanınmazsa seviye söylenmez.
 - Cevapta IBAN maskelenir, `.gov.tr` dışındaki adresler tıklanamaz yazılır (`ornek[.]com`).
 
