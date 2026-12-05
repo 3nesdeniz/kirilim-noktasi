@@ -36,6 +36,7 @@ class ProfileTab extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isFounder = account.roleOf(viewer) == Role.founder;
+    final isCorporate = account.isCorporate;
     final name = account.nameOf(viewer);
 
     Widget section(String title, List<Feature> features) => Column(
@@ -114,7 +115,9 @@ class ProfileTab extends StatelessWidget {
                                 style: theme.textTheme.bodyLarge,
                               ),
                               Text(
-                                account.roleOf(viewer).label,
+                                isCorporate
+                                    ? 'Kurum yöneticisi'
+                                    : account.roleOf(viewer).label,
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   color: colors.onSurfaceVariant,
                                 ),
@@ -131,7 +134,8 @@ class ProfileTab extends StatelessWidget {
                 const SizedBox(height: 10),
                 _Subscription(
                   account: account,
-                  onChange: isFounder
+                  // Kurumsal hesap pakete bağlıdır; paket değiştirilemez.
+                  onChange: isFounder && !isCorporate
                       ? () => onOpen(
                           ChangePlanPage(account: account, viewer: viewer),
                         )
@@ -230,7 +234,10 @@ class ProfileTab extends StatelessWidget {
                       title: isFounder
                           ? 'Hesabınız silinsin mi?'
                           : 'Gruptan ayrılmak istiyor musunuz?',
-                      body: isFounder
+                      body: isCorporate
+                          ? 'Hesabınız ve kurumunuzun tüm saldırı grupları '
+                                'silinir. Geri alınamaz.'
+                          : isFounder
                           ? 'Hesabınız ve grubunuzun tüm kayıtları silinir. '
                                 'Geri alınamaz.'
                           : 'Artık bu grubun uyarılarını göremezsiniz.',
@@ -267,6 +274,7 @@ class _Subscription extends StatelessWidget {
     final colors = theme.colorScheme;
     final limit = account.plan.personLimit;
     final count = account.protectedCount;
+    final organization = account.organization;
 
     return Material(
       color: colors.surface,
@@ -284,13 +292,21 @@ class _Subscription extends StatelessWidget {
                 fontSize: 19,
               ),
             ),
-            Text(
-              limit == null
-                  ? '$count korunan kişi'
-                  : '$count / $limit korunan kişi',
-              style: theme.textTheme.bodyLarge,
-            ),
-            if (limit != null)
+            if (organization != null) ...[
+              Text(organization.name, style: theme.textTheme.bodyLarge),
+              Text(
+                '${organization.range.label} · '
+                'Katılan çalışan: ${organization.joined}',
+                style: theme.textTheme.bodyLarge,
+              ),
+            ] else
+              Text(
+                limit == null
+                    ? '$count korunan kişi'
+                    : '$count / $limit korunan kişi',
+                style: theme.textTheme.bodyLarge,
+              ),
+            if (limit != null && organization == null)
               ExcludeSemantics(
                 child: LinearProgressIndicator(
                   value: (count / limit).clamp(0, 1),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../account/account.dart';
+import '../corporate/organization_page.dart';
 import '../home/home_page.dart';
 import '../people/add_people_page.dart';
 import '../widgets/step_page.dart';
@@ -20,6 +21,16 @@ class _PlanPageState extends State<PlanPage> {
   void _continue() {
     final accounts = widget.accounts;
     final account = widget.account;
+    // Kurumsal hesapta üçüncü adım kişi eklemek değil, kurumu tanıtmaktır.
+    if (account.isCorporate) {
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) =>
+              OrganizationPage(accounts: accounts, account: account),
+        ),
+      );
+      return;
+    }
     Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => AddPeoplePage(

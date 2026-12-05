@@ -305,7 +305,7 @@ void main() {
     await tapVisible(tester, next);
     expect(tester.takeException(), isNull);
 
-    await tapVisible(tester, find.text('Kurumsal'));
+    await tapVisible(tester, find.text('Büyük aile'));
     await tapVisible(tester, next);
     expect(tester.takeException(), isNull);
 

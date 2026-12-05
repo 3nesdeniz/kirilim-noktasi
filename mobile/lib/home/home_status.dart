@@ -1,4 +1,5 @@
 import '../account/account.dart';
+import '../corporate/organization.dart';
 
 /// Durum alanının rengi. Kırmızı yalnızca yüksek riskli uyarıdadır.
 /// Yeşil yoktur; ürün hiçbir duruma "güvenli" demez.
@@ -8,7 +9,9 @@ enum StatusAction {
   howTo('Nasıl kontrol edilir?'),
   addPerson('Kişi ekle'),
   showPeople('Kişileri gör'),
-  showAlerts('Uyarıyı gör');
+  showAlerts('Uyarıyı gör'),
+  showCluster('Saldırıyı gör'),
+  checkMessage('Mesaj kontrol et');
 
   const StatusAction(this.label);
 
@@ -56,6 +59,34 @@ class HomeStatus {
       title: 'Bekleyen uyarı yok',
       detail: 'Para, bağlantı veya kod istenirse acele etmeyin.',
       action: StatusAction.howTo,
+    );
+  }
+
+  /// Kurum panelinin durumu: açık saldırı grupları. Kırmızı yalnızca yüksek
+  /// riskli bir grup açıkken, hiçbiri yoksa sakin mavi; yeşil ve “güvenli” yok.
+  factory HomeStatus.corporate(Organization organization) {
+    final open = organization.open;
+    if (open.isEmpty) {
+      return HomeStatus(
+        tone: StatusTone.calm,
+        title: organization.clusters.isEmpty
+            ? 'Henüz bildirim yok'
+            : 'Açık saldırı grubu yok',
+        detail:
+            'Çalışanlar şüpheli mesaj ilettiğinde aynı saldırılar burada '
+            'gruplanır.',
+        action: StatusAction.checkMessage,
+      );
+    }
+    final hasHigh = open.any((c) => c.level == AlertLevel.high);
+    final widest = open.map((c) => c.employees).reduce((a, b) => a > b ? a : b);
+    return HomeStatus(
+      tone: hasHigh ? StatusTone.danger : StatusTone.attention,
+      title: open.length == 1
+          ? (hasHigh ? 'Yüksek riskli saldırı grubu' : 'Şüpheli saldırı grubu')
+          : '${open.length} açık saldırı grubu',
+      detail: 'En yaygını $widest çalışana geldi.',
+      action: StatusAction.showCluster,
     );
   }
 

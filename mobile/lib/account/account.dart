@@ -1,3 +1,4 @@
+import '../corporate/organization.dart';
 import 'documents.dart';
 import 'phone.dart';
 
@@ -142,6 +143,11 @@ class Account {
   final List<Agreement> agreements = [];
   final List<Declaration> declarations = [];
 
+  /// Yalnızca kurumsal hesapta dolu.
+  Organization? organization;
+
+  bool get isCorporate => plan == Plan.corporate;
+
   /// Kurucunun 5 ile başlayan 10 haneli numarası.
   final String phone;
   String name;
@@ -188,11 +194,14 @@ class Account {
       ..add(agreement);
   }
 
-  /// Kayıttan sonra seçilebilecek paketler. Kurumsala sonradan geçilmez.
-  List<Plan> get availablePlans => [
-    for (final option in Plan.values)
-      if (option != Plan.corporate || plan == Plan.corporate) option,
-  ];
+  /// Kayıttan sonra seçilebilecek paketler. Kurumsala sonradan geçilmez,
+  /// kurumsal hesap da başka pakete dönmez: kurum bilgileri hesabın parçasıdır.
+  List<Plan> get availablePlans => isCorporate
+      ? [Plan.corporate]
+      : [
+          for (final option in Plan.values)
+            if (option != Plan.corporate) option,
+        ];
 
   bool fitsPlan(Plan plan) {
     final limit = plan.personLimit;
@@ -201,6 +210,7 @@ class Account {
 
   void setPlan(Plan plan, {required String by}) {
     if (roleOf(by) != Role.founder ||
+        isCorporate ||
         !availablePlans.contains(plan) ||
         !fitsPlan(plan)) {
       throw StateError('Paket değiştirilemez.');
@@ -288,8 +298,12 @@ class AccountStore {
   static const previewRegisteredPhone = '5000000000';
   static const previewAdminPhone = '5000000003';
 
+  /// Kurumsal hesabı denemek için örnek (sentetik) kurum.
+  static const previewCorporatePhone = '5000000100';
+
   final Map<String, Account> _accounts = {
     previewRegisteredPhone: _previewAccount(),
+    previewCorporatePhone: _previewCorporateAccount(),
   };
 
   /// Numaranın kendi grubu ya da yönetici olduğu grup.
@@ -308,6 +322,113 @@ class AccountStore {
 
   /// Hesap ve grubun kayıtları birlikte silinir.
   void delete(String phone) => _accounts.remove(phone);
+
+  /// Arka uç yokken kurum panelini denemek için tamamen sentetik kurum.
+  static Account _previewCorporateAccount() {
+    final now = DateTime.now();
+    DateTime ago(Duration duration) => now.subtract(duration);
+    final joined = ago(const Duration(days: 9));
+
+    return Account(
+        phone: previewCorporatePhone,
+        name: 'Zeynep',
+        plan: Plan.corporate,
+      )
+      ..agreements.addAll([
+        Agreement(
+          title: termsTitle,
+          version: documentsVersion,
+          when: joined,
+          action: 'Kabul edildi',
+        ),
+        Agreement(
+          title: noticeTitle,
+          version: documentsVersion,
+          when: joined,
+          action: 'Gösterildi',
+        ),
+      ])
+      ..organization =
+          (Organization(
+              name: 'Örnek Lojistik A.Ş.',
+              range: EmployeeRange.medium,
+              joined: 41,
+            )
+            ..clusters.addAll([
+              AttackCluster(
+                title: 'Kargo bildirimi gibi görünen mesaj',
+                summary:
+                    'Paketin teslim edilemediğini söyleyip adres bilgisi '
+                    'güncellemesini isteyen mesaj.',
+                level: AlertLevel.high,
+                employees: 14,
+                firstSeen: ago(const Duration(hours: 3, minutes: 20)),
+                lastSeen: ago(const Duration(minutes: 12)),
+                channels: const ['WhatsApp', 'SMS'],
+                address: 'ptt-kargo-takip[.]example',
+                ruleReason:
+                    'Linkin adresi bir kurumu taklit ediyor; resmî site değil.',
+                modelReason:
+                    'Mesaj acele ettiriyor ve kişisel bilgi girmenizi istiyor.',
+                advice:
+                    'Adresi e-posta ve ağ filtrenizde engelleyin. Linke dokunmuş '
+                    'olabilecek çalışanlara şifrelerini değiştirmelerini hatırlatın.',
+              ),
+              AttackCluster(
+                title: 'İK adına maaş güncelleme e-postası',
+                summary:
+                    'Maaş bilgilerini güncellemek için bir adrese giriş yapmayı '
+                    'isteyen e-posta.',
+                level: AlertLevel.high,
+                employees: 6,
+                firstSeen: ago(const Duration(hours: 5)),
+                lastSeen: ago(const Duration(hours: 3)),
+                channels: const ['E-posta'],
+                address: 'maas-guncelle-ik[.]example',
+                ruleReason:
+                    'Bir kurum adına, resmî olmayan bir adrese acele giriş ya da '
+                    'bilgi isteniyor.',
+                modelReason:
+                    'E-posta, İK adına giriş bilgisi girmenizi istiyor.',
+                advice:
+                    'Gönderen adresini filtreleyin. İK’nın böyle bir istekte '
+                    'bulunmadığını çalışanlara duyurun.',
+              ),
+              AttackCluster(
+                title: 'Yeni numaradan yazan eski iş arkadaşı mesajı',
+                summary:
+                    'Eski iş arkadaşı olduğunu söyleyip başka bir numaradan '
+                    'yazmanızı isteyen mesaj.',
+                level: AlertLevel.suspicious,
+                employees: 3,
+                firstSeen: ago(const Duration(hours: 26)),
+                lastSeen: ago(const Duration(hours: 20)),
+                channels: const ['WhatsApp'],
+                ruleReason: 'Mesajı kimin gönderdiği belli değil.',
+                modelReason:
+                    'Tanıdık gibi yazıyor ve bilinmeyen bir numaraya yazdırmaya '
+                    'çalışıyor.',
+                advice:
+                    'Çalışanlara, tanımadıkları numaralara yazmamalarını '
+                    'hatırlatın.',
+              ),
+              AttackCluster(
+                  title: 'Fatura bildirimi taklidi',
+                  summary:
+                      'Fatura ödemesi isteyen ve bir adrese yönlendiren mesaj.',
+                  level: AlertLevel.high,
+                  employees: 9,
+                  firstSeen: ago(const Duration(days: 3)),
+                  lastSeen: ago(const Duration(days: 2, hours: 6)),
+                  channels: const ['WhatsApp'],
+                  address: 'fatura-ode[.]example',
+                  ruleReason: 'Linkin adresi bir kurumu taklit ediyor; resmî site değil.',
+                  advice: 'Adres engellendi.',
+                )
+                ..handledBy = 'Zeynep'
+                ..handledAt = ago(const Duration(days: 2)),
+            ]));
+  }
 
   /// Arka uç yokken ekranları denemek için tamamen sentetik grup.
   static Account _previewAccount() {

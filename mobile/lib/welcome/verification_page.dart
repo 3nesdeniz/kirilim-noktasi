@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../account/account.dart';
+import '../corporate/corporate_home.dart';
 import '../home/home_page.dart';
 import '../onboarding/name_page.dart';
 
@@ -38,11 +39,16 @@ class _VerificationPageState extends State<VerificationPage> {
     Navigator.of(context).pushAndRemoveUntil<void>(
       MaterialPageRoute(
         builder: (_) => session != null
-            ? HomePage(
-                accounts: widget.accounts,
-                account: session.account,
-                viewer: session.viewer,
-              )
+            ? (session.account.isCorporate
+                  ? CorporateHome(
+                      accounts: widget.accounts,
+                      account: session.account,
+                    )
+                  : HomePage(
+                      accounts: widget.accounts,
+                      account: session.account,
+                      viewer: session.viewer,
+                    ))
             : NamePage(
                 accounts: widget.accounts,
                 account: Account(phone: widget.phone),

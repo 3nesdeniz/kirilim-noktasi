@@ -177,6 +177,9 @@ class _HomePageState extends State<HomePage> {
         _openPeople();
       case StatusAction.showAlerts:
         _showAlerts();
+      // Yalnızca kurum panelinde kullanılır.
+      case StatusAction.showCluster || StatusAction.checkMessage:
+        break;
     }
   }
 

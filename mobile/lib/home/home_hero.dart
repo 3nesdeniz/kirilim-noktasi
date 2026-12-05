@@ -14,7 +14,11 @@ class HomeHero extends StatelessWidget {
     required this.hasHighRisk,
     required this.onAlerts,
     required this.onAction,
+    this.title = 'Dolandırıcılık Kalkanı',
   });
+
+  /// Üstte ortada görünen ad; kurumsal hesapta kurumun adı.
+  final String title;
 
   final HomeStatus status;
   final int alertCount;
@@ -52,7 +56,7 @@ class HomeHero extends StatelessWidget {
                     child: Semantics(
                       header: true,
                       child: Text(
-                        'Dolandırıcılık Kalkanı',
+                        title,
                         textAlign: TextAlign.center,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w700,

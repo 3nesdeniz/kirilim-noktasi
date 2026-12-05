@@ -58,11 +58,14 @@ void main() {
       throwsStateError,
     );
 
-    // Kayıtta kurumsal seçen onu görür ve koruyabilir.
+    // Kurumsal hesap başka pakete geçemez; kurumsal da aile hesabına dönmez.
     final corporate = Account(phone: '5000000043', plan: Plan.corporate);
-    expect(corporate.availablePlans, Plan.values);
-    corporate.setPlan(Plan.free, by: corporate.phone);
-    expect(corporate.availablePlans, isNot(contains(Plan.corporate)));
+    expect(corporate.isCorporate, isTrue);
+    expect(corporate.availablePlans, [Plan.corporate]);
+    expect(
+      () => corporate.setPlan(Plan.free, by: corporate.phone),
+      throwsStateError,
+    );
   });
 
   testWidgets('the founder changes the plan and the name', (tester) async {

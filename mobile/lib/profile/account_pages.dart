@@ -37,7 +37,9 @@ class _EditNamePageState extends State<EditNamePage> {
   Widget build(BuildContext context) {
     return StepPage(
       title: 'Adınız',
-      subtitle: 'Eklediğiniz kişiye giden davette bu ad görünür.',
+      subtitle: widget.account.isCorporate
+          ? 'Kurumunuzun panelinde bu ad görünür.'
+          : 'Eklediğiniz kişiye giden davette bu ad görünür.',
       children: [
         Form(
           key: _formKey,
@@ -91,23 +93,13 @@ class _ChangePlanPageState extends State<ChangePlanPage> {
           selected: _selected,
           onChanged: (plan) => setState(() => _selected = plan),
         ),
-        if (widget.account.plan != Plan.corporate) ...[
-          const SizedBox(height: 12),
-          Text(
-            'Kurumsal paket yalnızca kayıt sırasında seçilebilir.',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+        const SizedBox(height: 12),
+        Text(
+          'Kurumsal paket yalnızca kayıt sırasında seçilebilir.',
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
-        ] else if (_selected != Plan.corporate) ...[
-          const SizedBox(height: 12),
-          Text(
-            'Kurumsal paketten çıkarsanız geri dönemezsiniz.',
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: theme.colorScheme.error,
-            ),
-          ),
-        ],
+        ),
         if (!fits) ...[
           const SizedBox(height: 12),
           Text(
