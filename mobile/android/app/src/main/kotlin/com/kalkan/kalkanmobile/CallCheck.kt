@@ -95,6 +95,11 @@ object CallCheck {
     }
 
     /** Numarayı "+905XXXXXXXXX" biçimine getirir; rakam yoksa null. */
+    /** Sunucuya numaranın kendisi değil SHA-256 özeti gider (onaltılık, küçük harf). */
+    fun hashOf(number: String): String = MessageDigest.getInstance("SHA-256")
+        .digest(number.toByteArray())
+        .joinToString("") { "%02x".format(it) }
+
     fun normalize(raw: String): String? {
         val digits = raw.filter { it.isDigit() }
         return when {
@@ -114,9 +119,7 @@ object CallCheck {
      */
     fun reportsFor(context: Context, number: String): Int? {
         val base = prefs(context).getString(API_URL, null) ?: return null
-        val hash = MessageDigest.getInstance("SHA-256")
-            .digest(number.toByteArray())
-            .joinToString("") { "%02x".format(it) }
+        val hash = hashOf(number)
         return try {
             val connection = URL("$base/numbers/check").openConnection() as HttpURLConnection
             try {
