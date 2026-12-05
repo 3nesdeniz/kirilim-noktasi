@@ -2,15 +2,20 @@
 // Ham mesaj yalnızca bellekte, "kim gönderdi?" cevabı beklenirken tutulur; diske ve loga yazılmaz.
 import { errorCode } from './backend.js'
 import {
-  compose, consentQuestion, FAILED, formatResult, IMAGE_QUESTION, isStop, NOT_DONE, NOT_SHARED, parseClaim,
-  parseConsent, parseImageChoice, senderQuestion, sharedNotice, shareQuestion, STOPPED, UNSUPPORTED, WELCOME,
-  withImageNote, WORKING,
+  compose, FAILED, formatResult, isStop, NOT_DONE, NOT_SHARED, parseClaim, parseConsent, parseImageChoice,
+  questionFor, sharedNotice, STOPPED, UNSUPPORTED, WELCOME, WORKING,
 } from './replies.js'
 
 const ANSWER_TIMEOUT_MS = 10 * 60_000
 
-/** members: koruma grubu API'si (backend.js). Dosya kipinde null: davet, KAPAT ve olay kaydı yoktur. */
-export function createBot({ analyze, send, members = null, timeoutMs = ANSWER_TIMEOUT_MS, log = () => {} }) {
+/**
+ * members: koruma grubu API'si (backend.js). Dosya kipinde null: davet, KAPAT ve olay kaydı yoktur.
+ * poll(phone, {kind, title, options}): soruyu anket olarak gönderir; verilmezse ya da hata verirse numaralı
+ * yazılı soru gider. closePolls(phone): bu kişiye açık anketleri siler.
+ */
+export function createBot({
+  analyze, send, members = null, poll = null, closePolls = () => {}, timeoutMs = ANSWER_TIMEOUT_MS, log = () => {},
+}) {
   // telefon -> beklenen cevap: { request } "kim gönderdi?", { request, ask: 'image' } "fotoğrafı nasıl
   // kontrol edeyim?", { report, member } "özet paylaşılsın mı?"
   const pending = new Map()
@@ -25,6 +30,25 @@ export function createBot({ analyze, send, members = null, timeoutMs = ANSWER_TI
   }
 
   const say = (phone, text) => send(phone, compose(text))
+
+  const closeFor = (phone) =>
+    Promise.resolve(closePolls(phone)).catch((error) => log(`anket silinemedi: ${errorCode(error)}`))
+
+  /** Çoktan seçmeli soru: anket olarak sorulur; anket gönderilemezse numaralı yazılı soru gider. */
+  async function ask(phone, kind, context) {
+    const question = questionFor(kind, context)
+    if (poll) {
+      await closeFor(phone) // aynı kişide iki açık anket kalmasın
+      try {
+        for (const text of question.intro) await say(phone, text)
+        await poll(phone, { kind, title: question.title, options: question.options })
+        return
+      } catch (error) {
+        log(`anket gönderilemedi, yazılı soruya dönüldü: ${errorCode(error)}`)
+      }
+    }
+    await say(phone, question.fallback)
+  }
 
   function hold(phone, entry) {
     const timer = setTimeout(
@@ -43,6 +67,7 @@ export function createBot({ analyze, send, members = null, timeoutMs = ANSWER_TI
     const entry = pending.get(phone)
     clearTimeout(entry.timer)
     pending.delete(phone)
+    closeFor(phone) // soru başka yoldan cevaplandıysa anketi kalmasın
     return entry
   }
 
@@ -67,7 +92,7 @@ export function createBot({ analyze, send, members = null, timeoutMs = ANSWER_TI
       if (result.status === 'needs_sender' && result.extraction && !senderClaim) {
         hold(phone, { request: { ...request, extraction: result.extraction } })
         log('cevap bekleniyor: kim gönderdi?')
-        await say(phone, withImageNote(senderQuestion(request.narration), result))
+        await ask(phone, 'sender', { narration: request.narration, note: result.ai_image_guess === true })
         return
       }
       reply = formatResult(result, request)
@@ -93,7 +118,7 @@ export function createBot({ analyze, send, members = null, timeoutMs = ANSWER_TI
     // Kurucu yöneticinin kendisidir; "KAPAT" demiş kişiye de sorulmaz.
     if (result.level === 'suspicious' && member.notify && member.role !== 'owner') {
       hold(phone, { report: event, member })
-      return say(phone, shareQuestion(member.account))
+      return ask(phone, 'share', { account: member.account })
     }
     await save(phone, member, event, result.level === 'high_risk')
   }
@@ -139,7 +164,7 @@ export function createBot({ analyze, send, members = null, timeoutMs = ANSWER_TI
       },
     })
     log('cevap bekleniyor: fotoğraf için hangi kontrol?')
-    await say(phone, IMAGE_QUESTION)
+    await ask(phone, 'image')
   }
 
   async function answerImage(phone, choice) {
@@ -151,13 +176,14 @@ export function createBot({ analyze, send, members = null, timeoutMs = ANSWER_TI
   /** Onay gelmeden içerik kontrol edilmez ve medya indirilmez; yalnızca davet sorulur. */
   async function consent(phone, member, typed) {
     const answer = typed && parseConsent(typed)
-    if (!answer) return say(phone, consentQuestion(member.account))
+    if (!answer) return ask(phone, 'consent', { account: member.account })
     try {
       await members.consent(member.memberId, answer)
     } catch (error) {
       log(`davet cevabı kaydedilemedi: ${errorCode(error)}`)
       return say(phone, NOT_DONE)
     }
+    closeFor(phone)
     log(`davet cevabı: ${answer === 'yes' ? 'evet' : 'hayır, numara silindi'}`)
     // "Hayır"da numara silinir ve başka mesaj gönderilmez.
     if (answer === 'yes') await say(phone, WELCOME)
@@ -201,12 +227,9 @@ export function createBot({ analyze, send, members = null, timeoutMs = ANSWER_TI
       }
       // Link içermeyen kısa yazı, yeni bir mesaj değil anlaşılmayan bir cevaptır.
       if (typed.trim().length <= 25 && !/\p{L}\.\p{L}{2}/u.test(typed)) {
-        const again = waiting.report
-          ? shareQuestion(waiting.member.account)
-          : waiting.ask === 'image'
-            ? IMAGE_QUESTION
-            : senderQuestion(waiting.request.narration)
-        return say(phone, again)
+        if (waiting.report) return ask(phone, 'share', { account: waiting.member.account })
+        if (waiting.ask === 'image') return ask(phone, 'image')
+        return ask(phone, 'sender', { narration: waiting.request.narration })
       }
     }
     if (waiting) {
@@ -235,11 +258,31 @@ export function createBot({ analyze, send, members = null, timeoutMs = ANSWER_TI
     })
   }
 
+  /**
+   * Anket oyu: soru hâlâ bekliyorsa seçilen seçenek yazılı cevap gibi işlenir. Eski bir anketin oyu
+   * (soru başka yoldan cevaplandı ya da süresi doldu) yok sayılır; o zaman false döner.
+   */
+  function vote(phone, kind, option, member) {
+    return inOrder(phone, async () => {
+      const waiting = pending.get(phone)
+      const open = {
+        consent: member?.consent === 'pending',
+        share: Boolean(waiting?.report),
+        image: waiting?.ask === 'image',
+        sender: Boolean(waiting && !waiting.report && waiting.ask !== 'image'),
+      }[kind]
+      if (!open) return false
+      await receive(phone, { type: 'text', content: option, forwarded: 'no' }, member)
+      return true
+    })
+  }
+
   return {
     handle: (phone, incoming, member) => inOrder(phone, () => receive(phone, incoming, member)),
     unsupported: (phone, member) =>
       inOrder(phone, () =>
-        say(phone, member?.consent === 'pending' ? consentQuestion(member.account) : UNSUPPORTED),
+        member?.consent === 'pending' ? ask(phone, 'consent', { account: member.account }) : say(phone, UNSUPPORTED),
       ),
+    vote,
   }
 }

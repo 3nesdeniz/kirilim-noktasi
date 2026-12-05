@@ -20,18 +20,19 @@ export const WELCOME =
 const adminName = (account) => account || 'koruma grubunuzun yöneticisi'
 
 export const NOT_SHARED = 'Tamam, paylaşılmadı.'
-export const shareQuestion = (account) =>
-  `Bu sonucun kısa bir özetini ${adminName(account)} ile paylaşalım mı? Mesajınızın kendisi paylaşılmaz.` +
-  '\n\nEvet ya da Hayır yazın.'
+const shareText = (account) =>
+  `Bu sonucun kısa bir özetini ${adminName(account)} ile paylaşalım mı? Mesajınızın kendisi paylaşılmaz.`
+export const shareQuestion = (account) => `${shareText(account)}\n\nEvet ya da Hayır yazın.`
 export const sharedNotice = (account) =>
   `Bu sonucun kısa özeti ${adminName(account)} ile paylaşıldı. Mesajınızın kendisi paylaşılmadı. ` +
   'Bildirimi durdurmak için KAPAT yazın.'
 
 /** API'deki davet metniyle aynıdır (api/Kalkan.Api/Groups.cs); seçenekleri bot ekler. */
-export const consentQuestion = (account) =>
+const consentText = (account) =>
   `Merhaba. ${account || 'Bir yakınınız'} sizi koruma grubuna eklemek istiyor. ` +
   'Şüpheli bir mesaj çıkarsa grubun yöneticisine kısa bir özet göndermemizi onaylıyor musunuz? ' +
-  'Mesajınızın kendisi paylaşılmaz.\n\nEvet ya da Hayır yazın.'
+  'Mesajınızın kendisi paylaşılmaz.'
+export const consentQuestion = (account) => `${consentText(account)}\n\nEvet ya da Hayır yazın.`
 
 const plain = (text) => text.trim().toLocaleLowerCase('tr').replace(/[.!)\s-]+$/, '')
 
@@ -70,6 +71,43 @@ export function parseImageChoice(text) {
 export function imageCheckNote(result) {
   if (result.ai_image_guess === true) return AI_IMAGE_NOTE
   return result.ai_image_failed === true ? AI_IMAGE_FAILED : AI_IMAGE_NONE
+}
+
+const YES_NO = ['Evet', 'Hayır']
+// Seçenek adları, yazılı cevapları çözen işlevlerce (parseClaim, parseConsent, parseImageChoice) tanınır:
+// oy, yazılı cevapla aynı yoldan işlenir.
+const SENDER_OPTIONS = ['Tanıdığım biri', 'Tanımadığım numara', 'Emin değilim']
+const IMAGE_OPTIONS = ['Dolandırıcılık kontrolü', 'Yapay zekayla üretilmiş mi?']
+
+/**
+ * Çoktan seçmeli sorular. Anket: title ve options. Önce intro metinleri yazılır (anket başlığına sığmayan
+ * açıklama). fallback: anket gönderilemezse numaralı yazılı soru.
+ */
+export function questionFor(kind, { narration = false, account = '', note = false } = {}) {
+  switch (kind) {
+    case 'sender': {
+      const fallback = senderQuestion(narration)
+      return {
+        title: narration ? 'Sizi arayan ya da yazan kişiyi tanıyor musunuz?' : 'Bu mesajı kim gönderdi?',
+        options: SENDER_OPTIONS,
+        intro: note ? [AI_IMAGE_NOTE] : [],
+        fallback: note ? `${fallback}\n\n${AI_IMAGE_NOTE}` : fallback,
+      }
+    }
+    case 'image':
+      return { title: 'Bu fotoğrafı nasıl kontrol edeyim?', options: IMAGE_OPTIONS, intro: [], fallback: IMAGE_QUESTION }
+    case 'share':
+      return { title: shareText(account).slice(0, 200), options: YES_NO, intro: [], fallback: shareQuestion(account) }
+    case 'consent':
+      return {
+        title: 'Onaylıyor musunuz?',
+        options: YES_NO,
+        intro: [consentText(account)],
+        fallback: consentQuestion(account),
+      }
+    default:
+      throw new Error('bilinmeyen soru')
+  }
 }
 
 const TITLES = {

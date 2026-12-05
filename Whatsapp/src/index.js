@@ -10,12 +10,15 @@ import makeWASocket, {
 import pino from 'pino'
 import qrcode from 'qrcode-terminal'
 
+import { errorCode } from './backend.js'
 import { createBot } from './bot.js'
 import { AUTH_DIR, ENGINE_URL, INVITES, log, openRegistry, QR_PAGE } from './config.js'
 import { engineClient } from './engine.js'
 import { createInboundHandler } from './incoming.js'
 import { createInviteSender } from './invites.js'
+import { createPolls, createVoteHandler } from './polls.js'
 import { showConnected, showQr } from './qr-page.js'
+import { compose, questionFor } from './replies.js'
 
 const { registry, members, source } = await openRegistry()
 // Oturum anahtarları WhatsApp hesabına erişim verir: yalnızca bu kullanıcı okuyabilsin.
@@ -26,18 +29,35 @@ const chats = new Map() // telefon -> sohbet kimliği
 const sent = new Map() // kendi gönderdiklerimiz; karşı taraf yeniden isterse
 let socket
 
-async function sendText(jid, text) {
-  const message = await socket.sendMessage(jid, { text })
-  if (message) sent.set(message.key.id, message.message)
+async function sendContent(jid, content) {
+  const message = await socket.sendMessage(jid, content)
+  if (message) sent.set(message.key.id, message.message) // karşı taraf yeniden isterse (anket dahil)
   if (sent.size > 200) sent.delete(sent.keys().next().value)
+  return message
 }
+const sendText = (jid, text) => sendContent(jid, { text })
+
+const polls = createPolls({
+  send: sendContent,
+  meJids: () => [socket.user?.id, socket.user?.lid].filter(Boolean),
+  voterJids: async ({ phone }) => {
+    const number = `${phone.slice(1)}@s.whatsapp.net`
+    const lid = await socket.signalRepository.lidMapping.getLIDForPN(number).catch(() => null)
+    return [number, lid]
+  },
+  log,
+})
 
 const bot = createBot({
   analyze: engineClient(ENGINE_URL),
   members,
   log,
   send: (phone, text) => sendText(chats.get(phone), text),
+  poll: (phone, question) => polls.open(phone, chats.get(phone), question),
+  closePolls: (phone) => polls.closeFor(phone),
 })
+
+const onVote = createVoteHandler({ polls, registry, bot, log })
 
 const invite =
   members && INVITES
@@ -48,7 +68,13 @@ const invite =
         deliver: async (phone, text) => {
           const [found] = (await socket.onWhatsApp(phone.slice(1))) ?? []
           if (!found?.exists) return false
-          await sendText(found.jid, text)
+          await sendText(found.jid, compose(text))
+          try {
+            await polls.open(phone, found.jid, questionFor('consent'))
+          } catch (error) {
+            log(`davet anketi gönderilemedi, yazılı soruya dönüldü: ${errorCode(error)}`)
+            await sendText(found.jid, compose('Evet ya da Hayır yazın.'))
+          }
           return true
         },
       })
@@ -110,7 +136,13 @@ async function connect() {
   })
   socket.ev.on('messages.upsert', ({ messages, type }) => {
     if (type !== 'notify') return
-    for (const msg of messages) handle(msg).catch((error) => log(`mesaj işlenemedi: ${error.name}`))
+    for (const msg of messages) {
+      // Önce anket oyu mu diye bakılır; değilse sıradan mesajdır.
+      polls
+        .read(msg)
+        .then((vote) => (vote ? onVote(vote) : handle(msg)))
+        .catch((error) => log(`mesaj işlenemedi: ${error.name}`))
+    }
   })
 }
 

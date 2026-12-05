@@ -180,7 +180,7 @@ test('davet yalnızca izin listesindeki numaraya ve bir kez gider', async () => 
   })
   await poll()
   await poll()
-  assert.deepEqual(delivered, [[PHONE, compose('Davet.\n\nEvet ya da Hayır yazın.')]])
+  assert.deepEqual(delivered, [[PHONE, 'Davet.']]) // anketi ya da yazılı soruyu gönderen ekler
   assert.deepEqual(marked, ['1'])
   assert.ok(lines.every((line) => !line.includes('+905000000009')))
 })

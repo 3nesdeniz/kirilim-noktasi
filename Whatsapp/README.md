@@ -46,7 +46,7 @@ npm run simulate -- +905000000001   # aynı akış terminalde
 npm test                            # ağ ve anahtar gerekmez
 ```
 
-API olmadan denemek için `KALKAN_REGISTRY=kayitlar.json` (örnek: `kayitlar.example.json`). Bu kipte davet, "KAPAT" ve olay kaydı yoktur.
+API olmadan denemek için `KALKAN_REGISTRY=kayitlar.json` (örnek: `kayitlar.example.json`). Bu kipte davet, "KAPAT" ve olay kaydı yoktur. Terminal simülatörü anket kullanmaz, soruları numaralı yazı olarak sorar.
 
 | Ortam değişkeni | Varsayılan |
 |---|---|
@@ -66,6 +66,7 @@ API olmadan denemek için `KALKAN_REGISTRY=kayitlar.json` (örnek: `kayitlar.exa
 - Mesaj okundu olarak işaretlenmez. Mesaj içeriği loglanmaz ve diske yazılmaz.
 - Davete "Evet" demeden kişinin mesajı kontrol edilmez; yalnızca onay sorulur. "Hayır" derse numarası silinir ve başka mesaj gitmez.
 - "KAPAT" yazan kişinin bildirimi kapanır; mesajlarını kontrol ettirmeye devam eder.
+- **Çoktan seçmeli sorular WhatsApp anketiyle sorulur** (tek seçim): "kim gönderdi?", fotoğraf sorusu, "özet paylaşılsın mı?" ve davet onayı. Kişi bir seçeneğe dokununca bot oyu algılar, **anketi herkesten siler** ve oyu yazılı cevapla aynı yoldan işler. Soru başka yoldan cevaplanırsa (yazarak, süre dolarak, yeni mesajla) anket yine silinir; eski bir ankete verilen oy yok sayılır. Bağlı hesabın kendi telefonundan verilen oy sayılmaz. Oy kimliği şifreyle doğrulanır, başka kişinin oyu bu ankete yazılamaz. Anketin gizli anahtarı yalnızca bellekte durur; bot yeniden başlarsa eski anketlerin oyları yok sayılır. Anket gönderilemezse numaralı yazılı soru gider (1, 2, 3 yazmak yine çalışır). Davetin uzun metni önce yazı olarak, ardından "Onaylıyor musunuz?" anketi gider.
 - **Fotoğraf** gelince hemen kontrol edilmez; önce "Bu fotoğrafı nasıl kontrol edeyim?" sorulur: `1` dolandırıcılık kontrolü, `2` yapay zekayla üretilmiş mi. Fotoğraf yalnızca bellekte beklenir. `1` ya da 10 dakika cevapsızlık: eskisi gibi kontrol edilir. `2`: motora `image_check` gönderilir (yalnızca ilk çağrıda; ek bir model çağrısı demektir) ve cevaba her zaman bir fotoğraf satırı eklenir ("yapay zekayla üretilmiş olabilir, bu bir tahmindir", "yapay zeka belirtisi görülmedi" ya da "incelenemedi"). Yazısız fotoğrafta "okuyamadım" yerine bu satır ve "kişiyi bildiğiniz numaradan arayın" yazılır. Satır seviyeyi ve olay kaydını değiştirmez. Yeni fotoğraf bekleyenin yerine geçer, yeni yazı ya da ses gelirse bekleyen eskisi gibi kontrol edilir. Onay, paylaşım sorusu ve KAPAT cevapları fotoğraf sorusundan önce gelir. Metin ve ses değişmedi.
 - Para, link ya da kod isteyen mesajda "kim gönderdi?" sorulur. Cevap 1, 2, 3 yazılarak verilir. 10 dakika cevap gelmezse "Emin değilim" sayılır.
 - **Yüksek risk** özeti yöneticiye kendiliğinden gider ve kişiye söylenir. **Şüpheli** sonuçta önce "paylaşalım mı?" diye sorulur; cevapsız kalırsa paylaşılmaz. Kurucuya sorulmaz.

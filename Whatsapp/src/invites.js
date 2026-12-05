@@ -5,7 +5,6 @@
 // hiç okunmaz, liste verilirse yalnızca o numaralar, "*" ise uygulamadan davet edilen herkes.
 import { errorCode } from './backend.js'
 import { maskPhone } from './registry.js'
-import { compose } from './replies.js'
 
 // Testlerin sentetik numaraları (+90 500 000 xxxx) gerçek birine ait olabilir.
 const SYNTHETIC = /^\+90500000\d{4}$/
@@ -20,7 +19,7 @@ export function inviteFilter(value, normalize) {
   return { label: `yalnızca izin listesindeki ${listed.size} numara`, allows: (phone) => listed.has(phone) }
 }
 
-/** allows(phone): davet bu numaraya gidebilir mi. deliver(phone, text): numara WhatsApp'ta yoksa false. */
+/** allows(phone): davet bu numaraya gidebilir mi. deliver(phone, davetMetni): numara WhatsApp'ta yoksa false. */
 export function createInviteSender({ members, allows, deliver, log }) {
   const handled = new Set() // aynı iş bu çalıştırmada bir kez ele alınır
   let busy = false
@@ -36,8 +35,8 @@ export function createInviteSender({ members, allows, deliver, log }) {
           log(`davet gönderilmedi, izinli numara değil: ${maskPhone(item.phone)}`)
           continue
         }
-        // API'deki metinde seçenek yoktur.
-        if (!(await deliver(item.phone, compose(`${item.text}\n\nEvet ya da Hayır yazın.`)))) {
+        // API'deki metinde seçenek yoktur; anketi ya da yazılı soruyu deliver ekler.
+        if (!(await deliver(item.phone, item.text))) {
           log(`davet gönderilemedi, numara WhatsApp'ta yok: ${maskPhone(item.phone)}`)
           continue
         }
