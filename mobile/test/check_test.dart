@@ -237,6 +237,28 @@ void main() {
     expect(find.text('Yüksek risk'), findsOneWidget);
   });
 
+  testWidgets('a spoken account asks about the caller, not the message', (
+    tester,
+  ) async {
+    final checker = FakeChecker()
+      ..responses.addAll(const [
+        CheckResult(status: CheckStatus.needsSender, extraction: {'text': 'x'}),
+        highRisk,
+      ]);
+    await openCheckPage(tester, checker);
+    await tapVisible(tester, find.text('Sesle anlat'));
+    await tapVisible(tester, find.text('Bitir ve kontrol et'));
+
+    expect(
+      find.text('Sizi arayan ya da yazan kişiyi tanıyor musunuz?'),
+      findsOneWidget,
+    );
+    expect(find.text('Bu mesajı kim gönderdi?'), findsNothing);
+    await tapVisible(tester, find.text('Tanımadığım numara'));
+    expect(checker.calls.last.$3, SenderClaim.unknown);
+    expect(find.text('Yüksek risk'), findsOneWidget);
+  });
+
   testWidgets('recording can be dropped, refused or silent', (tester) async {
     final checker = FakeChecker();
     final recorder = FakeRecorder(heard: false);

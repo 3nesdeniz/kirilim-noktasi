@@ -557,7 +557,10 @@ class _CheckPageState extends State<CheckPage> {
           Semantics(
             liveRegion: true,
             child: Text(
-              'Bu mesajı kim gönderdi?',
+              // Sesle anlatılan olayda "mesaj" yoktur: arayan ya da yazan vardır.
+              _fromVoice
+                  ? 'Sizi arayan ya da yazan kişiyi tanıyor musunuz?'
+                  : 'Bu mesajı kim gönderdi?',
               style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
