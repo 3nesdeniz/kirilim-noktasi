@@ -67,6 +67,13 @@ export function parseImageChoice(text) {
   return answer.includes('yapay zeka') ? 'ai' : null
 }
 
+export const SCAM_HINT =
+  'Fotoğraftaki mesajı dolandırıcılık açısından da kontrol etmek için fotoğrafı yeniden gönderin ve ' +
+  '"Dolandırıcılık kontrolü"nü seçin.'
+
+/** Yalnızca yapay zeka kontrolü istendi ve fotoğrafta bir istek var: gönderen sorulmaz, karar da verilmez. */
+export const imageOnlyReply = (result) => `${imageCheckNote(result)}\n\n${PHOTO_CALL}\n\n${SCAM_HINT}`
+
 /** 2. seçenekte cevaba her zaman bir fotoğraf satırı girer. Seviyeyi değiştirmez; görsele "gerçek" denmez. */
 export function imageCheckNote(result) {
   if (result.ai_image_guess === true) return AI_IMAGE_NOTE

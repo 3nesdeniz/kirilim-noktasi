@@ -2,7 +2,7 @@
 // Ham mesaj yalnızca bellekte, "kim gönderdi?" cevabı beklenirken tutulur; diske ve loga yazılmaz.
 import { errorCode } from './backend.js'
 import {
-  compose, FAILED, formatResult, isStop, NOT_DONE, NOT_SHARED, parseClaim, parseConsent, parseImageChoice,
+  compose, FAILED, formatResult, imageOnlyReply, isStop, NOT_DONE, NOT_SHARED, parseClaim, parseConsent, parseImageChoice,
   questionFor, sharedNotice, STOPPED, UNSUPPORTED, WELCOME, WORKING,
 } from './replies.js'
 
@@ -90,6 +90,11 @@ export function createBot({
         imageCheck: request.imageCheck && !request.extraction, // yalnızca 1. çağrıda
       })
       if (result.status === 'needs_sender' && result.extraction && !senderClaim) {
+        if (request.imageCheck) {
+          // Yalnızca "yapay zekayla üretilmiş mi?" soruldu: gönderen sorulmaz, dolandırıcılık kararı verilmez.
+          log('sonuç: yalnızca fotoğraf kontrolü')
+          return say(phone, imageOnlyReply(result))
+        }
         hold(phone, { request: { ...request, extraction: result.extraction } })
         log('cevap bekleniyor: kim gönderdi?')
         await ask(phone, 'sender', { narration: request.narration, note: result.ai_image_guess === true })

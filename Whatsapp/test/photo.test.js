@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { createBot } from '../src/bot.js'
 import { engineClient } from '../src/engine.js'
 import {
-  AI_IMAGE_FAILED, AI_IMAGE_NONE, AI_IMAGE_NOTE, compose, consentQuestion, formatResult, IMAGE_QUESTION,
+  AI_IMAGE_FAILED, AI_IMAGE_NONE, AI_IMAGE_NOTE, compose, consentQuestion, formatResult, IMAGE_QUESTION, imageOnlyReply,
   parseImageChoice, PHOTO_CALL, senderQuestion, shareQuestion, STOPPED, WORKING,
 } from '../src/replies.js'
 
@@ -86,16 +86,37 @@ test('2: image_check yalnızca 1. çağrıda; her cevapta fotoğraf satırı bul
   }
 })
 
-test('2: fotoğrafta mesaj varsa iki adımlı akış sürer ve 2. çağrıda image_check gönderilmez', async () => {
-  const { bot, calls } = setup([{ ...ASK, ai_image_guess: false }, done('high_risk', { rule_ids: ['R03'] })])
+test('2: fotoğrafta para, link ya da kod isteği olsa da "kim gönderdi?" sorulmaz; karar verilmez', async () => {
+  for (const [flags, line] of [
+    [{ ai_image_guess: false }, AI_IMAGE_NONE],
+    [{ ai_image_guess: true }, AI_IMAGE_NOTE],
+    [{ ai_image_failed: true }, AI_IMAGE_FAILED],
+  ]) {
+    const { bot, calls } = setup([{ ...ASK, ...flags }])
+    await bot.handle(PHONE, photo(), member())
+    await bot.handle(PHONE, text('yapay zeka'), member())
+    assert.equal(calls.analyze.length, 1)
+    assert.equal(calls.analyze[0].imageCheck, true)
+    assert.equal(calls.sent.at(-1), compose(imageOnlyReply({ ...ASK, ...flags })))
+    assert.ok(calls.sent.at(-1).startsWith(compose(line)))
+    assert.ok(!calls.sent.some((message) => message.includes('kim gönderdi')))
+    assert.equal(calls.events.length, 0)
+    // Soru beklenmiyor: sonraki "1" yeni bir mesaj sayılır, eski fotoğrafa cevap olmaz.
+    await bot.handle(PHONE, text('1'), member())
+    assert.equal(calls.analyze.length, 2)
+    assert.equal(calls.analyze[1].message.type, 'text')
+  }
+})
+
+test('1: aynı fotoğrafta "kim gönderdi?" eskisi gibi sorulur ve 2. çağrıda image_check yoktur', async () => {
+  const { bot, calls } = setup([ASK, done('high_risk', { rule_ids: ['R03'] })])
   await bot.handle(PHONE, photo(), member())
-  await bot.handle(PHONE, text('yapay zeka'), member())
+  await bot.handle(PHONE, text('1'), member())
   assert.equal(calls.sent.at(-1), compose(senderQuestion(false)))
   await bot.handle(PHONE, text('1'), member())
-  assert.equal(calls.analyze[0].imageCheck, true)
-  assert.ok(!calls.analyze[1].imageCheck)
+  assert.ok(!calls.analyze[0].imageCheck && !calls.analyze[1].imageCheck)
+  assert.equal(calls.analyze[1].senderClaim, 'known')
   assert.deepEqual(calls.analyze[1].extraction, ASK.extraction)
-  assert.equal(calls.sent.filter((message) => message.endsWith(AI_IMAGE_NONE)).length, 1) // yalnızca karar cevabında
 })
 
 test('2: yazısız fotoğrafta "okuyamadım" yerine fotoğraf satırı ve arama önerisi; olay kaydı yok', async () => {
@@ -207,7 +228,7 @@ test('istemci image_check alanını yalnızca extraction yokken gönderir', asyn
 })
 
 test('yeni metinlerde "güvenli", "gerçek", "real" ve yüzde geçmez', () => {
-  const texts = [IMAGE_QUESTION, AI_IMAGE_NONE, AI_IMAGE_FAILED, PHOTO_CALL, AI_IMAGE_NOTE]
+  const texts = [IMAGE_QUESTION, AI_IMAGE_NONE, AI_IMAGE_FAILED, PHOTO_CALL, AI_IMAGE_NOTE, imageOnlyReply({})]
   for (const status of ['unreadable', 'off_topic']) texts.push(formatResult({ status, reply: 'x' }, { imageCheck: true }))
   for (const level of ['high_risk', 'suspicious', 'no_known_threat']) {
     texts.push(formatResult(done(level, { ai_image_guess: false }), { imageCheck: true }))
