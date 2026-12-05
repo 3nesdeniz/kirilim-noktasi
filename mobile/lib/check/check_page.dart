@@ -7,6 +7,7 @@ import '../theme/kalkan_theme.dart';
 import '../widgets/step_page.dart';
 import 'check_scope.dart';
 import 'check_widgets.dart';
+import 'whatsapp_guide.dart';
 import 'message_checker.dart';
 import 'voice_recorder.dart';
 

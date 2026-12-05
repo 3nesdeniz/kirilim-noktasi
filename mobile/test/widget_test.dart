@@ -198,7 +198,7 @@ void main() {
       expect(find.text(line), findsNothing);
     }
 
-    const firstStep = 'WhatsApp’ta mesaja basılı tutun ve İlet’e dokunun.';
+    const firstStep = 'Şüpheli mesajı açın';
 
     await tapVisible(tester, find.text('Mesaj kontrolü'));
     expect(find.text('Kontrol et'), findsOneWidget);

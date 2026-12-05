@@ -3,8 +3,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kalkanmobile/check/check_widgets.dart';
 import 'package:kalkanmobile/check/message_checker.dart';
 import 'package:kalkanmobile/check/voice_recorder.dart';
+import 'package:kalkanmobile/check/whatsapp_guide.dart';
 import 'package:kalkanmobile/main.dart';
 import 'package:kalkanmobile/theme/kalkan_theme.dart';
 
@@ -222,40 +224,91 @@ void main() {
     expect(checker.calls, isEmpty);
   });
 
-  testWidgets('the WhatsApp tab shows green numbered steps', (tester) async {
+  testWidgets('the WhatsApp tab is a swipeable step guide', (tester) async {
     await openCheckPage(tester, FakeChecker());
     expect(find.text('Sesle anlat'), findsOneWidget);
-    expect(find.text('WhatsApp’tan kontrol'), findsNothing);
+    expect(find.text('WhatsApp’tan nasıl kontrol edilir?'), findsNothing);
 
     await tapVisible(tester, find.text('WhatsApp'));
-    expect(find.text('WhatsApp’tan kontrol'), findsOneWidget);
-    for (final step in const [
-      'WhatsApp’ta mesaja basılı tutun ve İlet’e dokunun.',
-      'Kalkan sohbetini seçin.',
-      'Sonucu aynı sohbette okuyun.',
-    ]) {
-      expect(find.text(step), findsOneWidget);
-    }
-    for (final number in ['1', '2', '3']) {
-      expect(find.text(number), findsOneWidget);
-    }
+    expect(find.text('WhatsApp’tan nasıl kontrol edilir?'), findsOneWidget);
     // Giriş alanı ve kontrol düğmesi bu sekmede yok.
     expect(find.byType(TextField), findsNothing);
     expect(submit, findsNothing);
 
-    // Seçili sekme yeşil, diğeri mavi.
-    Color? segmentColor(String label) => tester
-        .widget<Material>(
-          find
-              .ancestor(of: find.text(label), matching: find.byType(Material))
-              .first,
-        )
-        .color;
-    expect(segmentColor('WhatsApp'), KalkanColors.whatsApp.accent);
+    final total = whatsAppSteps.length;
+    expect(find.text('Adım 1 / $total'), findsOneWidget);
+    expect(find.text(whatsAppSteps[0].$1), findsOneWidget);
+    expect(find.text('Önceki').hitTestable(), findsNothing);
+
+    // Düğmeyle ilerlenir.
+    await tapVisible(tester, find.text('Sonraki'));
+    expect(find.text('Adım 2 / $total'), findsOneWidget);
+    expect(find.text(whatsAppSteps[1].$1), findsOneWidget);
+    expect(find.text(whatsAppSteps[1].$2), findsOneWidget);
+    expect(find.text('Önceki').hitTestable(), findsOneWidget);
+
+    // Parmakla kaydırılır.
+    await tester.drag(find.byType(PageView), const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Adım 3 / $total'), findsOneWidget);
+    await tester.drag(find.byType(PageView), const Offset(400, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Adım 2 / $total'), findsOneWidget);
+
+    // Son adımda üç sonuç gösterilir ve başa dönülebilir.
+    for (var i = 0; i < total - 2; i++) {
+      await tapVisible(tester, find.text('Sonraki'));
+    }
+    expect(find.text('Adım $total / $total'), findsOneWidget);
+    expect(find.text('Sonraki'), findsNothing);
+    for (final level in const [
+      'Yüksek risk',
+      'Şüpheli',
+      'Bilinen tehdit bulunamadı',
+    ]) {
+      expect(find.text(level), findsOneWidget, reason: level);
+    }
+    await tapVisible(tester, find.text('Baştan izle'));
+    expect(find.text('Adım 1 / $total'), findsOneWidget);
+
+    // Seçili sekme yeşil.
+    final segment = find.ancestor(
+      of: find.text('WhatsApp'),
+      matching: find.byType(Material),
+    );
+    expect(
+      tester.widget<Material>(segment.first).color,
+      KalkanColors.whatsApp.accent,
+    );
 
     await tapVisible(tester, find.text('Uygulamada'));
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('WhatsApp’tan kontrol'), findsNothing);
+    expect(find.text('WhatsApp’tan nasıl kontrol edilir?'), findsNothing);
+  });
+
+  testWidgets('the guide fits large text at every step', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 700);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await openCheckPage(tester, FakeChecker());
+    await tapVisible(tester, find.text('WhatsApp'));
+    for (var i = 0; i < whatsAppSteps.length - 1; i++) {
+      expect(tester.takeException(), isNull);
+      await tapVisible(tester, find.text('Sonraki'));
+    }
+    expect(tester.takeException(), isNull);
+    expect(find.text('Baştan izle'), findsOneWidget);
+  });
+
+  testWidgets('the "or" line is centred on the screen', (tester) async {
+    await openCheckPage(tester, FakeChecker());
+    final text = find.text('ya da mesajı ekleyin');
+    final card = find.byType(InputCard);
+    expect(tester.getCenter(text).dx, closeTo(tester.getCenter(card).dx, 1));
   });
 
   testWidgets('the message screen is a voice card, a text card and rows', (
