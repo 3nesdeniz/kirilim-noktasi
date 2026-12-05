@@ -50,6 +50,28 @@ export const AI_IMAGE_NOTE = 'Bu görsel yapay zekayla üretilmiş olabilir. Bu 
 export const withImageNote = (text, result) =>
   result.ai_image_guess === true ? `${text}\n\n${AI_IMAGE_NOTE}` : text
 
+export const IMAGE_QUESTION =
+  'Bu fotoğrafı nasıl kontrol edeyim?\n1 · Dolandırıcılık kontrolü\n2 · Yapay zekayla üretilmiş mi?\nNumarayı yazın.'
+export const AI_IMAGE_NONE = 'Yapay zeka belirtisi görülmedi. Yine de dikkatli olun.'
+export const AI_IMAGE_FAILED = 'Fotoğraf yapay zeka açısından incelenemedi.'
+export const PHOTO_CALL = 'Fotoğrafla para ya da bilgi isteniyorsa kişiyi bildiğiniz numaradan arayın.'
+
+/** Fotoğraf sorusuna cevap: "scam" | "ai"; anlaşılmadıysa null. Uzun bir yazı cevap sayılmaz. */
+export function parseImageChoice(text) {
+  const answer = plain(text).replace(/â/g, 'a')
+  if (answer === '1') return 'scam'
+  if (answer === '2') return 'ai'
+  if (answer.length > 30) return null
+  if (answer.startsWith('dolandır') || answer.startsWith('dolandir')) return 'scam'
+  return answer.includes('yapay zeka') ? 'ai' : null
+}
+
+/** 2. seçenekte cevaba her zaman bir fotoğraf satırı girer. Seviyeyi değiştirmez; görsele "gerçek" denmez. */
+export function imageCheckNote(result) {
+  if (result.ai_image_guess === true) return AI_IMAGE_NOTE
+  return result.ai_image_failed === true ? AI_IMAGE_FAILED : AI_IMAGE_NONE
+}
+
 const TITLES = {
   high_risk: '🔴 *Yüksek risk*',
   suspicious: '🟡 *Şüpheli*',
@@ -92,9 +114,14 @@ const defang = (text) =>
 export const compose = (text) => `${HEADER}\n${defang(maskIban(text))}`
 
 /** Motorun cevabından kullanıcı metni. Tanınmayan cevap hatadır; asla "tehdit yok" varsayılmaz. */
-export function formatResult(result, { voice = false } = {}) {
+export function formatResult(result, { voice = false, imageCheck = false } = {}) {
+  const note = (text) => (imageCheck ? `${text}\n\n${imageCheckNote(result)}` : withImageNote(text, result))
+  // Yazısız fotoğraf olağandır: "okuyamadım" yerine fotoğraf satırı ve ne yapılacağı söylenir.
+  if (imageCheck && ['unreadable', 'off_topic'].includes(result.status)) {
+    return `${imageCheckNote(result)}\n\n${PHOTO_CALL}`
+  }
   if (['off_topic', 'needs_address', 'unreadable'].includes(result.status) && result.reply) {
-    return withImageNote(result.reply, result)
+    return note(result.reply)
   }
   const title = result.status === 'done' ? TITLES[result.level] : undefined
   if (!title) throw new Error('tanınmayan cevap')
@@ -119,5 +146,5 @@ export function formatResult(result, { voice = false } = {}) {
   if (result.model_failed) {
     parts.push('Eksik kontrol: Yapay zeka değerlendirmesi çalışmadı; sonuç eksik olabilir.')
   }
-  return withImageNote(parts.filter(Boolean).join('\n\n'), result)
+  return note(parts.filter(Boolean).join('\n\n'))
 }

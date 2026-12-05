@@ -2,15 +2,17 @@
 // Ham mesaj yalnızca bellekte, "kim gönderdi?" cevabı beklenirken tutulur; diske ve loga yazılmaz.
 import { errorCode } from './backend.js'
 import {
-  compose, consentQuestion, FAILED, formatResult, isStop, NOT_DONE, NOT_SHARED, parseClaim, parseConsent,
-  senderQuestion, sharedNotice, shareQuestion, STOPPED, UNSUPPORTED, WELCOME, withImageNote, WORKING,
+  compose, consentQuestion, FAILED, formatResult, IMAGE_QUESTION, isStop, NOT_DONE, NOT_SHARED, parseClaim,
+  parseConsent, parseImageChoice, senderQuestion, sharedNotice, shareQuestion, STOPPED, UNSUPPORTED, WELCOME,
+  withImageNote, WORKING,
 } from './replies.js'
 
 const ANSWER_TIMEOUT_MS = 10 * 60_000
 
 /** members: koruma grubu API'si (backend.js). Dosya kipinde null: davet, KAPAT ve olay kaydı yoktur. */
 export function createBot({ analyze, send, members = null, timeoutMs = ANSWER_TIMEOUT_MS, log = () => {} }) {
-  // telefon -> beklenen cevap: { request } "kim gönderdi?", { report, member } "özet paylaşılsın mı?"
+  // telefon -> beklenen cevap: { request } "kim gönderdi?", { request, ask: 'image' } "fotoğrafı nasıl
+  // kontrol edeyim?", { report, member } "özet paylaşılsın mı?"
   const pending = new Map()
   const queues = new Map() // telefon -> son iş; aynı kişinin mesajları sırayla işlenir
 
@@ -44,10 +46,11 @@ export function createBot({ analyze, send, members = null, timeoutMs = ANSWER_TI
     return entry
   }
 
-  /** Cevapsız kalan soru: gönderen "emin değilim" sayılır, özet paylaşılmaz. */
+  /** Cevapsız kalan soru: gönderen "emin değilim" sayılır, özet paylaşılmaz, fotoğraf dolandırıcılık açısından bakılır. */
   function expire(phone) {
-    const { request, report, member } = take(phone)
-    return report ? save(phone, member, report, false) : check(phone, request, 'unsure')
+    const { request, report, member, ask } = take(phone)
+    if (report) return save(phone, member, report, false)
+    return check(phone, request, ask === 'image' ? undefined : 'unsure')
   }
 
   async function check(phone, request, senderClaim) {
@@ -59,6 +62,7 @@ export function createBot({ analyze, send, members = null, timeoutMs = ANSWER_TI
         forwarded: request.forwarded,
         extraction: request.extraction,
         senderClaim,
+        imageCheck: request.imageCheck && !request.extraction, // yalnızca 1. çağrıda
       })
       if (result.status === 'needs_sender' && result.extraction && !senderClaim) {
         hold(phone, { request: { ...request, extraction: result.extraction } })
@@ -115,6 +119,35 @@ export function createBot({ analyze, send, members = null, timeoutMs = ANSWER_TI
     if (!saved) return say(phone, NOT_DONE)
   }
 
+  /** Fotoğraf hemen kontrol edilmez: önce hangi kontrolün istendiği sorulur. Fotoğraf yalnızca bellekte durur. */
+  async function askImage(phone, incoming, member) {
+    let media
+    try {
+      media = incoming.load ? await incoming.load() : incoming
+    } catch (error) {
+      log(`medya alınamadı: ${error.name}`)
+      return say(phone, FAILED)
+    }
+    hold(phone, {
+      ask: 'image',
+      request: {
+        message: { type: 'image', content: media.content, mime_type: media.mimeType },
+        forwarded: incoming.forwarded,
+        voice: false,
+        narration: false,
+        member,
+      },
+    })
+    log('cevap bekleniyor: fotoğraf için hangi kontrol?')
+    await say(phone, IMAGE_QUESTION)
+  }
+
+  async function answerImage(phone, choice) {
+    const { request } = take(phone)
+    await say(phone, WORKING)
+    await check(phone, { ...request, imageCheck: choice === 'ai' })
+  }
+
   /** Onay gelmeden içerik kontrol edilmez ve medya indirilmez; yalnızca davet sorulur. */
   async function consent(phone, member, typed) {
     const answer = typed && parseConsent(typed)
@@ -159,20 +192,29 @@ export function createBot({ analyze, send, members = null, timeoutMs = ANSWER_TI
       if (waiting.report) {
         const answer = parseConsent(typed)
         if (answer) return answerShare(phone, answer === 'yes')
+      } else if (waiting.ask === 'image') {
+        const choice = parseImageChoice(typed)
+        if (choice) return answerImage(phone, choice)
       } else {
         const claim = parseClaim(typed, waiting.request.narration)
         if (claim) return check(phone, take(phone).request, claim)
       }
       // Link içermeyen kısa yazı, yeni bir mesaj değil anlaşılmayan bir cevaptır.
       if (typed.trim().length <= 25 && !/\p{L}\.\p{L}{2}/u.test(typed)) {
-        return say(
-          phone,
-          waiting.report ? shareQuestion(waiting.member.account) : senderQuestion(waiting.request.narration),
-        )
+        const again = waiting.report
+          ? shareQuestion(waiting.member.account)
+          : waiting.ask === 'image'
+            ? IMAGE_QUESTION
+            : senderQuestion(waiting.request.narration)
+        return say(phone, again)
       }
     }
-    // Yeni mesaj geldi: önceki cevapsız kalmasın.
-    if (waiting) await expire(phone)
+    if (waiting) {
+      // Yeni fotoğraf, bekleyen fotoğraf sorusunun yerine geçer; başka yeni mesaj gelirse önceki cevapsız kalmaz.
+      if (waiting.ask === 'image' && incoming.type === 'image') take(phone)
+      else await expire(phone)
+    }
+    if (incoming.type === 'image') return askImage(phone, incoming, member)
 
     await say(phone, WORKING)
     let media

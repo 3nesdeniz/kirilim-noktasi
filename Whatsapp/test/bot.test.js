@@ -9,6 +9,7 @@ import {
 } from '../src/replies.js'
 
 const PHONE = '+905000000001'
+const photo = (content = 'QUJD') => ({ type: 'image', forwarded: 'no', content, mimeType: 'image/png' })
 const text = (content, forwarded = 'no') => ({ type: 'text', content, forwarded })
 const done = (level, extra = {}) => ({ status: 'done', level, explanation: 'Açıklama.', rule_ids: [], ...extra })
 const ASK = { status: 'needs_sender', extraction: { text: 'x', fields: {} } }
@@ -121,6 +122,7 @@ test('yapay zeka görseli tahmini her durumda eklenir; yoksa hiçbir şey eklenm
     }
   }
   const { bot, sent } = setup([{ ...ASK, ai_image_guess: true }])
-  await bot.handle(PHONE, { type: 'image', forwarded: 'no', content: 'QUJD', mimeType: 'image/png' })
+  await bot.handle(PHONE, photo())
+  await bot.handle(PHONE, text('1'))
   assert.equal(sent.at(-1), compose(`${senderQuestion(false)}\n\n${AI_IMAGE_NOTE}`))
 })
