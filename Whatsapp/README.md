@@ -5,7 +5,7 @@ Bir WhatsApp numarasını "bağlı cihaz" olarak bağlar. Kayıtlı bir numara y
 ## Önce bunu okuyun
 
 - Bağlantı **gayriresmî** [Baileys](https://github.com/WhiskeySockets/Baileys) kütüphanesiyle kurulur. Bu WhatsApp kullanım şartlarına aykırıdır; **bağlanan numara kapatılabilir**.
-- Yalnızca demo içindir. Ürün yolu Meta'nın resmî WhatsApp Business (Cloud) API'sidir. Etkinliğin ortağı Meta olduğu için bu aracın sahnede ve public repoda yer alıp almayacağı takım kararıdır.
+- Yalnızca demo içindir. Ürün yolu Meta'nın resmî WhatsApp Business (Cloud) API'sidir.
 - `auth/` klasörü bağlanan hesaba erişim verir. Repoya girmez, kimseyle paylaşılmaz. Demo bitince telefonda **Bağlı cihazlar**'dan oturumu kapatın ve klasörü silin.
 
 ## Çalıştırma

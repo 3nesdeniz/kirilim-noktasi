@@ -82,7 +82,7 @@ test('oy gizli kimlikle (LID) gelse de, bizim hesabımız gizli kimlikle anılsa
 test('başkasının kimliğiyle şifrelenen oy, kendi telefonumuzdan verilen oy ve bilinmeyen anket yok sayılır', async () => {
   const { polls, upsert } = world()
   await polls.open(PHONE, PN, SENDER)
-  assert.equal(await polls.read(upsert('POLL1', { options: ['Tanıdığım biri'], voter: '905321112233@s.whatsapp.net' })), null)
+  assert.equal(await polls.read(upsert('POLL1', { options: ['Tanıdığım biri'], voter: '905000010001@s.whatsapp.net' })), null)
   assert.equal(await polls.read(upsert('POLL1', { options: ['Tanıdığım biri'], secretOverride: randomBytes(32) })), null)
   assert.equal(await polls.read(upsert('POLL1', { options: ['Tanıdığım biri'], voter: ME_PN, key: { fromMe: true } })), null)
   assert.equal(await polls.read(upsert('YOK', { options: ['Tanıdığım biri'] })), null)
