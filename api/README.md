@@ -35,6 +35,21 @@ Hata gövdesi `{"error": "kod"}` biçimindedir. Alan adları `snake_case` yazıl
 - `account`: kurucunun adı. `name` ve `account` boş olabilir.
 - Hata kodları: `invalid_hash`, `invalid_answer`, `unknown_member` (404), `owner`, `not_approved` (409).
 
+### Kontrol sonucunu kaydetme
+
+```
+POST /events
+{ "member_id", "channel": "whatsapp", "level": "high_risk" | "suspicious", "rule_ids": [],
+  "share_with_admin": false, "indicators": { "domains": [], "ibans": [], "phones": [] } }
+-> 201 { "event_id", "shared" }        # kişi davete "Evet" dememişse: 200 { "event_id": null, "shared": false }
+```
+
+- Yöneticiye gider (`shared`): bildirim açıksa ve seviye `high_risk` ise ya da `suspicious` için kişi "evet" dediyse (`share_with_admin`).
+- `indicators`, `/analyze` cevabındaki alandır. Değerlerin yalnızca anahtarlı özeti saklanır, kaynak `whatsapp_own`'dur ve dışarı giden listeye girmez.
+- `reason` gönderilebilir ama okunmaz: yöneticinin gördüğü metin kural kimliklerinden kurulur. `model_reason` gönderilmez.
+- Onaydan önceki kontroller hiç saklanmaz.
+- Hata kodları: `invalid_channel`, `invalid_level`, `invalid_rule_ids` (400), `unknown_member` (404).
+
 ## Uygulama uçları
 
 Hepsi `X-Kalkan-Phone` ister (`5XXXXXXXXX`, `05…` ya da `+905…`).
@@ -47,10 +62,13 @@ Hepsi `X-Kalkan-Phone` ister (`5XXXXXXXXX`, `05…` ya da `+905…`).
 | `POST /app/people` | `{phone, name, declared: true}` → kişi (`201`). Davet kuyruğa girer |
 | `PATCH /app/people/{id}` | `{name?, role?}` → kişi. Rolü yalnızca kurucu değiştirir (`admin`, `protected`) |
 | `DELETE /app/people/{id}` | Kişiyi çıkarır; yönetici kendini çıkarırsa gruptan ayrılır (`204`) |
+| `GET /app/events` | Yeniden eskiye en fazla 100 kayıt: uyarı özetleri (`level` dolu) ve grup kayıtları |
+| `POST /app/events/{id}/calling` | "ARIYOR": ilk basan kaydedilir |
 
 - Kişi: `{id, phone, name, role, approved, notify}`. `phone` `+90…` biçimindedir.
+- Olay: `{id, member_id, who, phone, level, title, detail, advice, actor, at, called_by, called_at}`. `at` UTC'dir; gruptan silinen kişide `phone` boştur. Kurucunun kendi uyarılarını yalnızca kurucu görür. Anlık bildirim yoktur; uygulama listeyi yeniden ister.
 - `plan`: `free` (en fazla 4 korunan kişi), `large_family`, `corporate` (yalnızca kayıtta).
-- Hata kodları: `phone_required`, `declaration_required`, `invalid_phone`, `own_number`, `invalid_plan`, `invalid_role` (400), `not_allowed` (403), `no_group`, `unknown_person` (404), `already_registered`, `number_in_another_group`, `plan_limit`, `plan_not_available` (409).
+- Hata kodları: `phone_required`, `declaration_required`, `invalid_phone`, `own_number`, `invalid_plan`, `invalid_role` (400), `not_allowed` (403), `no_group`, `unknown_person`, `unknown_event` (404), `already_registered`, `number_in_another_group`, `plan_limit`, `plan_not_available` (409).
 
 Bir numara yalnızca bir grupta olabilir (demo varsayımı).
 
