@@ -1,9 +1,11 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Kalkan.Api;
 using Kalkan.Api.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,6 +18,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public const string Owner = "+905000000000";
     public const string Mother = "+905000000001";
     public const string Father = "+905000000002";
+    public const string Listed = "+905000000099";
+    public const string SingleReport = "+905000000098";
+    public const string Code = "123456";
+
+    /// <summary>Sahte karar motoru; /analyze testleri değiştirir.</summary>
+    public Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> Engine { get; set; } =
+        (_, _) => Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK));
+
+    public string? EngineBody { get; private set; }
+    public string? EnginePath { get; private set; }
 
     private readonly string _database = Path.Combine(Path.GetTempPath(), $"kalkan-test-{Guid.NewGuid():N}.db");
 
@@ -24,6 +36,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("KALKAN_BACKEND_KEY", Key);
         builder.UseSetting("KALKAN_HASH_KEY", "test-ozet-anahtari-0123456789");
         builder.UseSetting("KALKAN_DB", _database);
+        builder.UseSetting("KALKAN_DEMO_CODE", Code);
+        builder.UseSetting("KALKAN_FLAGGED_NUMBERS", $"{Listed}:3,{SingleReport}:1");
+        // Geliştiricinin .env dosyasındaki adres testlere sızmasın.
+        builder.UseSetting("KALKAN_ENGINE_URL", "http://motor.test");
+        builder.ConfigureTestServices(services => services
+            .AddHttpClient(Endpoints.Analyze.Client)
+            .ConfigurePrimaryHttpMessageHandler(() => new FakeEngine(this)));
     }
 
     /// <summary>Anahtarlı istemci; viewer verilirse uygulamadaki gibi numara başlığı eklenir.</summary>
@@ -33,6 +52,29 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         client.DefaultRequestHeaders.Add("X-Kalkan-Key", Key);
         if (viewer is not null) client.DefaultRequestHeaders.Add("X-Kalkan-Phone", viewer);
         return client;
+    }
+
+    /// <summary>Uygulamadaki gibi: kod istenir, doğrulanır; yalnızca belirteç taşınır.</summary>
+    public async Task<HttpClient> SignIn(string phone)
+    {
+        var client = CreateClient();
+        (await client.PostAsJsonAsync("/auth/code", new { phone })).EnsureSuccessStatusCode();
+        var response = await client.PostAsJsonAsync("/auth/verify", new { phone, code = Code });
+        response.EnsureSuccessStatusCode();
+        var token = (string)(await Json(response))["token"]!;
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
+
+    private sealed class FakeEngine(ApiFactory factory) : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            factory.EnginePath = request.RequestUri!.AbsolutePath;
+            factory.EngineBody = await request.Content!.ReadAsStringAsync(cancellationToken);
+            return await factory.Engine(request, cancellationToken);
+        }
     }
 
     public T Database<T>(Func<KalkanDb, T> read)

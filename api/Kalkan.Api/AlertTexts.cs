@@ -34,7 +34,8 @@ public static class AlertTexts
         ("D2", "Mesajı kimin gönderdiği belli değil."),
     ];
 
-    public static (string Title, string Detail, string Advice) For(string level, IReadOnlyCollection<string> rules)
+    public static (string Title, string Detail, string Advice) For(
+        string level, IReadOnlyCollection<string> rules, string channel = "whatsapp")
     {
         var reasons = ByRule.Where(r => rules.Contains(r.Rule)).Select(r => r.Text).ToList();
         var title = reasons.Count > 0 ? reasons[0]
@@ -43,7 +44,8 @@ public static class AlertTexts
         var more = reasons.Count > 1 ? string.Join(" ", reasons.Skip(1).Take(2))
             : reasons.Count == 0 ? ModelOnly
             : "";
-        var detail = $"WhatsApp’ta kontrol etti. {more}".Trim();
+        var where = channel == "app" ? "Uygulamada" : "WhatsApp’ta";
+        var detail = $"{where} kontrol etti. {more}".Trim();
 
         var advice = rules.Any(LinkRules.Contains) ? "Sesli arayın; bağlantıya dokunmamasını söyleyin."
             : level == HighRisk ? "Sesli arayın. Para ya da kod vermeden önce konuşun."

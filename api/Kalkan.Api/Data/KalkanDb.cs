@@ -11,12 +11,18 @@ public sealed class KalkanDb(DbContextOptions<KalkanDb> options) : DbContext(opt
     public DbSet<OutboxItem> Outbox => Set<OutboxItem>();
     public DbSet<GroupEvent> Events => Set<GroupEvent>();
     public DbSet<Indicator> Indicators => Set<Indicator>();
+    public DbSet<Session> Sessions => Set<Session>();
+    public DbSet<Agreement> Agreements => Set<Agreement>();
+    public DbSet<FlaggedNumber> FlaggedNumbers => Set<FlaggedNumber>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder) =>
         builder.Properties<DateTime>().HaveConversion<UtcConverter>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<Session>().HasKey(s => s.TokenHash);
+        model.Entity<FlaggedNumber>().HasKey(n => n.Hash);
+        model.Entity<Agreement>().HasIndex(a => a.PhoneHash);
         model.Entity<Member>(member =>
         {
             member.HasIndex(m => m.Phone).IsUnique();

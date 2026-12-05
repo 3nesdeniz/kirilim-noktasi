@@ -8,5 +8,5 @@ public static class Errors
     public static IResult NotFound(string code) => Of(StatusCodes.Status404NotFound, code);
     public static IResult Conflict(string code) => Of(StatusCodes.Status409Conflict, code);
 
-    private static IResult Of(int status, string code) => Results.Json(new { Error = code }, statusCode: status);
+    public static IResult Of(int status, string code) => Results.Json(new { Error = code }, statusCode: status);
 }

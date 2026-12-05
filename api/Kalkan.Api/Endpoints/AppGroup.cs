@@ -4,13 +4,11 @@ using Microsoft.EntityFrameworkCore;
 namespace Kalkan.Api.Endpoints;
 
 /// <summary>
-/// Mobil uygulamanın grup uçları. Bakan kişi X-Kalkan-Phone başlığındaki numaradır; demoda ayrı bir
-/// giriş yoktur. Yetkiler uygulamadaki kurallarla aynıdır (mobile/lib/account/account.dart).
+/// Mobil uygulamanın grup uçları. Bakan kişiyi oturum belirteci belirler (Auth.cs).
+/// Yetkiler uygulamadaki kurallarla aynıdır (mobile/lib/account/account.dart).
 /// </summary>
 public static class AppGroup
 {
-    public const string PhoneHeader = "X-Kalkan-Phone";
-
     public sealed record GroupRequest(string? Name, string? Plan);
     public sealed record AddRequest(string? Phone, string? Name, bool Declared);
     public sealed record ChangeRequest(string? Name, string? Role);
@@ -91,6 +89,10 @@ public static class AppGroup
         if (viewer is null) return Errors.NotFound("no_group");
         if (viewer.Role != Roles.Owner) return Errors.Forbidden("not_allowed");
 
+        // Kurucunun oturumları ve metin onayları da hesapla birlikte silinir.
+        var hash = Phones.Hash(phone);
+        db.Sessions.RemoveRange(await db.Sessions.Where(s => s.Phone == phone).ToListAsync());
+        db.Agreements.RemoveRange(await db.Agreements.Where(a => a.PhoneHash == hash).ToListAsync());
         db.Groups.Remove(viewer.Group);
         await db.SaveChangesAsync();
         return Results.NoContent();
@@ -185,7 +187,7 @@ public static class AppGroup
     // ---- yardımcılar
 
     public static string? ViewerPhone(HttpRequest request) =>
-        Phones.Normalize(request.Headers[PhoneHeader].ToString());
+        request.HttpContext.Items[Auth.ViewerItem] as string;
 
     public static Task<Member?> Find(KalkanDb db, string phone) =>
         db.Members.Include(m => m.Group).SingleOrDefaultAsync(m => m.Phone == phone);

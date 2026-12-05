@@ -5,6 +5,14 @@ namespace Kalkan.Api;
 /// </summary>
 public sealed record Settings(string BackendKey, string HashKey, string DatabasePath)
 {
+    /// <summary>Demo giriş kodu; boşsa uygulama girişi kapalıdır. SMS gönderilmez.</summary>
+    public string DemoCode { get; init; } = "";
+
+    public string EngineUrl { get; init; } = "http://127.0.0.1:8000";
+
+    /// <summary>"+905XXXXXXXXX:şikâyet" öğeleri, virgülle. Açılışta listeyi bunlar oluşturur.</summary>
+    public string FlaggedNumbers { get; init; } = "";
+
     private const int MinKeyLength = 16;
 
     public static Settings Load(IConfiguration configuration)
@@ -27,7 +35,19 @@ public sealed record Settings(string BackendKey, string HashKey, string Database
             database = Path.Combine(root ?? Directory.GetCurrentDirectory(), "data", "kalkan.db");
         }
 
-        return new Settings(Key("KALKAN_BACKEND_KEY"), Key("KALKAN_HASH_KEY"), database);
+        var code = Value("KALKAN_DEMO_CODE");
+        if (code.Length > 0 && !(code.Length == 6 && code.All(char.IsAsciiDigit)))
+        {
+            throw new InvalidOperationException("KALKAN_DEMO_CODE 6 haneli olmalı ya da boş bırakılmalı.");
+        }
+
+        var engine = Value("KALKAN_ENGINE_URL");
+        return new Settings(Key("KALKAN_BACKEND_KEY"), Key("KALKAN_HASH_KEY"), database)
+        {
+            DemoCode = code,
+            EngineUrl = engine.Length > 0 ? engine : "http://127.0.0.1:8000",
+            FlaggedNumbers = Value("KALKAN_FLAGGED_NUMBERS"),
+        };
     }
 
     /// <summary>Çözüm dosyasının durduğu api/ klasörü; komut nereden verilirse verilsin bulunur.</summary>

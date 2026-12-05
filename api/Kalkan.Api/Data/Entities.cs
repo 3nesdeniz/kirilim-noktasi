@@ -125,3 +125,31 @@ public sealed class Indicator
 
     public string Tenant { get; set; } = "public";
 }
+
+/// <summary>Uygulama oturumu. Belirtecin kendisi saklanmaz, yalnızca özeti.</summary>
+public sealed class Session
+{
+    public string TokenHash { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public DateTime ExpiresAt { get; set; }
+}
+
+/// <summary>Kişinin gördüğü ya da onayladığı metin. Eski satırlar kalır; ekranda en yenisi gösterilir.</summary>
+public sealed class Agreement
+{
+    public long Id { get; set; }
+    public string PhoneHash { get; set; } = "";
+    public string Document { get; set; } = "";
+    public string Version { get; set; } = "";
+    public string Action { get; set; } = "";
+    public DateTime At { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Gelen arama kontrolünün listesi. Botlardan ya da kontrol kayıtlarından beslenmez; yalnızca elle yüklenir.
+/// </summary>
+public sealed class FlaggedNumber
+{
+    public string Hash { get; set; } = "";
+    public int Reports { get; set; }
+}

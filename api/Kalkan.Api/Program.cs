@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Kalkan.Api;
 using Kalkan.Api.Data;
@@ -14,7 +12,7 @@ if (string.IsNullOrEmpty(builder.Configuration["urls"]))
     builder.WebHost.UseUrls("http://127.0.0.1:5080");
 }
 
-// Bu API medya almaz; küçük gövde yeter.
+// Medya yalnızca /analyze ucundan geçer ve orada sınır yükseltilir; diğer uçlara küçük gövde yeter.
 builder.WebHost.ConfigureKestrel(kestrel => kestrel.Limits.MaxRequestBodySize = 64 * 1024);
 
 // Ayarlar ilk kullanımda okunur; testler kendi değerlerini verebilsin.
@@ -23,6 +21,13 @@ builder.Services.AddDbContext<KalkanDb>((services, options) =>
     options.UseSqlite($"Data Source={services.GetRequiredService<Settings>().DatabasePath}"));
 builder.Services.ConfigureHttpJsonOptions(json =>
     json.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower);
+builder.Services.AddSingleton<LoginAttempts>();
+// Motor bazen bir dakikayı aşıyor; uygulama 120 sn bekliyor.
+builder.Services.AddHttpClient(Analyze.Client, (services, client) =>
+{
+    client.BaseAddress = new Uri(services.GetRequiredService<Settings>().EngineUrl);
+    client.Timeout = TimeSpan.FromSeconds(150);
+});
 // Hatalı istek ayrıntısı (gövde parçası) loga ve cevaba girmesin.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 
@@ -32,32 +37,22 @@ var settings = app.Services.GetRequiredService<Settings>();
 if (Path.GetDirectoryName(settings.DatabasePath) is { Length: > 0 } folder) Directory.CreateDirectory(folder);
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<KalkanDb>().Database.EnsureCreated();
+    var db = scope.ServiceProvider.GetRequiredService<KalkanDb>();
+    db.Database.EnsureCreated();
+    Numbers.Seed(db, settings);
 }
 
-// /health dışındaki her istek ortak anahtarı ister.
-var expected = SHA256.HashData(Encoding.UTF8.GetBytes(settings.BackendKey));
-app.Use(async (context, next) =>
-{
-    if (context.Request.Path != "/health")
-    {
-        var given = SHA256.HashData(Encoding.UTF8.GetBytes(context.Request.Headers["X-Kalkan-Key"].ToString()));
-        if (!CryptographicOperations.FixedTimeEquals(expected, given))
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            await context.Response.WriteAsJsonAsync(new { Error = "unauthorized" });
-            return;
-        }
-    }
-
-    await next();
-});
+app.UseKalkanAuth(settings);
 
 app.MapGet("/health", () => new { Status = "ok" });
+app.MapLogin();
+app.MapAnalyze();
+app.MapNumbers();
 app.MapBotMembers();
 app.MapBotEvents();
 app.MapBotOutbox();
 app.MapAppGroup();
 app.MapAppEvents();
+app.MapAppConsents();
 
 app.Run();

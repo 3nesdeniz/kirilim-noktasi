@@ -1,9 +1,10 @@
+using System.Globalization;
 using Kalkan.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kalkan.Api.Endpoints;
 
-/// <summary>Yöneticinin olay listesi ve "ARIYOR". Yalnızca özet döner.</summary>
+/// <summary>Yöneticinin olay listesi, "ARIYOR" ve uygulamada yapılan kontrolün kaydı. Yalnızca özet döner.</summary>
 public static class AppEvents
 {
     private const int MaxEvents = 100;
@@ -12,22 +13,56 @@ public static class AppEvents
         string Id, string? MemberId, string Who, string? Phone, string? Level, string Title, string? Detail,
         string? Advice, string? Actor, DateTime At, string? CalledBy, DateTime? CalledAt);
 
+    public sealed record ResultRequest(string? Level, List<string>? RuleIds, bool ShareWithAdmin, Found? Indicators);
+
     public static void MapAppEvents(this IEndpointRouteBuilder app)
     {
         app.MapGet("/app/events", List);
+        app.MapPost("/app/events", Save);
         app.MapPost("/app/events/{id}/calling", Calling);
     }
 
-    private static async Task<IResult> List(HttpRequest request, KalkanDb db)
+    /// <summary>after: bir "at" değeri ya da olay kimliği. Yalnızca sonradan eklenen ve aranan kayıtlar döner.</summary>
+    private static async Task<IResult> List(HttpRequest request, KalkanDb db, string? after = null)
     {
         var (viewer, error) = await Manager(request, db);
         if (viewer is null) return error!;
 
-        var events = await Visible(db, viewer).OrderByDescending(e => e.At).Take(MaxEvents).ToListAsync();
+        var visible = Visible(db, viewer);
+        if (after is not null)
+        {
+            if (await Since(visible, after) is not { } since) return Errors.BadRequest("invalid_after");
+            visible = visible.Where(e => e.At > since || (e.CalledAt != null && e.CalledAt > since));
+        }
+
+        var events = await visible.OrderByDescending(e => e.At).Take(MaxEvents).ToListAsync();
         var members = await db.Members.AsNoTracking()
             .Where(m => m.GroupId == viewer.GroupId)
             .ToDictionaryAsync(m => m.Id);
         return Results.Ok(events.Select(e => View(e, members.GetValueOrDefault(e.MemberId ?? ""))));
+    }
+
+    private static async Task<IResult> Save(ResultRequest body, HttpRequest request, KalkanDb db, Settings settings)
+    {
+        var (viewer, error) = await Manager(request, db);
+        if (viewer is null) return error!;
+        if (Alerts.Invalid(body.Level, body.RuleIds) is { } code) return Errors.BadRequest(code);
+
+        var entry = await Alerts.Record(
+            db, settings.HashKey, viewer, body.Level!, body.RuleIds, body.ShareWithAdmin, body.Indicators, "app");
+        return entry is null
+            ? Results.Ok(new { EventId = (string?)null, Shared = false })
+            : Results.Json(new { EventId = entry.Id, entry.Shared }, statusCode: StatusCodes.Status201Created);
+    }
+
+    private static async Task<DateTime?> Since(IQueryable<GroupEvent> visible, string after)
+    {
+        if (DateTimeOffset.TryParse(after, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at))
+        {
+            return at.UtcDateTime;
+        }
+
+        return await visible.Where(e => e.Id == after).Select(e => (DateTime?)e.At).SingleOrDefaultAsync();
     }
 
     private static async Task<IResult> Calling(string id, HttpRequest request, KalkanDb db)
