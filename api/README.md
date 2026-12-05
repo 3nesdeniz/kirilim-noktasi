@@ -59,7 +59,7 @@ POST /events
 
 `text` içinde seçenek yoktur; düğme ya da numaralı seçenekleri bot ekler. Davet yalnızca rıza beyanıyla eklenen kişi için üretilir. Cevap açık numara taşır.
 
-> Bot bu uca bağlandığında, uygulamada eklenen her numaraya bağlı WhatsApp hesabından mesaj gider. Yalnızca denemeye razı olan numaraları ekleyin.
+> Davet, bağlı WhatsApp hesabından gerçek mesaj olarak gider. WhatsApp aracı yalnızca `KALKAN_INVITE_TO` listesindeki numaralara gönderir; liste boşsa kuyruğu okumaz ([`../Whatsapp/README.md`](../Whatsapp/README.md)). Listeye yalnızca denemeye razı olan numaraları yazın.
 
 ## Uygulama uçları
 
