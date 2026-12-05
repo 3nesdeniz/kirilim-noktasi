@@ -26,6 +26,7 @@ const bot = createBot({
   members,
   log,
   send: async (_, text) => console.log(`\n${text}\n`),
+  sendCard: async (_, level, text) => console.log(`\n[kart: ${level}]\n${text}\n`),
 })
 
 // Her satırda kayıt yeniden sorulur: davet cevabından sonra durum değişir.

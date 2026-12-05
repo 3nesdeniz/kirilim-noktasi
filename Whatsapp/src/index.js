@@ -1,6 +1,6 @@
 // Kişisel WhatsApp numarasını "bağlı cihaz" olarak bağlar (yalnızca demo; README'deki uyarıyı okuyun).
 //   npm start        QR kodu WhatsApp > Bağlı cihazlar > Cihaz bağla ile okutun.
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import makeWASocket, {
   DisconnectReason,
   downloadMediaMessage,
@@ -37,6 +37,15 @@ async function sendContent(jid, content) {
 }
 const sendText = (jid, text) => sendContent(jid, { text })
 
+// Sonuç kartları (tool/make-cards.py): seviye görselde yazar, açıklama görselin altında gelir.
+const CARD_FILES = { high_risk: 'yuksek-risk', suspicious: 'supheli', no_known_threat: 'tehdit-bulunamadi' }
+const cards = Object.fromEntries(
+  Object.entries(CARD_FILES).map(([level, name]) => [
+    level,
+    readFileSync(new URL(`../assets/${name}.png`, import.meta.url)),
+  ]),
+)
+
 const polls = createPolls({
   send: sendContent,
   meJids: () => [socket.user?.id, socket.user?.lid].filter(Boolean),
@@ -53,6 +62,8 @@ const bot = createBot({
   members,
   log,
   send: (phone, text) => sendText(chats.get(phone), text),
+  sendCard: (phone, level, text) =>
+    sendContent(chats.get(phone), { image: cards[level], caption: text || undefined, mimetype: 'image/png' }),
   poll: (phone, question) => polls.open(phone, chats.get(phone), question),
   retirePolls: (phone) => polls.retire(phone),
 })

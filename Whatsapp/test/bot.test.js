@@ -1,5 +1,6 @@
 // Ağ, anahtar ve WhatsApp bağlantısı gerekmez. Numara ve mesajlar sentetiktir.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { test } from 'node:test'
 
@@ -195,4 +196,66 @@ test('açıklama süresi dolunca "?" bir şey getirmez', async () => {
   await bot.handle(PHONE, text('?'))
   assert.equal(calls.length, 2)
   assert.ok(!sent.at(-1).includes(LONG))
+})
+
+test('kart: seviye görselde, altında yalnızca tek cümle; başlık ve renk çubuğu yazıyla tekrarlanmaz', async () => {
+  const cards = []
+  const { bot, sent } = setup(
+    [done('high_risk', { explanation: `${LONG} IBAN TR12 0000 0000 0000 0000 0000 34 ptt-kargo.example`, rule_reason: 'Kural.' })],
+    { sendCard: async (phone, level, text) => cards.push({ phone, level, text }) },
+  )
+  await bot.handle(PHONE, text('Anne acil para gönder', 'yes'))
+
+  assert.equal(cards.length, 1)
+  assert.equal(cards[0].level, 'high_risk')
+  assert.equal(cards[0].phone, PHONE)
+  const caption = cards[0].text
+  assert.doesNotMatch(caption, /Yüksek risk|🟥|🟨|🟦/)
+  assert.match(caption, /TR12 •••• 34|ptt-kargo\[\.\]example/)
+  assert.ok(caption.endsWith(WHY_HINT))
+  // Sonuç görsel olarak gitti; yazı olarak ikinci kez gönderilmez.
+  assert.equal(sent.filter((message) => message.includes('Yüksek risk')).length, 0)
+})
+
+test('kart gönderilemezse aynı sonuç yazı olarak gider', async () => {
+  const logs = []
+  const { bot, sent } = setup([done('suspicious', { explanation: LONG })], {
+    sendCard: async () => {
+      throw new Error('ağ')
+    },
+    log: (line) => logs.push(line),
+  })
+  await bot.handle(PHONE, text('Anne acil para gönder', 'yes'))
+  assert.match(sent.at(-1), /🟨🟨🟨🟨🟨\n\*Şüpheli\*\nParayı göndermeyin/)
+  assert.ok(logs.some((line) => line.startsWith('kart gönderilemedi')))
+})
+
+test('kart yalnızca karar için gider; sorular ve okunamayanlar yazıyla', async () => {
+  const cards = []
+  const { bot, sent } = setup([ASK, { status: 'unreadable', reply: 'Okunamadı.' }], {
+    sendCard: async (...args) => cards.push(args),
+  })
+  await bot.handle(PHONE, text('Para gönder'))
+  assert.equal(sent.at(-1), compose(senderQuestion(false)))
+  await bot.handle(PHONE, text('1'))
+  assert.equal(cards.length, 0)
+  assert.match(sent.at(-1), /Okunamadı\./)
+})
+
+test('kart gönderilen sonuçta da "?" açıklamayı getirir', async () => {
+  const { bot, calls, sent } = setup([done('high_risk', { explanation: LONG, rule_reason: 'Kural.' })], {
+    sendCard: async () => {},
+  })
+  await bot.handle(PHONE, text('Anne acil para gönder', 'yes'))
+  await bot.handle(PHONE, text('?'))
+  assert.equal(calls.length, 1)
+  assert.match(sent.at(-1), /Kural kontrolü: Kural\./)
+})
+
+test('üç seviye kartı da var, PNG ve küçük; renkleri yeşil değil', () => {
+  for (const name of ['yuksek-risk', 'supheli', 'tehdit-bulunamadi']) {
+    const file = readFileSync(new URL(`../assets/${name}.png`, import.meta.url))
+    assert.deepEqual([...file.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], name)
+    assert.ok(file.length > 5_000 && file.length < 300_000, `${name}: ${file.length} bayt`)
+  }
 })

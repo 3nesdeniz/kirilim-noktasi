@@ -188,8 +188,11 @@ const defang = (text) =>
 
 export const compose = (text) => `${HEADER}\n${defang(maskIban(text))}`
 
+/** Sonuç kartının altına yazılan metin: başlık yoktur, çünkü görselde yazar. */
+export const caption = (text) => defang(maskIban(text))
+
 /** Motorun cevabından kullanıcı metni. Tanınmayan cevap hatadır; asla "tehdit yok" varsayılmaz. */
-export function formatResult(result, { voice = false, imageCheck = false } = {}) {
+export function formatResult(result, { voice = false, imageCheck = false, card = false } = {}) {
   const note = (text) => (imageCheck ? `${text}\n\n${imageCheckNote(result)}` : withImageNote(text, result))
   // Yazısız fotoğraf olağandır: "okuyamadım" yerine fotoğraf satırı ve ne yapılacağı söylenir.
   if (imageCheck && ['unreadable', 'off_topic'].includes(result.status)) {
@@ -201,9 +204,12 @@ export function formatResult(result, { voice = false, imageCheck = false } = {})
   const title = result.status === 'done' ? TITLES[result.level] : undefined
   if (!title) throw new Error('tanınmayan cevap')
 
-  // Üstte renk çubuğu, seviye ve tek cümle; uzun açıklama istenirse ayrı mesajla gelir.
-  const head = [BARS[result.level].repeat(5), title, summaryOf(result)].filter(Boolean).join('\n')
-  const parts = [head]
+  // Kart gidiyorsa seviye ve renk görselde yazar; altındaki metin yalnızca tek cümledir.
+  // Kart gönderilemezse üstte renk çubuğu ve seviye yazılır. Uzun açıklama "?" ile ayrıca gelir.
+  const head = card
+    ? summaryOf(result)
+    : [BARS[result.level].repeat(5), title, summaryOf(result)].filter(Boolean).join('\n')
+  const parts = head ? [head] : []
   if (result.level === 'no_known_threat' && voice) {
     parts.push(
       'Ses yanlış anlaşılmış olabilir. Olanları yazarak da kontrol edin. ' +

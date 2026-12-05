@@ -2,7 +2,7 @@
 // Ham mesaj yalnızca bellekte, "kim gönderdi?" cevabı beklenirken tutulur; diske ve loga yazılmaz.
 import { errorCode } from './backend.js'
 import {
-  compose, FAILED, formatDetails, formatResult, imageOnlyReply, isStop, isWhy, NOT_DONE, NOT_SHARED, parseClaim, parseConsent, parseImageChoice,
+  caption, compose, FAILED, formatDetails, formatResult, imageOnlyReply, isStop, isWhy, NOT_DONE, NOT_SHARED, parseClaim, parseConsent, parseImageChoice,
   questionFor, sharedNotice, STOPPED, UNSUPPORTED, WELCOME, WORKING,
 } from './replies.js'
 
@@ -15,7 +15,7 @@ const DETAILS_TTL_MS = 10 * 60_000 // "?" ile istenebilen açıklama bu kadar s�
  * yazılı soru gider. retirePolls(phone): bu kişiye sorulmuş anketleri etkisiz kılar (silmez).
  */
 export function createBot({
-  analyze, send, members = null, poll = null, retirePolls = () => {}, timeoutMs = ANSWER_TIMEOUT_MS,
+  analyze, send, sendCard = null, members = null, poll = null, retirePolls = () => {}, timeoutMs = ANSWER_TIMEOUT_MS,
   detailsTtlMs = DETAILS_TTL_MS, log = () => {},
 }) {
   // telefon -> beklenen cevap: { request } "kim gönderdi?", { request, ask: 'image' } "fotoğrafı nasıl
@@ -115,15 +115,29 @@ export function createBot({
         await ask(phone, 'sender', { narration: request.narration, note: result.ai_image_guess === true })
         return
       }
-      reply = formatResult(result, request)
+      reply = formatResult(result, { ...request, card: Boolean(sendCard) && result.status === 'done' })
       log(`sonuç: ${result.level ?? result.status} ${(result.rule_ids ?? []).join(',')}`.trim())
     } catch (error) {
       log(`kontrol başarısız: ${errorCode(error)}`)
       return say(phone, FAILED) // arıza bir karar değildir
     }
-    await say(phone, reply)
+    await deliver(phone, result, request, reply)
     rememberDetails(phone, result)
     await report(phone, request.member, result)
+  }
+
+  /**
+   * Sonuç: seviye kartı (görsel) ve altında tek cümle. Kart gönderilemezse aynı sonuç yazı olarak gider;
+   * kullanıcı sonuçsuz kalmaz.
+   */
+  async function deliver(phone, result, request, reply) {
+    if (!sendCard || result.status !== 'done') return say(phone, reply)
+    try {
+      await sendCard(phone, result.level, caption(reply))
+    } catch (error) {
+      log(`kart gönderilemedi: ${errorCode(error)}`)
+      await say(phone, formatResult(result, request))
+    }
   }
 
   /** Sonucun özetini API'ye yazar. Yüksek risk kendiliğinden, şüpheli kişiye sorularak paylaşılır. */
