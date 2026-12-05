@@ -69,6 +69,7 @@ API olmadan denemek için `KALKAN_REGISTRY=kayitlar.json` (örnek: `kayitlar.exa
 - Para, link ya da kod isteyen mesajda "kim gönderdi?" sorulur. Cevap 1, 2, 3 yazılarak verilir. 10 dakika cevap gelmezse "Emin değilim" sayılır.
 - **Yüksek risk** özeti yöneticiye kendiliğinden gider ve kişiye söylenir. **Şüpheli** sonuçta önce "paylaşalım mı?" diye sorulur; cevapsız kalırsa paylaşılmaz. Kurucuya sorulmaz.
 - API'ye yalnızca seviye, kural kimlikleri ve göstergeler (alan adı, IBAN, telefon; API özetini saklar) gider. Mesaj ve model gerekçesi gitmez.
+- Motor `ai_image_guess` derse cevaba "Bu görsel yapay zekayla üretilmiş olabilir. Bu bir tahmindir." eklenir; seviyeyi değiştirmez.
 - Motor hata verirse ya da cevap tanınmazsa seviye söylenmez.
 - Cevapta IBAN maskelenir, `.gov.tr` dışındaki adresler tıklanamaz yazılır (`ornek[.]com`).
 

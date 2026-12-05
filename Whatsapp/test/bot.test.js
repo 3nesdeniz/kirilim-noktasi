@@ -4,7 +4,9 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { test } from 'node:test'
 
 import { createBot } from '../src/bot.js'
-import { compose, FAILED, formatResult, parseClaim, senderQuestion, UNSUPPORTED, WORKING } from '../src/replies.js'
+import {
+  AI_IMAGE_NOTE, compose, FAILED, formatResult, parseClaim, senderQuestion, UNSUPPORTED, WORKING,
+} from '../src/replies.js'
 
 const PHONE = '+905000000001'
 const text = (content, forwarded = 'no') => ({ type: 'text', content, forwarded })
@@ -103,4 +105,22 @@ test('sabit metinlerde ve sonuçlarda "güvenli" geçmez', () => {
     texts.push(formatResult(done(level, { model_failed: true }), { voice: true }))
   }
   for (const value of texts) assert.doesNotMatch(value.toLocaleLowerCase('tr'), /güvenli(?![kğ])/)
+})
+
+test('yapay zeka görseli tahmini her durumda eklenir; yoksa hiçbir şey eklenmez', async () => {
+  const results = [
+    done('high_risk'), done('suspicious'), done('no_known_threat'),
+    { status: 'off_topic', reply: 'Yalnızca şüpheli mesajları kontrol ederim.' },
+    { status: 'unreadable', reply: 'Okunamadı.' },
+    { status: 'needs_address', reply: 'Adresi gönderin.' },
+  ]
+  for (const result of results) {
+    assert.ok(formatResult({ ...result, ai_image_guess: true }).endsWith(AI_IMAGE_NOTE))
+    for (const guess of [false, undefined, 'true']) {
+      assert.ok(!formatResult({ ...result, ai_image_guess: guess }).includes(AI_IMAGE_NOTE))
+    }
+  }
+  const { bot, sent } = setup([{ ...ASK, ai_image_guess: true }])
+  await bot.handle(PHONE, { type: 'image', forwarded: 'no', content: 'QUJD', mimeType: 'image/png' })
+  assert.equal(sent.at(-1), compose(`${senderQuestion(false)}\n\n${AI_IMAGE_NOTE}`))
 })

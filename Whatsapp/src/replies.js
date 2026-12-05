@@ -44,6 +44,12 @@ export function parseConsent(text) {
   return ['hayır', 'hayir', 'kapat'].includes(answer) ? 'no' : null
 }
 
+export const AI_IMAGE_NOTE = 'Bu görsel yapay zekayla üretilmiş olabilir. Bu bir tahmindir.'
+
+/** Motorun görsel tahmini seviyeyi değiştirmez; yoksa hiçbir şey eklenmez (görsele "gerçek" denmez). */
+export const withImageNote = (text, result) =>
+  result.ai_image_guess === true ? `${text}\n\n${AI_IMAGE_NOTE}` : text
+
 const TITLES = {
   high_risk: '🔴 *Yüksek risk*',
   suspicious: '🟡 *Şüpheli*',
@@ -88,7 +94,7 @@ export const compose = (text) => `${HEADER}\n${defang(maskIban(text))}`
 /** Motorun cevabından kullanıcı metni. Tanınmayan cevap hatadır; asla "tehdit yok" varsayılmaz. */
 export function formatResult(result, { voice = false } = {}) {
   if (['off_topic', 'needs_address', 'unreadable'].includes(result.status) && result.reply) {
-    return result.reply
+    return withImageNote(result.reply, result)
   }
   const title = result.status === 'done' ? TITLES[result.level] : undefined
   if (!title) throw new Error('tanınmayan cevap')
@@ -113,5 +119,5 @@ export function formatResult(result, { voice = false } = {}) {
   if (result.model_failed) {
     parts.push('Eksik kontrol: Yapay zeka değerlendirmesi çalışmadı; sonuç eksik olabilir.')
   }
-  return parts.filter(Boolean).join('\n\n')
+  return withImageNote(parts.filter(Boolean).join('\n\n'), result)
 }

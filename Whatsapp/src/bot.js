@@ -3,7 +3,7 @@
 import { errorCode } from './backend.js'
 import {
   compose, consentQuestion, FAILED, formatResult, isStop, NOT_DONE, NOT_SHARED, parseClaim, parseConsent,
-  senderQuestion, sharedNotice, shareQuestion, STOPPED, UNSUPPORTED, WELCOME, WORKING,
+  senderQuestion, sharedNotice, shareQuestion, STOPPED, UNSUPPORTED, WELCOME, withImageNote, WORKING,
 } from './replies.js'
 
 const ANSWER_TIMEOUT_MS = 10 * 60_000
@@ -63,7 +63,7 @@ export function createBot({ analyze, send, members = null, timeoutMs = ANSWER_TI
       if (result.status === 'needs_sender' && result.extraction && !senderClaim) {
         hold(phone, { request: { ...request, extraction: result.extraction } })
         log('cevap bekleniyor: kim gönderdi?')
-        await say(phone, senderQuestion(request.narration))
+        await say(phone, withImageNote(senderQuestion(request.narration), result))
         return
       }
       reply = formatResult(result, request)
