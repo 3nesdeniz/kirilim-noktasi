@@ -573,33 +573,54 @@ class _CheckPageState extends State<CheckPage> {
   }
 }
 
-/// Seviye, anlatım ve gerekçeler. Kural ve yapay zeka ayrı satırlarda durur.
+/// Sonuç tek bakışta okunur: büyük renkli kart (seviye, simge, tek cümle ne
+/// yapılacağı). Uzun açıklama ve gerekçeler “Neden böyle?” altında durur.
+/// Seviye renkleri: kırmızı yüksek risk, kehribar şüpheli, gri-mavi bilinen
+/// tehdit bulunamadı. Yeşil kullanılmaz: sonuç bir güvence gibi okunmasın.
 class _Verdict extends StatelessWidget {
   const _Verdict({required this.result, required this.fromVoice});
 
   final CheckResult result;
   final bool fromVoice;
 
+  /// Açıklama “ne yapmalı” ile biter; kartta yalnızca o cümle görünür.
+  static String? summaryOf(CheckResult result) {
+    if (result.level == CheckLevel.noKnownThreat) {
+      return 'Yine de dikkatli olun.';
+    }
+    final text = result.explanation?.trim();
+    if (text == null || text.isEmpty) return null;
+    final sentences = text
+        .split(RegExp(r'(?<=[.!?])\s+'))
+        .where((sentence) => sentence.isNotEmpty);
+    return sentences.isEmpty ? null : sentences.last;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final (title, icon, tone) = switch (result.level!) {
+    final colors = theme.colorScheme;
+    final (title, icon, top, bottom) = switch (result.level!) {
       CheckLevel.highRisk => (
         'Yüksek risk',
         Icons.warning_amber_rounded,
-        KalkanColors.highRisk,
+        const Color(0xFFB4293F),
+        const Color(0xFF741A2A),
       ),
       CheckLevel.suspicious => (
         'Şüpheli',
         Icons.priority_high_rounded,
-        KalkanColors.suspicious,
+        const Color(0xFF956607),
+        const Color(0xFF624204),
       ),
       CheckLevel.noKnownThreat => (
         'Bilinen tehdit bulunamadı',
         Icons.info_outline_rounded,
-        KalkanColors.noKnownThreat,
+        KalkanColors.slate,
+        KalkanColors.noKnownThreat.foreground,
       ),
     };
+    final summary = summaryOf(result);
 
     Widget reason(String label, String text) => Padding(
       padding: const EdgeInsets.only(top: 14),
@@ -610,7 +631,7 @@ class _Verdict extends StatelessWidget {
           Text(
             label,
             style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+              color: colors.onSurfaceVariant,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -619,36 +640,68 @@ class _Verdict extends StatelessWidget {
       ),
     );
 
+    final hasDetails =
+        result.explanation != null ||
+        result.ruleReason != null ||
+        result.modelReason != null ||
+        result.listedAddresses.isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DecoratedBox(
           decoration: BoxDecoration(
-            color: tone.background,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(28),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [top, bottom],
+            ),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
             child: Semantics(
               liveRegion: true,
               child: Column(
-                spacing: 8,
+                spacing: 14,
                 children: [
-                  Icon(icon, size: 48, color: tone.foreground),
+                  ExcludeSemantics(
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color(0x24FFFFFF),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: DecoratedBox(
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0x2EFFFFFF),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(18),
+                            child: Icon(icon, size: 44, color: Colors.white),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: tone.foreground,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: Colors.white,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  if (result.level == CheckLevel.noKnownThreat)
+                  if (summary != null)
                     Text(
-                      'Yine de dikkatli olun.',
+                      summary,
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: tone.foreground,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
                       ),
                     ),
                 ],
@@ -656,6 +709,7 @@ class _Verdict extends StatelessWidget {
             ),
           ),
         ),
+        // Görsel için yapay zeka tahmini; seviyeyi değiştirmez.
         if (result.aiImageGuess)
           const Padding(
             padding: EdgeInsets.only(top: 16),
@@ -672,20 +726,72 @@ class _Verdict extends StatelessWidget {
               ),
             ),
           ),
-        if (result.explanation case final explanation?)
+        if (result.modelFailed)
           Padding(
             padding: const EdgeInsets.only(top: 16),
-            child: Text(explanation, style: theme.textTheme.bodyLarge),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                border: Border.all(color: colors.outline),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Text(
+                      'Eksik kontrol',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      'Yapay zeka değerlendirmesi çalışmadı; sonuç eksik '
+                      'olabilir.',
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        if (result.ruleReason case final text?) reason('Kural kontrolü', text),
-        if (result.modelReason case final text?)
-          reason('Yapay zeka değerlendirmesi', text),
-        if (result.listedAddresses.isNotEmpty)
-          reason('Zararlı adres listesinde', result.listedAddresses.join('\n')),
-        if (result.modelFailed)
-          reason(
-            'Eksik kontrol',
-            'Yapay zeka değerlendirmesi çalışmadı; sonuç eksik olabilir.',
+        if (hasDetails)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Material(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(20),
+              clipBehavior: Clip.antiAlias,
+              child: Theme(
+                data: theme.copyWith(dividerColor: Colors.transparent),
+                child: ExpansionTile(
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 18),
+                  childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                  title: Text(
+                    'Neden böyle?',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  children: [
+                    if (result.explanation case final explanation?)
+                      Text(explanation, style: theme.textTheme.bodyLarge),
+                    if (result.ruleReason case final text?)
+                      reason('Kural kontrolü', text),
+                    if (result.modelReason case final text?)
+                      reason('Yapay zeka değerlendirmesi', text),
+                    if (result.listedAddresses.isNotEmpty)
+                      reason(
+                        'Zararlı adres listesinde',
+                        result.listedAddresses.join('\n'),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ),
       ],
     );

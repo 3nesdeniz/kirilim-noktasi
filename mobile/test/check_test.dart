@@ -121,6 +121,10 @@ void main() {
     expect(checker.calls.last.$2, {'text': 'x'});
     expect(checker.calls.last.$3, SenderClaim.known);
     expect(find.text('Yüksek risk'), findsOneWidget);
+    // Kartta yalnızca ne yapılacağı görünür; gerekçeler “Neden böyle?” altındadır.
+    expect(find.text('Önce Ali’yi sesli arayın.'), findsOneWidget);
+    expect(find.text('Kural kontrolü'), findsNothing);
+    await tapVisible(tester, find.text('Neden böyle?'));
     expect(find.text('Kural kontrolü'), findsOneWidget);
     expect(find.text('Yapay zeka değerlendirmesi'), findsOneWidget);
     expect(find.text(message), findsNothing);
