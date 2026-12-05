@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../account/account.dart';
+import '../people/add_people_page.dart';
 import 'home_hero.dart';
 
 enum _Info {
@@ -7,10 +9,6 @@ enum _Info {
     '1. WhatsApp’ta mesaja basılı tutun ve İlet’e dokunun.',
     '2. Kalkan sohbetini seçin. Sonucu aynı sohbette okuyun.',
     'Para, bağlantı veya kod istenirse acele etmeyin.',
-  ]),
-  addPerson('Kişi ekle', [
-    'Kişi ekleme henüz hazır değil.',
-    'Eklediğiniz kişi WhatsApp’tan onay verirse uyarı özetleri size gelir.',
   ]),
   alerts('Uyarılar', [
     'Henüz paylaşılan uyarı yok.',
@@ -24,7 +22,9 @@ enum _Info {
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, required this.account});
+
+  final Account account;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -44,6 +44,18 @@ class _HomePageState extends State<HomePage> {
       useSafeArea: true,
       builder: (_) => _InfoSheet(info: info),
     );
+  }
+
+  Future<void> _addPeople() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AddPeoplePage(
+          account: widget.account,
+          onDone: (context) => Navigator.of(context).pop(),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
   }
 
   @override
@@ -84,6 +96,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildHome() {
     final theme = Theme.of(context);
+    final peopleCount = widget.account.people.length;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -135,14 +148,16 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(height: 12),
                     _HomeCard(
-                      onTap: () => _show(_Info.addPerson),
-                      child: const Padding(
-                        padding: EdgeInsets.all(18),
+                      onTap: _addPeople,
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
                         child: _CardText(
                           title: 'Koruma grubu',
-                          description:
-                              'Henüz grup yok. Eklediğiniz kişi onay verirse '
-                              'uyarı özetlerini görürsünüz.',
+                          description: peopleCount == 0
+                              ? 'Henüz grup yok. Eklediğiniz kişi onay '
+                                    'verirse uyarı özetlerini görürsünüz.'
+                              : '$peopleCount kişi eklendi. Davet henüz '
+                                    'gönderilmedi.',
                         ),
                       ),
                     ),
@@ -165,7 +180,7 @@ class _HomePageState extends State<HomePage> {
     final addPerson = _ActionCard(
       icon: Icons.person_add_alt_rounded,
       label: 'Kişi ekle',
-      onTap: () => _show(_Info.addPerson),
+      onTap: _addPeople,
     );
 
     return LayoutBuilder(

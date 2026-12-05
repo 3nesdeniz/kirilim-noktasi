@@ -3,6 +3,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kalkanmobile/main.dart';
 import 'package:kalkanmobile/theme/kalkan_theme.dart';
 
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> signIn(WidgetTester tester, String phone) async {
+  await tester.pumpWidget(const KalkanApp());
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextFormField), phone);
+  await tapVisible(tester, find.widgetWithText(FilledButton, 'Devam et'));
+  await tester.enterText(find.byType(TextFormField), '123456');
+  await tapVisible(tester, find.widgetWithText(FilledButton, 'Doğrula'));
+}
+
+Future<void> addPerson(
+  WidgetTester tester,
+  String phone, {
+  String name = '',
+}) async {
+  await tester.enterText(find.byKey(const Key('person-name')), name);
+  await tester.enterText(find.byKey(const Key('person-phone')), phone);
+  final consent = find.byType(Checkbox);
+  if (!tester.widget<Checkbox>(consent).value!) {
+    await tapVisible(tester, consent);
+  }
+  await tapVisible(tester, find.widgetWithText(FilledButton, 'Kişiyi ekle'));
+}
+
 void main() {
   testWidgets('welcome opens code entry with a masked phone number', (
     tester,
@@ -42,13 +72,81 @@ void main() {
     expect(find.text('500 000 00 42'), findsOneWidget);
   });
 
-  testWidgets('preview code opens the home screen with its actions', (
+  testWidgets('a new number is asked for a name, a plan and people', (
+    tester,
+  ) async {
+    await signIn(tester, '500 000 00 42');
+
+    expect(find.text('Adınız nedir?'), findsOneWidget);
+    final next = find.widgetWithText(FilledButton, 'Devam et');
+    await tapVisible(tester, next);
+    expect(find.text('Adınızı girin.'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), 'Deneme');
+    await tapVisible(tester, next);
+
+    expect(find.text('Paketinizi seçin'), findsOneWidget);
+    for (final label in ['Ücretsiz', 'Büyük aile', 'Kurumsal']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.textContaining('TL'), findsNothing);
+    await tapVisible(tester, next);
+
+    expect(find.text('Yakınınızı ekleyin'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Şimdilik geç'), findsOneWidget);
+
+    final phone = find.byKey(const Key('person-phone'));
+    final add = find.widgetWithText(FilledButton, 'Kişiyi ekle');
+    const consentError = 'Eklemek için bu kutuyu işaretleyin.';
+    bool consented() =>
+        tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value!;
+
+    // Rıza kutusu boşken kişi eklenmez.
+    await tester.enterText(phone, '500 000 00 01');
+    await tapVisible(tester, add);
+    expect(find.text(consentError), findsOneWidget);
+    expect(find.byType(ListTile), findsOneWidget); // yalnızca kutunun satırı
+
+    await addPerson(tester, '500 000 00 01', name: 'Anne');
+    expect(find.text('Anne'), findsOneWidget);
+    expect(find.textContaining('+90 500 000 00 01'), findsOneWidget);
+    expect(consented(), isFalse);
+
+    await addPerson(tester, '500 000 00 01');
+    expect(find.text('Bu numara zaten eklendi.'), findsOneWidget);
+    await addPerson(tester, '500 000 00 42');
+    expect(find.text('Kendi numaranızı ekleyemezsiniz.'), findsOneWidget);
+
+    // Ücretsiz paket 4 kişide dolar.
+    for (final number in ['02', '03', '04']) {
+      await addPerson(tester, '500 000 00 $number');
+    }
+    expect(
+      find.text('Ücretsiz paketteki 4 kişilik yer doldu.'),
+      findsOneWidget,
+    );
+    expect(add, findsNothing);
+
+    await tapVisible(tester, find.byTooltip('Listeden çıkar').first);
+    expect(find.text('Anne'), findsNothing);
+    expect(add, findsOneWidget);
+
+    await tapVisible(tester, find.widgetWithText(TextButton, 'Bitir'));
+    final home = find.text('Hızlı işlemler');
+    expect(home, findsOneWidget);
+    expect(Navigator.of(tester.element(home)).canPop(), isFalse);
+    expect(
+      find.text('3 kişi eklendi. Davet henüz gönderilmedi.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a registered number goes straight to the home actions', (
     tester,
   ) async {
     await tester.pumpWidget(const KalkanApp());
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextFormField), '500 000 00 42');
+    await tester.enterText(find.byType(TextFormField), '500 000 00 00');
     final continueButton = find.widgetWithText(FilledButton, 'Devam et');
     await tester.ensureVisible(continueButton);
     await tester.tap(continueButton);
@@ -85,14 +183,22 @@ void main() {
     }
 
     const firstStep = '1. WhatsApp’ta mesaja basılı tutun ve İlet’e dokunun.';
-    const addPerson = 'Kişi ekleme henüz hazır değil.';
     const noAlerts = 'Henüz paylaşılan uyarı yok.';
     await opensSheet(find.text('Nasıl kontrol edilir?'), firstStep);
     await opensSheet(find.text('Mesaj kontrolü'), firstStep);
     await opensSheet(find.byTooltip('Uyarılar'), noAlerts);
-    await opensSheet(find.text('Kişi ekle'), addPerson);
     await opensSheet(find.text('Uyarıları gör'), noAlerts);
-    await opensSheet(find.text('Koruma grubu'), addPerson);
+
+    for (final trigger in ['Kişi ekle', 'Koruma grubu']) {
+      await tester.ensureVisible(find.text(trigger));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(trigger));
+      await tester.pumpAndSettle();
+      expect(find.text('Yakınınızı ekleyin'), findsOneWidget);
+      expect(find.textContaining('Adım '), findsNothing);
+      await tapVisible(tester, find.widgetWithText(TextButton, 'Vazgeç'));
+      expect(find.text('Hızlı işlemler'), findsOneWidget);
+    }
 
     bool notificationsOn() => tester.widget<Switch>(find.byType(Switch)).value;
     expect(notificationsOn(), isFalse);
@@ -153,6 +259,19 @@ void main() {
     await tester.tap(verifyButton);
     await tester.pumpAndSettle();
 
+    final next = find.widgetWithText(FilledButton, 'Devam et');
+    await tester.enterText(find.byType(TextFormField), 'Deneme');
+    await tapVisible(tester, next);
+    expect(tester.takeException(), isNull);
+
+    await tapVisible(tester, find.text('Kurumsal'));
+    await tapVisible(tester, next);
+    expect(tester.takeException(), isNull);
+
+    await addPerson(tester, '500 000 00 01', name: 'Anne');
+    expect(tester.takeException(), isNull);
+    await tapVisible(tester, find.widgetWithText(TextButton, 'Bitir'));
+
     for (final label in ['Mesaj kontrolü', 'Kişi ekle', 'Koruma grubu']) {
       final item = find.text(label);
       await tester.ensureVisible(item);
@@ -163,10 +282,10 @@ void main() {
 
     await tester.tap(find.text('Koruma grubu'));
     await tester.pumpAndSettle();
-    final close = find.widgetWithText(FilledButton, 'Anladım');
-    await tester.ensureVisible(close);
+    final done = find.widgetWithText(TextButton, 'Bitir');
+    await tester.ensureVisible(done);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(close.hitTestable(), findsOneWidget);
+    expect(done.hitTestable(), findsOneWidget);
   });
 }

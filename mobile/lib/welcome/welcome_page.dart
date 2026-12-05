@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../account/account.dart';
+import '../account/phone.dart';
 import '../theme/kalkan_theme.dart';
 import '../widgets/kalkan_brand.dart';
 import 'verification_page.dart';
 
 class WelcomePage extends StatefulWidget {
-  const WelcomePage({super.key});
+  const WelcomePage({super.key, required this.accounts});
+
+  final AccountStore accounts;
 
   @override
   State<WelcomePage> createState() => _WelcomePageState();
 }
 
 class _WelcomePageState extends State<WelcomePage> {
-  static final _phonePattern = RegExp(r'^(?:90|0)?5[0-9]{9}$');
-  static final _phoneSeparators = RegExp(r'[+() -]');
   final _formKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
 
@@ -25,9 +26,8 @@ class _WelcomePageState extends State<WelcomePage> {
   }
 
   String? _validatePhone(String? input) {
-    final digits = (input ?? '').replaceAll(_phoneSeparators, '');
-    if (digits.isEmpty) return 'Telefon numaranızı girin.';
-    if (!_phonePattern.hasMatch(digits)) {
+    if ((input ?? '').trim().isEmpty) return 'Telefon numaranızı girin.';
+    if (normalizePhone(input) == null) {
       return '5 ile başlayan 10 haneli cep telefonu numaranızı girin.';
     }
     return null;
@@ -36,12 +36,12 @@ class _WelcomePageState extends State<WelcomePage> {
   void _continue() {
     if (!_formKey.currentState!.validate()) return;
 
-    final digits = _phoneController.text.replaceAll(_phoneSeparators, '');
-    final phoneEnding = digits.substring(digits.length - 2);
+    final phone = normalizePhone(_phoneController.text)!;
     FocusScope.of(context).unfocus();
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (_) => VerificationPage(phoneEnding: phoneEnding),
+        builder: (_) =>
+            VerificationPage(accounts: widget.accounts, phone: phone),
       ),
     );
   }
@@ -136,12 +136,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                 controller: _phoneController,
                                 keyboardType: TextInputType.phone,
                                 textInputAction: TextInputAction.done,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.allow(
-                                    RegExp(r'[0-9+() -]'),
-                                  ),
-                                  LengthLimitingTextInputFormatter(20),
-                                ],
+                                inputFormatters: phoneInputFormatters,
                                 decoration: const InputDecoration(
                                   prefixText: '+90  ',
                                   floatingLabelBehavior:

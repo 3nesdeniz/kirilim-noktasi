@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'account/account.dart';
 import 'theme/kalkan_theme.dart';
 import 'welcome/welcome_page.dart';
 
@@ -16,8 +17,15 @@ void main() {
   runApp(const KalkanApp());
 }
 
-class KalkanApp extends StatelessWidget {
+class KalkanApp extends StatefulWidget {
   const KalkanApp({super.key});
+
+  @override
+  State<KalkanApp> createState() => _KalkanAppState();
+}
+
+class _KalkanAppState extends State<KalkanApp> {
+  final _accounts = AccountStore();
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +39,7 @@ class KalkanApp extends StatelessWidget {
         value: SystemUiOverlayStyle.dark,
         child: child!,
       ),
-      home: const WelcomePage(),
+      home: WelcomePage(accounts: _accounts),
     );
   }
 }

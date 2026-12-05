@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../account/account.dart';
 import '../home/home_page.dart';
+import '../onboarding/name_page.dart';
 
 class VerificationPage extends StatefulWidget {
-  const VerificationPage({super.key, required this.phoneEnding});
+  const VerificationPage({
+    super.key,
+    required this.accounts,
+    required this.phone,
+  });
 
-  final String phoneEnding;
+  final AccountStore accounts;
+  final String phone;
 
   @override
   State<VerificationPage> createState() => _VerificationPageState();
@@ -26,8 +33,17 @@ class _VerificationPageState extends State<VerificationPage> {
     if (!_formKey.currentState!.validate()) return;
 
     FocusScope.of(context).unfocus();
+    // Kayıtlı numara ana sayfaya, yeni numara kayıt adımlarına gider.
+    final account = widget.accounts.find(widget.phone);
     Navigator.of(context).pushAndRemoveUntil<void>(
-      MaterialPageRoute(builder: (_) => const HomePage()),
+      MaterialPageRoute(
+        builder: (_) => account != null
+            ? HomePage(account: account)
+            : NamePage(
+                accounts: widget.accounts,
+                account: Account(phone: widget.phone),
+              ),
+      ),
       (_) => false,
     );
   }
@@ -36,6 +52,7 @@ class _VerificationPageState extends State<VerificationPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final phoneEnding = widget.phone.substring(widget.phone.length - 2);
 
     return Scaffold(
       body: SafeArea(
@@ -87,10 +104,10 @@ class _VerificationPageState extends State<VerificationPage> {
                   ),
                   const SizedBox(height: 8),
                   Semantics(
-                    label: 'Telefon numaranızın sonu ${widget.phoneEnding}',
+                    label: 'Telefon numaranızın sonu $phoneEnding',
                     excludeSemantics: true,
                     child: Text(
-                      '+90 ••• ••• •• ${widget.phoneEnding}',
+                      '+90 ••• ••• •• $phoneEnding',
                       style: theme.textTheme.bodyLarge?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
