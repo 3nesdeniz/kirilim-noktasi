@@ -1,0 +1,72 @@
+# Sunucuda tüm arka uç: karar motoru, API, WhatsApp botu ve HTTPS (Caddy).
+# Kurulum: deploy/kur.sh. Ayrıntı: deploy/README.md
+name: kalkan
+
+services:
+  engine:
+    build: ../engine
+    env_file:
+      - path: ../engine/.env
+    environment:
+      SIGNALS_API_URL: ""  # API bu ucu sunmuyor; açılırsa http://api:5080
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build: ../api
+    env_file:
+      - path: ../api/.env
+    environment:
+      KALKAN_ENGINE_URL: http://engine:8000
+      KALKAN_DB: /data/kalkan.db
+    volumes:
+      - ../api/data:/data
+    # Doğrudan erişim yalnızca sunucunun kendisinden; dışarıya Caddy (HTTPS) açılır.
+    ports:
+      - "${API_BIND:-127.0.0.1}:${API_PORT:-5080}:5080"
+    depends_on:
+      engine:
+        condition: service_healthy
+    restart: unless-stopped
+
+  whatsapp:
+    build: ../Whatsapp
+    env_file:
+      - path: ../api/.env      # KALKAN_BACKEND_KEY
+      - path: ../Whatsapp/.env # KALKAN_INVITE_TO
+        required: false
+    environment:
+      KALKAN_API_URL: http://engine:8000
+      KALKAN_BACKEND_URL: http://api:5080
+      KALKAN_WA_AUTH: /auth
+      TZ: Europe/Istanbul
+    volumes:
+      - ../Whatsapp/auth:/auth
+    depends_on:
+      - api
+    # API henüz açılmadıysa bot çıkar; yeniden denenir.
+    restart: unless-stopped
+    tty: true
+
+  caddy:
+    image: caddy:2
+    environment:
+      DOMAIN: ${DOMAIN:?deploy/.env içinde DOMAIN yok; kur.sh yazar}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

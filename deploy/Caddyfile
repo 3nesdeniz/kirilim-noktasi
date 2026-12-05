@@ -1,0 +1,5 @@
+# Uygulamanın bağlandığı adres. Sertifikayı Caddy kendisi alır (80 ve 443 açık olmalı).
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy api:5080
+}

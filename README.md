@@ -51,6 +51,8 @@ Dosyalar dört klasörde: [`v1`](docs/konsept/v1/) düz telefon çerçeveli, [`v
 
 Geliştirme aşamasında. Karar motorunun iskeleti [`engine/`](engine/) klasöründedir: karar ağacı, kurallar ve OpenRouter model çağrıları yazıldı ve sentetik örneklerle denendi; doğruluk ölçümü henüz yapılmadı. Bankanın sorgu imajı ve temsilî gönderim ekranı [`bank/`](bank/) klasöründedir (sentetik veriyle çalışır). Teknik tanım: [`docs/mimari.md`](docs/mimari.md).
 
+Arka ucun tamamı (karar motoru, API, WhatsApp botu, HTTPS) bir sunucuya tek komutla kurulur: [`deploy/`](deploy/README.md).
+
 ## Model Usage
 
 Aşağıdaki kullanım [`engine/`](engine/) içinde uygulandı ve sentetik örneklerle denendi.
