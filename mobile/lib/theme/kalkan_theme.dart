@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+
+abstract final class KalkanColors {
+  static const navy = Color(0xFF142B47);
+  static const blue = Color(0xFF24569A);
+  static const background = Color(0xFFF3F6FA);
+  static const surface = Color(0xFFFFFFFF);
+  static const slate = Color(0xFF52657B);
+
+  static const highRisk = (
+    foreground: Color(0xFF9E2438),
+    background: Color(0xFFFDECEF),
+  );
+  static const suspicious = (
+    foreground: Color(0xFF775005),
+    background: Color(0xFFFFF3D3),
+  );
+  static const noKnownThreat = (
+    foreground: Color(0xFF38516C),
+    background: Color(0xFFE9EFF5),
+  );
+}
+
+ThemeData createKalkanTheme() {
+  final colors = ColorScheme.fromSeed(seedColor: KalkanColors.blue).copyWith(
+    primary: KalkanColors.blue,
+    onPrimary: KalkanColors.surface,
+    surface: KalkanColors.surface,
+    surfaceContainerLowest: KalkanColors.surface,
+    surfaceContainerLow: KalkanColors.background,
+    surfaceContainer: KalkanColors.noKnownThreat.background,
+    onSurface: KalkanColors.navy,
+    onSurfaceVariant: KalkanColors.slate,
+    outline: const Color(0xFF76889E),
+    outlineVariant: const Color(0xFFD3DFEB),
+    error: KalkanColors.highRisk.foreground,
+    onError: KalkanColors.surface,
+    errorContainer: KalkanColors.highRisk.background,
+    onErrorContainer: KalkanColors.highRisk.foreground,
+  );
+  final theme = ThemeData(
+    colorScheme: colors,
+    fontFamily: 'Atkinson Hyperlegible Next',
+    scaffoldBackgroundColor: KalkanColors.background,
+    inputDecorationTheme: InputDecorationThemeData(
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+      hintStyle: TextStyle(color: colors.onSurfaceVariant),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 54),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+      ),
+    ),
+  );
+  final textTheme = theme.textTheme.apply(
+    bodyColor: KalkanColors.navy,
+    displayColor: KalkanColors.navy,
+  );
+  return theme.copyWith(
+    textTheme: textTheme.copyWith(
+      headlineLarge: textTheme.headlineLarge?.copyWith(
+        fontSize: 38,
+        fontWeight: FontWeight.w700,
+        height: 1.04,
+      ),
+      bodyLarge: textTheme.bodyLarge?.copyWith(fontSize: 18, height: 1.33),
+    ),
+  );
+}
