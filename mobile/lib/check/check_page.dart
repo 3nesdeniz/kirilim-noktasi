@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../account/account.dart';
-import '../api/backend.dart';
 import '../api/backend_scope.dart';
 import '../theme/kalkan_theme.dart';
 import '../widgets/step_page.dart';
@@ -12,6 +10,7 @@ import 'check_scope.dart';
 import 'check_widgets.dart';
 import 'whatsapp_guide.dart';
 import 'message_checker.dart';
+import 'save_summary.dart';
 import 'voice_recorder.dart';
 
 enum _Channel { app, whatsApp }
@@ -20,9 +19,13 @@ enum _Channel { app, whatsApp }
 ///
 /// Gönderilen mesaj sonuç ekranında geri yazılmaz ve sonuç gelince silinir.
 class CheckPage extends StatefulWidget {
-  const CheckPage({super.key, this.startOnWhatsApp = false});
+  const CheckPage({super.key, this.startOnWhatsApp = false, this.resume});
 
   final bool startOnWhatsApp;
+
+  /// Başka bir ekranda başlamış kontrol: sonuç ya da soru buradan sürer ve
+  /// ilk çağrı yinelenmez.
+  final ({CheckMessage message, CheckResult result})? resume;
 
   @override
   State<CheckPage> createState() => _CheckPageState();
@@ -70,6 +73,10 @@ class _CheckPageState extends State<CheckPage> {
   void initState() {
     super.initState();
     _lifecycle;
+    if (widget.resume case (:final message, :final result)) {
+      _result = result;
+      if (result.status != CheckStatus.done) _message = message;
+    }
   }
 
   @override
@@ -234,7 +241,7 @@ class _CheckPageState extends State<CheckPage> {
         extraction: extraction,
         sender: sender,
       );
-      unawaited(_saveSummary(backend, result));
+      unawaited(saveCheckSummary(backend, result));
       if (!mounted) return;
       setState(() {
         _sending = false;
@@ -247,29 +254,6 @@ class _CheckPageState extends State<CheckPage> {
         _sending = false;
         _retry = () => _send(extraction: extraction, sender: sender);
       });
-    }
-  }
-
-  /// Sunucuya bağlıyken yüksek riskli ve şüpheli sonuçların özeti gruba
-  /// yazılır: seviye, kural kimlikleri ve göstergeler. Mesaj gönderilmez;
-  /// “bilinen tehdit bulunamadı” hiç yazılmaz. Yazılamazsa sonuç yine gösterilir.
-  Future<void> _saveSummary(Backend? backend, CheckResult result) async {
-    final level = switch (result.level) {
-      CheckLevel.highRisk => AlertLevel.high,
-      CheckLevel.suspicious => AlertLevel.suspicious,
-      _ => null,
-    };
-    if (backend == null || result.status != CheckStatus.done || level == null) {
-      return;
-    }
-    try {
-      await backend.saveEvent(
-        level: level,
-        ruleIds: result.ruleIds,
-        indicators: result.indicators,
-      );
-    } on ApiException {
-      // Özet kaydı kontrolün sonucunu etkilemez.
     }
   }
 
@@ -572,7 +556,7 @@ class _CheckPageState extends State<CheckPage> {
         return [
           // Yazısız bir fotoğraf “okunamadı” döner; tahmin yine de gösterilir.
           if (result.aiImageGuess) ...[
-            const _AiImageNote(),
+            const ImageGuessNote(guessed: true),
             const SizedBox(height: 16),
           ],
           Semantics(
@@ -586,50 +570,6 @@ class _CheckPageState extends State<CheckPage> {
           FilledButton(onPressed: _editAgain, child: const Text('Mesaja dön')),
         ];
     }
-  }
-}
-
-/// Görselin yapay zeka üretimi olabileceği tahmini. Bir seviye değildir:
-/// seviye renkleri kullanılmaz, yüzde verilmez, tersi (“gerçek”) söylenmez.
-class _AiImageNote extends StatelessWidget {
-  const _AiImageNote();
-
-  static const text =
-      'Bu görsel yapay zekayla üretilmiş olabilir. Bu bir tahmindir.';
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border.all(color: colors.outline, width: 1.5),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
-          children: [
-            Icon(Icons.auto_awesome_outlined, color: colors.primary),
-            Expanded(
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  text,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
@@ -719,7 +659,7 @@ class _Verdict extends StatelessWidget {
         if (result.aiImageGuess)
           const Padding(
             padding: EdgeInsets.only(top: 16),
-            child: _AiImageNote(),
+            child: ImageGuessNote(guessed: true),
           ),
         if (fromVoice && result.level == CheckLevel.noKnownThreat)
           Padding(

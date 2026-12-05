@@ -1,0 +1,304 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../api/backend_scope.dart';
+import '../theme/kalkan_theme.dart';
+import '../widgets/step_page.dart';
+import 'check_page.dart';
+import 'check_scope.dart';
+import 'check_widgets.dart';
+import 'message_checker.dart';
+import 'save_summary.dart';
+
+/// Size gelen bir fotoğraf için yapay zeka tahmini. Sonuç yalnızca bir
+/// tahmindir; hiçbir durumda fotoğrafın gerçek olduğu söylenmez. Fotoğrafta
+/// bir mesaj varsa dolandırıcılık sonucu da gösterilir.
+class PhotoCheckPage extends StatefulWidget {
+  const PhotoCheckPage({super.key});
+
+  @override
+  State<PhotoCheckPage> createState() => _PhotoCheckPageState();
+}
+
+class _PhotoCheckPageState extends State<PhotoCheckPage> {
+  static const _maxFileBytes = 8 * 1024 * 1024;
+  static const _advice =
+      'Fotoğrafla para ya da bilgi isteniyorsa kişiyi bildiğiniz numaradan '
+      'arayın.';
+
+  Uint8List? _image;
+  String? _error;
+  bool _sending = false;
+  bool _failed = false;
+  CheckResult? _result;
+
+  /// Yalnızca fotoğraftaki mesaj için ikinci adım gerekiyorsa tutulur.
+  CheckMessage? _message;
+
+  Future<void> _pick() async {
+    Uint8List? bytes;
+    String? error;
+    try {
+      bytes = await CheckScope.of(context).pickScreenshot();
+      if (bytes != null && bytes.length > _maxFileBytes) {
+        error = 'Fotoğraf çok büyük. Başka bir fotoğraf seçin.';
+        bytes = null;
+      }
+    } on PlatformException {
+      error = 'Fotoğraf açılamadı. Tekrar deneyin.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _error = error;
+      _image = bytes ?? _image;
+    });
+  }
+
+  Future<void> _check() async {
+    final image = _image;
+    if (image == null || _sending) return;
+    final message = CheckMessage.image(image);
+    final checker = CheckScope.of(context).checker;
+    final backend = BackendScope.maybeOf(context);
+    setState(() {
+      _sending = true;
+      _failed = false;
+    });
+    try {
+      final result = await checker.check(message);
+      unawaited(saveCheckSummary(backend, result));
+      if (!mounted) return;
+      // Model çalışmadıysa “tahmin çıkmadı” denmez: bakılmamıştır.
+      final notChecked =
+          result.status == CheckStatus.unreadable &&
+          result.modelFailed &&
+          !result.aiImageGuess;
+      setState(() {
+        _sending = false;
+        if (notChecked) {
+          _failed = true;
+          return;
+        }
+        _result = result;
+        _message = result.status == CheckStatus.done ? null : message;
+        _image = null;
+      });
+    } on CheckException {
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _failed = true;
+      });
+    }
+  }
+
+  void _reset() => setState(() {
+    _image = null;
+    _error = null;
+    _failed = false;
+    _result = null;
+    _message = null;
+  });
+
+  /// Fotoğraftaki mesajın sorusunu ya da sonucunu kontrol ekranında sürdürür.
+  void _openMessage(CheckResult result) {
+    final message = _message ?? const CheckMessage.text('');
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => CheckPage(resume: (message: message, result: result)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StepPage(
+      title: 'Şüpheli fotoğraf kontrolü',
+      subtitle: _result == null && !_sending && !_failed
+          ? 'Size gelen fotoğrafı seçin. Yapay zekayla üretilmiş gibi '
+                'görünüyorsa söyleriz; sonuç bir tahmindir.'
+          : null,
+      children: [
+        if (_sending)
+          const CheckProgress()
+        else if (_failed)
+          ..._buildFailure(context)
+        else if (_result case final result?)
+          ..._buildResult(context, result)
+        else
+          ..._buildInput(context),
+      ],
+    );
+  }
+
+  List<Widget> _buildInput(BuildContext context) {
+    final theme = Theme.of(context);
+    final image = _image;
+    return [
+      if (image == null)
+        FilledButton.icon(
+          onPressed: _pick,
+          icon: const Icon(Icons.add_photo_alternate_outlined),
+          label: const Text('Fotoğraf seç'),
+        )
+      else ...[
+        AttachmentPreview(
+          removeLabel: 'Fotoğrafı kaldır',
+          onRemove: () => setState(() => _image = null),
+          child: Image.memory(
+            image,
+            height: 220,
+            fit: BoxFit.contain,
+            semanticLabel: 'Seçilen fotoğraf',
+            errorBuilder: (_, _, _) => const SizedBox(
+              height: 80,
+              child: Center(child: Icon(Icons.broken_image_outlined)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton(onPressed: _check, child: const Text('Kontrol et')),
+      ],
+      if (_error case final error?) ...[
+        const SizedBox(height: 12),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            error,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ),
+      ],
+      const SizedBox(height: 16),
+      Text(
+        'Fotoğraf saklanmaz.',
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _buildFailure(BuildContext context) {
+    final theme = Theme.of(context);
+    return [
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          'Kontrol yapılamadı',
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        'Bağlantıyı kontrol edip yeniden deneyin.',
+        style: theme.textTheme.bodyLarge,
+      ),
+      const SizedBox(height: 20),
+      FilledButton(onPressed: _check, child: const Text('Yeniden dene')),
+      TextButton(
+        onPressed: _reset,
+        style: TextButton.styleFrom(minimumSize: const Size(0, 52)),
+        child: const Text('Başka fotoğraf seç'),
+      ),
+    ];
+  }
+
+  List<Widget> _buildResult(BuildContext context, CheckResult result) {
+    final theme = Theme.of(context);
+    final hasMessage =
+        result.status != CheckStatus.unreadable &&
+        result.status != CheckStatus.offTopic;
+
+    return [
+      ImageGuessNote(guessed: result.aiImageGuess, advice: _advice),
+      if (hasMessage) ...[
+        const SizedBox(height: 16),
+        if (result.level case final level?)
+          _MessageLevel(level: level)
+        else
+          Text(
+            'Fotoğrafta bir mesaj da var. Dolandırıcılık açısından da kontrol '
+            'edin.',
+            style: theme.textTheme.bodyLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: () => _openMessage(result),
+          child: Text(
+            result.level == null ? 'Mesajı da kontrol et' : 'Sonucu gör',
+          ),
+        ),
+      ],
+      const SizedBox(height: 8),
+      TextButton(
+        onPressed: _reset,
+        style: TextButton.styleFrom(minimumSize: const Size(0, 52)),
+        child: const Text('Başka fotoğraf seç'),
+      ),
+    ];
+  }
+}
+
+/// Fotoğraftaki mesaj için verilen seviye; tahminden ayrı durur.
+class _MessageLevel extends StatelessWidget {
+  const _MessageLevel({required this.level});
+
+  final CheckLevel level;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final (text, icon, tone) = switch (level) {
+      CheckLevel.highRisk => (
+        'Mesaj sonucu: Yüksek risk',
+        Icons.warning_amber_rounded,
+        KalkanColors.highRisk,
+      ),
+      CheckLevel.suspicious => (
+        'Mesaj sonucu: Şüpheli',
+        Icons.priority_high_rounded,
+        KalkanColors.suspicious,
+      ),
+      CheckLevel.noKnownThreat => (
+        'Mesaj sonucu: Bilinen tehdit bulunamadı. Yine de dikkatli olun.',
+        Icons.info_outline_rounded,
+        KalkanColors.noKnownThreat,
+      ),
+    };
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tone.background,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: [
+            Icon(icon, color: tone.foreground),
+            Expanded(
+              child: Text(
+                text,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: tone.foreground,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

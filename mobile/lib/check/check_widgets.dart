@@ -480,3 +480,68 @@ class CheckProgress extends StatelessWidget {
     );
   }
 }
+
+/// Bir görsel için yapay zeka tahmini. Bir seviye değildir: seviye renkleri
+/// kullanılmaz, yüzde verilmez. Tahmin çıkmaması fotoğrafın gerçek olduğu
+/// anlamına gelmez ve bu açıkça yazılır.
+class ImageGuessNote extends StatelessWidget {
+  const ImageGuessNote({super.key, required this.guessed, this.advice});
+
+  final bool guessed;
+
+  /// Altına yazılacak öneri.
+  final String? advice;
+
+  static const guessText =
+      'Bu görsel yapay zekayla üretilmiş olabilir. Bu bir tahmindir.';
+  static const noGuessText =
+      'Bir tahmin çıkmadı. Bu, fotoğrafın gerçek olduğu anlamına gelmez.';
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border.all(color: colors.outline, width: 1.5),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: [
+            Icon(
+              guessed
+                  ? Icons.auto_awesome_outlined
+                  : Icons.info_outline_rounded,
+              color: colors.primary,
+            ),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    Text(
+                      guessed ? guessText : noGuessText,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (advice case final advice?)
+                      Text(advice, style: theme.textTheme.bodyLarge),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

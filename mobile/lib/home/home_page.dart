@@ -10,6 +10,7 @@ import '../api/group_actions.dart';
 import '../api/session.dart';
 import '../calls/call_check_page.dart';
 import '../check/check_page.dart';
+import '../check/photo_check_page.dart';
 import '../people/add_people_page.dart';
 import '../people/event_list.dart';
 import '../people/event_page.dart';
@@ -95,6 +96,8 @@ class _HomePageState extends State<HomePage> {
 
   void _openCheck() => _open(const CheckPage());
 
+  void _openPhotoCheck() => _open(const PhotoCheckPage());
+
   void _signOut() {
     final accounts = widget.accounts;
     unawaited(endSession(context));
@@ -149,6 +152,12 @@ class _HomePageState extends State<HomePage> {
           title: 'Uygulamada kontrol et',
           description: 'Mesaj, ekran görüntüsü ya da ses',
           onTap: _openCheck,
+        ),
+        Feature(
+          icon: Icons.image_search_rounded,
+          title: 'Şüpheli fotoğraf kontrolü',
+          description: 'Yapay zekayla üretilmiş olabilir mi, tahmin edelim',
+          onTap: _openPhotoCheck,
         ),
         Feature(
           icon: Icons.chat_bubble_outline_rounded,
@@ -344,6 +353,19 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(height: 8),
                     _buildQuickActions(),
+                    const SizedBox(height: 12),
+                    _HomeCard(
+                      onTap: _openPhotoCheck,
+                      child: const Padding(
+                        padding: EdgeInsets.all(18),
+                        child: _CardText(
+                          title: 'Şüpheli fotoğraf kontrolü',
+                          description:
+                              'Gelen fotoğraf yapay zekayla üretilmiş '
+                              'olabilir mi?',
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     _NotificationCard(
                       enabled: _alertNotifications,
