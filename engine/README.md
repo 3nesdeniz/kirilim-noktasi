@@ -30,7 +30,7 @@ response = engine.analyze(AnalyzeRequest(message=Message(content="...")))
 | `off_topic` | Bota yöneltilmiş alakasız istek |
 | `unreadable` | Görsel ya da ses yazıya çevrilemedi |
 
-`ai_image_guess: true`: gönderilen görseldeki resim yapay zekayla üretilmiş görünüyor. Yalnızca görsel girdide, her `status` değerinde döner; 2. çağrıya `extraction` içinde taşınır. Tahmindir: seviyeyi, kuralları ve gerekçeleri etkilemez. `false` "gerçek" demek değildir; istemci `false` için hiçbir şey yazmaz, `true` için yalnızca "Bu görsel yapay zekayla üretilmiş olabilir. Bu bir tahmindir." yazar. Ayrı model çağrısı yoktur; doğruluğu ölçülmedi. Talimat, kaçırmayı azaltacak yönde ayarlandı: model karardan önce gördüğünü not eder (motordan çıkmaz). Parlak, profesyonel çekilmiş gerçek fotoğrafların yanlış işaretlenme riski ölçülmedi.
+`ai_image_guess: true`: gönderilen görseldeki resim yapay zekayla üretilmiş görünüyor. Yalnızca görsel girdide, her `status` değerinde döner; 2. çağrıya `extraction` içinde taşınır. Tahmindir: seviyeyi, kuralları ve gerekçeleri etkilemez. `false` "gerçek" demek değildir; istemci `false` için hiçbir şey yazmaz, `true` için yalnızca "Bu görsel yapay zekayla üretilmiş olabilir. Bu bir tahmindir." yazar. Ayrı model çağrısı yoktur; doğruluğu ölçülmedi.
 
 `model_failed: true`: model çıkarımı ya da değerlendirmesi çalışmadı, sonuç yalnızca kurallara dayanıyor. `unreadable` ile birlikte gelirse görsel ya da ses hiç okunamamıştır (model hatası); `false` ise okunmuş ama yazı bulunmamıştır.
 Anahtar, kredi ya da model ayarı hatalıysa sonuç dönmez, `ModelConfigError` fırlatılır.
