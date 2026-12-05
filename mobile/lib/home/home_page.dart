@@ -190,8 +190,8 @@ class _HomePageState extends State<HomePage> {
       onTap: _openCheck,
     );
     final addPerson = _ActionCard(
-      icon: Icons.person_add_alt_rounded,
-      label: 'Kişi ekle',
+      icon: Icons.people_alt_rounded,
+      label: 'Kişilerim',
       onTap: _addPeople,
     );
 

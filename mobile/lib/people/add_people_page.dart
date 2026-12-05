@@ -91,7 +91,8 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
 
     return StepPage(
       step: widget.step,
-      title: 'Yakınınızı ekleyin',
+      // Kayıtta bir adım, ana sayfadan açılınca kişi listesi.
+      title: widget.step == null ? 'Kişilerim' : 'Yakınınızı ekleyin',
       subtitle:
           'Kişi WhatsApp’tan “Evet” derse uyarı özetleri size gelir. '
           '“KAPAT” yazarak durdurabilir.',

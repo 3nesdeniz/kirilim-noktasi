@@ -142,7 +142,7 @@ void main() {
     expect(find.text('3 / 4 kişi ekli.'), findsOneWidget);
 
     await tapVisible(tester, find.widgetWithText(FilledButton, 'Kişileri gör'));
-    expect(find.text('Yakınınızı ekleyin'), findsOneWidget);
+    expect(find.text('Kişilerim'), findsOneWidget);
   });
 
   testWidgets('a registered number goes straight to the home actions', (
@@ -203,12 +203,12 @@ void main() {
     await opensSheet(find.byTooltip('Uyarılar'), summary);
     await opensSheet(find.text('Uyarıları gör'), summary);
 
-    for (final trigger in ['Kişi ekle', 'Koruma grubu']) {
+    for (final trigger in ['Kişilerim', 'Koruma grubu']) {
       await tester.ensureVisible(find.text(trigger));
       await tester.pumpAndSettle();
       await tester.tap(find.text(trigger));
       await tester.pumpAndSettle();
-      expect(find.text('Yakınınızı ekleyin'), findsOneWidget);
+      expect(find.text('Kişilerim'), findsOneWidget);
       expect(find.textContaining('Adım '), findsNothing);
       await tapVisible(tester, find.widgetWithText(TextButton, 'Bitir'));
       expect(find.text('Hızlı işlemler'), findsOneWidget);
@@ -286,7 +286,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tapVisible(tester, find.widgetWithText(TextButton, 'Bitir'));
 
-    for (final label in ['Mesaj kontrolü', 'Kişi ekle', 'Koruma grubu']) {
+    for (final label in ['Mesaj kontrolü', 'Kişilerim', 'Koruma grubu']) {
       final item = find.text(label);
       await tester.ensureVisible(item);
       await tester.pumpAndSettle();
