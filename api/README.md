@@ -21,6 +21,7 @@ Telefonda: `adb reverse tcp:5080 tcp:5080`. Android emülatöründen adres `http
 | `KALKAN_DEMO_CODE` | Uygulama girişinin 6 haneli kodu; demoda `123456`. Boşsa giriş kapalı |
 | `KALKAN_ENGINE_URL` | Boşsa `http://127.0.0.1:8000` |
 | `KALKAN_FLAGGED_NUMBERS` | Gelen arama listesi: `+905XXXXXXXXX:sayı`, virgülle |
+| `KALKAN_FLAGGED_DOMAINS` | Web korumasının deneme listesi: `alan:tür:kurum`, virgülle. Alt adresleri de kapsar. Yalnızca sentetik (`.example`) alan adı yazın |
 | `KALKAN_DB` | Boşsa `api/data/kalkan.db` |
 
 Veritabanı SQLite'tır. Şema göçü yoktur; tablolar değişirse dosyayı silin.
@@ -31,7 +32,7 @@ Hata gövdesi `{"error": "kod"}` biçimindedir. Alan adları `snake_case` yazıl
 
 | Kim | Nasıl | Nereye |
 |---|---|---|
-| Uygulama | `Authorization: Bearer <token>` | `/app/*`, `/analyze`, `/numbers/check`, `/auth/logout` |
+| Uygulama | `Authorization: Bearer <token>` | `/app/*`, `/analyze`, `/numbers/check`, `/url/check`, `/auth/logout` |
 | WhatsApp aracı | `X-Kalkan-Key` | Her uç. `/app/*` için bakan kişiyi `X-Kalkan-Phone` ile bildirir |
 | Herkes | yok | `/health`, `/auth/code`, `/auth/verify` |
 
@@ -103,6 +104,18 @@ Bir numara yalnızca bir grupta olabilir (demo varsayımı).
 
 - En az 3 şikâyeti olan numara işaretlidir. Listede olmayan numara loglanmaz ve saklanmaz.
 - Liste açılışta `KALKAN_FLAGGED_NUMBERS` ile kurulur. Botlardan ya da kontrol kayıtlarından beslenmez.
+
+### Web koruması
+
+`POST /url/check`: `{domain}` → `{flagged: false}` ya da `{flagged: true, kind: "listed" | "similar", institution: string | null}`.
+
+- `domain` yalnızca alan adıdır; `www.` ve sondaki nokta atılır, büyük harf küçültülür, Unicode ise punycode'a çevrilir. Şema, yol, sorgu, port, boşluk ya da `@` varsa `400 invalid_domain`.
+- `listed`: Siber Güvenlik Başkanlığı (USOM) listesinde ya da deneme listesinde. `similar`: resmî bir kurumu (PTT, e-Devlet, HGS, `gov-tr` biçimi) taklit eden ad; `institution` o kurumdur, bilinmiyorsa `null`. USOM adlarına benzerlik **kullanılmaz**: popülerlik bilgisi olmadan gerçek siteleri işaretler, bu bilgi için de VirusTotal gerekir.
+- Resmî alan adları (`engine/kalkan/data/official_domains.json`, `*.gov.tr`), iç ağ adları, tek etiketli adlar ve IP'ler USOM'a sorulmaz ve `{flagged: false}` döner. "İşaretli değil" bir güvence değildir: cevapta metin yoktur, cümleleri uygulama yazar ve "güvenli" demez.
+- Bir şey bulunamaması ile bakılamaması ayrıdır: USOM yanıt vermezse (taklit de yoksa) `503 check_unavailable`, motor kapalıysa `502 engine_unavailable`, cevap `engine_error` ya da süre dolarsa `504 engine_timeout` (2,5 sn). Hiçbiri "işaretli" ya da "temiz" sayılmaz; uygulama hiçbir şey göstermez.
+- Motor (`../engine`) `/url/check` ucunu sunmalıdır; yeni kodla yeniden başlatılması gerekir. Deneme listesindeki alanlar motor olmadan da cevaplanır.
+
+**Gizlilik.** Gezilen alan adı veritabanına, olaya, sayaca ya da sinyal listesine yazılmaz (AGENTS.md kural 12) ve loglanmaz; cevapta geri yazılmaz. Yalnızca 5 dakikalık, en çok 2000 kayıtlık bellek önbelleği vardır. Alan adı USOM'a (siberguvenlik.gov.tr) sorgu olarak gider; kendi tarafımızda saklanmaz. Kullanıcıya bu açıkça söylenmelidir (aydınlatma metni).
 
 ## Bot uçları
 

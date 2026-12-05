@@ -15,7 +15,7 @@ public static class Auth
     public const string ViewerItem = "viewer_phone";
 
     private static readonly string[] Open = ["/health", "/auth/code", "/auth/verify"];
-    private static readonly string[] AppPaths = ["/app", "/analyze", "/numbers", "/auth/logout"];
+    private static readonly string[] AppPaths = ["/app", "/analyze", "/numbers", "/url", "/auth/logout"];
 
     public static string Hash(string token) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

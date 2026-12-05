@@ -22,6 +22,8 @@ builder.Services.AddDbContext<KalkanDb>((services, options) =>
 builder.Services.ConfigureHttpJsonOptions(json =>
     json.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower);
 builder.Services.AddSingleton<LoginAttempts>();
+// Web korumasının kısa önbelleği (alan adı → sonuç); yalnızca bellekte, sınırlı.
+builder.Services.AddMemoryCache(options => options.SizeLimit = 2000);
 // Motor bazen bir dakikayı aşıyor; uygulama 120 sn bekliyor.
 builder.Services.AddHttpClient(Analyze.Client, (services, client) =>
 {
@@ -48,6 +50,7 @@ app.MapGet("/health", () => new { Status = "ok" });
 app.MapLogin();
 app.MapAnalyze();
 app.MapNumbers();
+app.MapUrlCheck();
 app.MapBotMembers();
 app.MapBotEvents();
 app.MapBotOutbox();

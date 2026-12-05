@@ -33,6 +33,8 @@ Para, IBAN, link ya da kod istemeyen mesaj ilk çağrıda `done` döner. Süre d
 
 **5 Aralık eki:** görsel girdide cevap `ai_image_guess` alanını da taşır (resim yapay zekayla üretilmiş olabilir). Seviyeyi ve gerekçeleri etkilemez, güven puanı vermez, "gerçek" demez. Mevcut görsel okuma çağrısının bir alanıdır. Doğruluğu ölçülmedi; ayrıntı [`../engine/README.md`](../engine/README.md). Fotoğraf kontrolü ekranı (`image_check: true`) bu tahmin için ayrıca Muse Wonder'a sorar; sonuç yine seviyeyi etkilemez.
 
+**5 Aralık eki, web koruması (yalnızca Android):** uygulama tarayıcının adres çubuğundaki alan adını `POST /url/check` ile sorar; yalnızca USOM listesi ve yerel taklit denetimi kullanılır. Alan adı saklanmaz, loglanmaz ve sinyal listesine girmez. Ayrıntı: [`../api/README.md`](../api/README.md).
+
 ### API'nin demo sürümü (`api/`)
 
 - Veritabanı SQLite'tır. Uygulama demo koduyla giriş yapıp kendi oturum belirtecini kullanır (SMS gönderilmez). Ortak anahtar (`X-Kalkan-Key`) yalnızca WhatsApp aracınındır.

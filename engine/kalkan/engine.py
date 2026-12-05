@@ -17,6 +17,7 @@ from .signals import SignalsClient
 from .toolbox import Toolbox
 from .usom import UsomClient
 from .virustotal import VirusTotalClient
+from .webguard import check_domain
 from .websearch import WebSearch
 
 
@@ -29,9 +30,10 @@ class Engine:
             virustotal = VirusTotalClient(
                 settings.virustotal_api_key, self._http, settings.cache_dir / "virustotal.json"
             )
+        self._usom = UsomClient(self._http)
         toolbox = Toolbox(
             client=self._http,
-            usom=UsomClient(self._http),
+            usom=self._usom,
             virustotal=virustotal,
             signals=SignalsClient(settings.signals_api_url, self._http) if settings.signals_api_url else None,
             web=(
@@ -48,6 +50,10 @@ class Engine:
 
     def analyze(self, request: AnalyzeRequest) -> AnalyzeResponse:
         return analyze(self.graph, request)
+
+    def check_domain(self, domain: str) -> dict:
+        """Web koruması: gezilen alan adı. Alan adı loglanmaz ve saklanmaz."""
+        return check_domain(domain, self._usom)
 
     def close(self) -> None:
         self._http.close()

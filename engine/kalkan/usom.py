@@ -23,6 +23,7 @@ from .hosts import host_of, registrable_domain, split_url
 API = "https://siberguvenlik.gov.tr/api"
 PAGE_SIZE = 1000
 TTL_SECONDS = 3600
+MAX_CACHED = 256  # web koruması her gezilen adresi sorar; sınırsız büyümesin
 # 5 Aralık ölçümü: 0,85 eşiğinde 25 sahte varyantın 20-23'ü yakalandı.
 SIMILARITY = 0.85
 MIN_NAME = 6
@@ -93,6 +94,11 @@ class UsomClient:
         except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
             log.warning("USOM sorgusu başarısız: %s", type(error).__name__)
             return None
+        if len(self._cache) >= MAX_CACHED:
+            try:
+                self._cache.pop(next(iter(self._cache)), None)  # en eski kayıt
+            except RuntimeError:  # başka bir iş parçacığı aynı anda değiştirdi; bir sonraki çağrı temizler
+                pass
         self._cache[key] = (time.monotonic() + TTL_SECONDS, data)
         return data
 

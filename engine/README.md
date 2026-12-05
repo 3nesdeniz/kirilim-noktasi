@@ -46,6 +46,7 @@ uv run uvicorn kalkan.server:app --port 8000
 | Uç | Görev |
 |---|---|
 | `POST /analyze` | `AnalyzeRequest` alır, `AnalyzeResponse` döner. İki aşamalı akış yukarıdaki gibi: önce `needs_sender`, sonra `extraction` ve `sender_claim` ile `done` |
+| `POST /url/check` | Web koruması: `{domain}` → `{flagged, kind, institution}`. Yalnızca USOM ve yerel taklit denetimi; model, VirusTotal ve web araması yok. Alan adı loglanmaz ve saklanmaz. USOM yanıt vermezse `503 check_unavailable` |
 | `GET /health` | `{"status": "ok"}` |
 
 Anahtar, kredi ya da model ayarı hatalıysa `503` ve `{"error": "model_config"}` döner; bu bir karar değildir, .NET API hata olarak ele almalıdır. Geçersiz istek `422` ve `{"error": "invalid_request"}` döner; gönderilen içerik geri yazılmaz. Mesaj içeriği loglanmaz.
@@ -90,6 +91,7 @@ Windows'ta Türkçe çıktı için komutun başına `PYTHONUTF8=1` koyun.
 | `kalkan/rules.py`, `kalkan/decide.py` | Kural motoru ve birleştirme |
 | `kalkan/tools.py`, `kalkan/toolbox.py` | Link ve IBAN kontrolü, bildirim sayaçları (`signal_counts`), modelin seçtiği araçlar |
 | `kalkan/usom.py` | Siber Güvenlik Başkanlığı listesi: tam eşleşme ve benzerlik (docs/mimari.md, bölüm 6) |
+| `kalkan/webguard.py` | Web koruması: gezilen alan adı için USOM ve taklit denetimi (`tools.imitates` değil: o, gezilen sıradan adreslerin yarısını işaretler) |
 | `kalkan/websearch.py`, `kalkan/data/web_sources.json` | Tavily araması ve sabit site listesi; `check_sources.py` siteleri ölçer |
 | `kalkan/virustotal.py`, `kalkan/signals.py` | Diğer dış kaynaklar |
 | `kalkan/data/tlds.txt` | IANA uzantı listesi (link bulma) |

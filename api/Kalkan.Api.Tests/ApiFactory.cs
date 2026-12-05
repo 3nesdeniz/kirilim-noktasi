@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Kalkan.Api.Tests;
 
@@ -28,6 +29,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public string? EngineBody { get; private set; }
     public string? EnginePath { get; private set; }
+    public int EngineCalls { get; private set; }
+
+    /// <summary>Bütün log satırları, en ayrıntılı düzeyde. Web korumasında alan adı burada görünmemeli.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<string> Logs { get; } = new();
 
     private readonly string _database = Path.Combine(Path.GetTempPath(), $"kalkan-test-{Guid.NewGuid():N}.db");
 
@@ -40,6 +45,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("KALKAN_FLAGGED_NUMBERS", $"{Listed}:3,{SingleReport}:1");
         // Geliştiricinin .env dosyasındaki adres testlere sızmasın.
         builder.UseSetting("KALKAN_ENGINE_URL", "http://motor.test");
+        builder.UseSetting("KALKAN_FLAGGED_DOMAINS", "kalkan-deneme.example,ptt-kargo-takip.example:similar:PTT");
+        builder.ConfigureLogging(logging =>
+        {
+            logging.AddProvider(new CaptureLogs(Logs));
+            foreach (var category in new[] { "", "Microsoft", "Microsoft.AspNetCore", "Microsoft.EntityFrameworkCore", "System", "System.Net.Http.HttpClient" })
+            {
+                logging.AddFilter(category, LogLevel.Trace);
+            }
+        });
         builder.ConfigureTestServices(services => services
             .AddHttpClient(Endpoints.Analyze.Client)
             .ConfigurePrimaryHttpMessageHandler(() => new FakeEngine(this)));
@@ -71,9 +85,25 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            factory.EngineCalls++;
             factory.EnginePath = request.RequestUri!.AbsolutePath;
             factory.EngineBody = await request.Content!.ReadAsStringAsync(cancellationToken);
             return await factory.Engine(request, cancellationToken);
+        }
+    }
+
+    private sealed class CaptureLogs(System.Collections.Concurrent.ConcurrentQueue<string> sink) : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) => new Sink(sink);
+        public void Dispose() { }
+
+        private sealed class Sink(System.Collections.Concurrent.ConcurrentQueue<string> sink) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+            public bool IsEnabled(LogLevel logLevel) => true;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+                Func<TState, Exception?, string> formatter) => sink.Enqueue(formatter(state, exception) + exception);
         }
     }
 

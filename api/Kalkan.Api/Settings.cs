@@ -3,6 +3,25 @@ namespace Kalkan.Api;
 /// <summary>
 /// Ayarlar ortam değişkenlerinden ve api/.env dosyasından okunur. Önceden tanımlı değer ezilmez.
 /// </summary>
+/// <summary>Deneme listesindeki alan adı. Biçim: "alan:tür:kurum"; tür "listed" (varsayılan) ya da "similar".</summary>
+public sealed record SeededDomain(string Domain, string Kind, string? Institution)
+{
+    public static List<SeededDomain> Parse(string value)
+    {
+        var seeds = new List<SeededDomain>();
+        foreach (var item in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var parts = item.Split(':', 3, StringSplitOptions.TrimEntries);
+            if (Domains.Normalize(parts[0]) is not { } domain) continue;
+            var kind = parts.Length > 1 && parts[1] == "similar" ? "similar" : "listed";
+            var institution = parts.Length > 2 && parts[2].Length > 0 ? parts[2] : null;
+            seeds.Add(new SeededDomain(domain, kind, institution));
+        }
+
+        return seeds;
+    }
+}
+
 public sealed record Settings(string BackendKey, string HashKey, string DatabasePath)
 {
     /// <summary>Demo giriş kodu; boşsa uygulama girişi kapalıdır. SMS gönderilmez.</summary>
@@ -12,6 +31,9 @@ public sealed record Settings(string BackendKey, string HashKey, string Database
 
     /// <summary>"+905XXXXXXXXX:şikâyet" öğeleri, virgülle. Açılışta listeyi bunlar oluşturur.</summary>
     public string FlaggedNumbers { get; init; } = "";
+
+    /// <summary>Web korumasının deneme listesi: her zaman işaretli alan adları ve alt adresleri. Bellekte durur.</summary>
+    public IReadOnlyList<SeededDomain> FlaggedDomains { get; init; } = [];
 
     private const int MinKeyLength = 16;
 
@@ -47,6 +69,7 @@ public sealed record Settings(string BackendKey, string HashKey, string Database
             DemoCode = code,
             EngineUrl = engine.Length > 0 ? engine : "http://127.0.0.1:8000",
             FlaggedNumbers = Value("KALKAN_FLAGGED_NUMBERS"),
+            FlaggedDomains = SeededDomain.Parse(Value("KALKAN_FLAGGED_DOMAINS")),
         };
     }
 
