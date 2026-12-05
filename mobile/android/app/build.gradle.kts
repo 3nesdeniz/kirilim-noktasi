@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -27,6 +29,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Yerli kod (arama ve web uyarısı) düz HTTP'ye ancak sunucu adresi http:// ile verildiyse bağlanır.
+        manifestPlaceholders["usesCleartext"] = backendUrl().startsWith("http://").toString()
     }
 
     buildTypes {
@@ -47,6 +51,16 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+/** --dart-define=KALKAN_BACKEND_URL=... değeri; Flutter tanımları base64 olarak geçirir. */
+fun backendUrl(): String =
+    (project.findProperty("dart-defines") as String?).orEmpty()
+        .split(",")
+        .filter { it.isNotBlank() }
+        .map { String(Base64.getDecoder().decode(it)) }
+        .firstOrNull { it.startsWith("KALKAN_BACKEND_URL=") }
+        ?.substringAfter("=")
+        .orEmpty()
 
 dependencies {
     testImplementation("junit:junit:4.13.2")

@@ -1,4 +1,4 @@
-# Sunucuda tüm arka uç: karar motoru, API, WhatsApp botu ve HTTPS (Caddy).
+# Sunucuda tüm arka uç: karar motoru, API, WhatsApp botu; isteğe bağlı HTTPS (Caddy, profil "https").
 # Kurulum: deploy/kur.sh. Ayrıntı: deploy/README.md
 name: kalkan
 
@@ -25,7 +25,7 @@ services:
       KALKAN_DB: /data/kalkan.db
     volumes:
       - ../api/data:/data
-    # Doğrudan erişim yalnızca sunucunun kendisinden; dışarıya Caddy (HTTPS) açılır.
+    # http kipinde dışarıya bu port açılır (kur.sh API_BIND=0.0.0.0 verir); https kipinde yalnızca sunucuya.
     ports:
       - "${API_BIND:-127.0.0.1}:${API_PORT:-5080}:5080"
     depends_on:
@@ -54,8 +54,9 @@ services:
 
   caddy:
     image: caddy:2
+    profiles: ["https"]
     environment:
-      DOMAIN: ${DOMAIN:?deploy/.env içinde DOMAIN yok; kur.sh yazar}
+      DOMAIN: ${DOMAIN:-localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
