@@ -56,6 +56,7 @@ class State(TypedDict, total=False):
     text: str
     hidden_address: bool
     ai_image: bool
+    read_failed: bool  # görsel ya da ses adımı hata verdi; "okudum, yazı yok" değildir
     regex_hits: dict[str, list[str]]
     bundle: ExtractionBundle
     tool_results: dict
@@ -132,8 +133,11 @@ def build_graph(models: Models, toolbox: Toolbox | None = None, model_cap: Level
         if message.type == "text":
             transcript = Transcript(text=message.content)
         else:
-            transcript = _guarded("to_text", lambda: models.to_text(message), Transcript(text=""))
+            transcript = _guarded("to_text", lambda: models.to_text(message), None)
+        failed = transcript is None
+        transcript = transcript or Transcript(text="")
         return {
+            "read_failed": failed,
             "text": transcript.text.strip(),
             "hidden_address": transcript.adres_gorunmuyor,
             "ai_image": message.type == "image" and transcript.yapay_gorsel,
@@ -270,7 +274,10 @@ def _ai_image_guess(state: State) -> bool:
 def to_response(state: State) -> AnalyzeResponse:
     status, guess = state["status"], _ai_image_guess(state)
     if status in ("off_topic", "unreadable"):
-        return AnalyzeResponse(status=status, reply=state["reply"], ai_image_guess=guess)
+        return AnalyzeResponse(
+            status=status, reply=state["reply"], ai_image_guess=guess,
+            model_failed=state.get("read_failed", False),
+        )
 
     bundle = state["bundle"]
     if status == "needs_sender":

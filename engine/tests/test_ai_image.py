@@ -68,11 +68,18 @@ def test_only_pictures_can_be_flagged():
     assert run(ex.ACIL_PARA, kind="text", extraction=bundle, sender_claim="known").ai_image_guess is False
 
 
-def test_failed_picture_step_is_not_a_guess():
+@pytest.mark.parametrize("kind", ["image", "voice"])
+def test_failed_read_is_marked_as_failed_not_as_checked(kind):
     class Broken(ex.FakeModels):
         def to_text(self, message):
             raise RuntimeError("model yok")
 
-    response = run(ex.YEMEK, models=Broken())
+    response = run(ex.YEMEK, kind=kind, models=Broken())
 
-    assert (response.status, response.ai_image_guess) == ("unreadable", False)
+    assert (response.status, response.ai_image_guess, response.model_failed) == ("unreadable", False, True)
+
+
+def test_picture_that_was_read_but_has_no_text_is_not_a_failure():
+    response = run("yazisiz", models=Vision(fake_picture=False))
+
+    assert (response.status, response.model_failed) == ("unreadable", False)
