@@ -30,7 +30,7 @@ Bankalar için ayrıca, para gönderimi anında bankanın kendi veri merkezinde 
 <p>
   <img src="docs/konsept/4-arama-uyarisi.png" width="32%" alt="Gelen arama sırasında kırmızı uyarı: bu numara 3 ailede şikâyet edildi, para ya da kod vermeyin.">
   <img src="docs/konsept/5-web-korumasi.png" width="32%" alt="Tarayıcıda kırmızı uyarı: bu, resmî PTT sitesi değil; para, parola ya da kod girmeyin.">
-  <img src="docs/konsept/6-guvenli-demez.png" width="32%" alt="Bilinen tehdit bulunamadı sonucu, yeşil değil gri-mavi; yine de dikkat edilecekleri sıralıyor.">
+  <img src="docs/konsept/6-yazi-goruntu-ses.png" width="32%" alt="Mesaj kontrolü ekranı: sesle anlatma, mesaj yapıştırma, ekran görüntüsü ve ses dosyası ekleme seçenekleri.">
 </p>
 
 Dosyalar [`docs/konsept/`](docs/konsept/) klasöründe: altı mağaza görseli (1080×1920), öne çıkan görsel (1024×500) ve sunum için genel bakış şeridi.
