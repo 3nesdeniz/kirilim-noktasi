@@ -16,13 +16,13 @@ const whatsAppSteps = [
         'dokunun.',
   ),
   (
-    'Kalkan’ı seçin',
-    'Kişi listesinden Dolandırıcılık Kalkanı sohbetini seçin ve gönder '
+    'TruSend’i seçin',
+    'Kişi listesinden TruSend sohbetini seçin ve gönder '
         'düğmesine dokunun.',
   ),
   (
     'Soruyu cevaplayın',
-    'Kalkan, mesajı kimin gönderdiğini sorabilir. Size uyan düğmeye dokunun.',
+    'TruSend, mesajı kimin gönderdiğini sorabilir. Size uyan düğmeye dokunun.',
   ),
   (
     'Sonucu okuyun',

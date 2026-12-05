@@ -89,7 +89,7 @@ const termsSections = <DocumentSection>[
   (
     'Hizmet',
     [
-      'Dolandırıcılık Kalkanı şüpheli mesaj, görsel, ses ve aramalar için '
+      'TruSend şüpheli mesaj, görsel, ses ve aramalar için '
           'uyarı verir.',
     ],
   ),

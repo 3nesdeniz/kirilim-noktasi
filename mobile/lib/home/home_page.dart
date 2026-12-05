@@ -163,7 +163,7 @@ class _HomePageState extends State<HomePage> {
         Feature(
           icon: Icons.chat_bubble_outline_rounded,
           title: 'WhatsApp’tan kontrol et',
-          description: 'Mesajı Kalkan sohbetine iletin',
+          description: 'Mesajı TruSend sohbetine iletin',
           onTap: () => _open(const CheckPage(startOnWhatsApp: true)),
         ),
       ],

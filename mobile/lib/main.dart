@@ -75,7 +75,7 @@ class _KalkanAppState extends State<KalkanApp> {
   @override
   Widget build(BuildContext context) {
     final app = MaterialApp(
-      title: 'Dolandırıcılık Kalkanı',
+      title: 'TruSend',
       debugShowCheckedModeBanner: false,
       theme: createKalkanTheme(),
       scrollBehavior: const _NoStretchScrollBehavior(),

@@ -286,7 +286,7 @@ class _LongPress extends StatelessWidget {
   }
 }
 
-/// 3. adım: kişi listesinden Kalkan’ı seçip göndermek.
+/// 3. adım: kişi listesinden TruSend’i seçip göndermek.
 class _PickKalkan extends StatelessWidget {
   const _PickKalkan();
 
@@ -337,11 +337,7 @@ class _PickKalkan extends StatelessWidget {
               spacing: 6,
               children: [
                 _row('Annem', Icons.person_rounded),
-                _row(
-                  'Dolandırıcılık Kalkanı',
-                  Icons.shield_rounded,
-                  selected: true,
-                ),
+                _row('TruSend', Icons.shield_rounded, selected: true),
                 _row('Ayşe', Icons.person_rounded),
               ],
             ),
@@ -378,12 +374,7 @@ class _KalkanHeader extends StatelessWidget {
         const _Avatar(Icons.shield_rounded, color: _navy),
         Expanded(
           child: _fit(
-            _text(
-              'Dolandırıcılık Kalkanı',
-              size: 14.5,
-              bold: true,
-              color: Colors.white,
-            ),
+            _text('TruSend', size: 14.5, bold: true, color: Colors.white),
           ),
         ),
       ],

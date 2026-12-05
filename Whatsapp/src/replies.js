@@ -1,7 +1,7 @@
 // Kullanıcıya giden bütün metinler. Kurallar: AGENTS.md "Değişmez ürün kuralları".
 // Bot "güvenli" demez, IBAN'ı geri yazmaz, serbest sohbet etmez.
 
-const HEADER = '🛡️ *Dolandırıcılık Kalkanı*'
+const HEADER = '🛡️ *TruSend*'
 
 export const WORKING = 'Kontrol ediyorum, bir dakika sürebilir.'
 export const FAILED =

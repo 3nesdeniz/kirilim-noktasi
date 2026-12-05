@@ -101,8 +101,8 @@ class _WebGuardPageState extends State<WebGuardPage> {
                   ),
                   if (state == WebGuardState.off) ...[
                     Text(
-                      'Açmak için Android ayarında “Dolandırıcılık Kalkanı: '
-                      'web koruması”nı açın. Önce Ayarlar > Erişilebilirlik > '
+                      'Açmak için Android ayarında “TruSend: web koruması”nı '
+                      'açın. Önce Ayarlar > Erişilebilirlik > '
                       'Yüklü uygulamalar bölümüne gidilir.',
                       style: theme.textTheme.bodyLarge,
                     ),
@@ -112,7 +112,7 @@ class _WebGuardPageState extends State<WebGuardPage> {
                     ),
                     Text(
                       'İzin gri görünüyorsa: Ayarlar > Uygulamalar > '
-                      'Dolandırıcılık Kalkanı > sağ üstteki ⋮ > Kısıtlanmış '
+                      'TruSend > sağ üstteki ⋮ > Kısıtlanmış '
                       'ayarlara izin ver.',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colors.onSurfaceVariant,

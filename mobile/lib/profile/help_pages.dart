@@ -62,7 +62,7 @@ class FaqPage extends StatelessWidget {
     ),
     (
       'Uyarı paylaşımını nasıl durdururum?',
-      'WhatsApp’ta Kalkan sohbetine KAPAT yazın.',
+      'WhatsApp’ta TruSend sohbetine KAPAT yazın.',
     ),
     (
       '“Bilinen tehdit bulunamadı” ne demek?',

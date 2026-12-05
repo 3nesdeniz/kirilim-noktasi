@@ -236,8 +236,8 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
                             contentPadding: EdgeInsets.zero,
                             controlAffinity: ListTileControlAffinity.leading,
                             title: Text(
-                              'Bu numaranın sahibi, Dolandırıcılık '
-                              'Kalkanı’ndan WhatsApp mesajı almayı kabul etti.',
+                              'Bu numaranın sahibi, TruSend’den WhatsApp mesajı almayı '
+                              'kabul etti.',
                               style: muted?.copyWith(color: colors.onSurface),
                             ),
                           ),

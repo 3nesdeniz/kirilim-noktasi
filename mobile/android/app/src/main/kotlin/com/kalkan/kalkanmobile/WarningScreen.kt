@@ -197,7 +197,7 @@ object WarningScreen {
                 )
             }
             addView(
-                text("Dolandırıcılık Kalkanı", 14f, alpha = 0.7f).apply { gravity = Gravity.CENTER },
+                text("TruSend", 14f, alpha = 0.7f).apply { gravity = Gravity.CENTER },
                 match(secondary?.let { 4 } ?: 18),
             )
         }

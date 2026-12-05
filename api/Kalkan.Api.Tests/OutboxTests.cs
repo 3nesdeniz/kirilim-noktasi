@@ -26,7 +26,7 @@ public sealed class OutboxTests : IDisposable
         Assert.Equal(Mother, (string)invite["phone"]!);
         Assert.Equal((string)(await _api.Lookup(Mother))["member_id"]!, (string)invite["member_id"]!);
         var text = (string)invite["text"]!;
-        Assert.Contains("Dolandırıcılık Kalkanı", text);
+        Assert.Contains("TruSend", text);
         Assert.Contains("Mehmet", text);
         Assert.DoesNotContain("güvenli", text.ToLowerInvariant());
     }

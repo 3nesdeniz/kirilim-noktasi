@@ -30,7 +30,7 @@ public static class Groups
         db.Outbox.Add(new OutboxItem
         {
             MemberId = member.Id,
-            Text = $"Merhaba, ben Dolandırıcılık Kalkanı. {who} sizi koruma grubuna eklemek istiyor. "
+            Text = $"Merhaba, ben TruSend. {who} sizi koruma grubuna eklemek istiyor. "
                 + "Şüpheli bir mesaj çıkarsa grubun yöneticisine kısa bir özet göndermemizi onaylıyor musunuz? "
                 + "Mesajınızın kendisi paylaşılmaz.",
         });

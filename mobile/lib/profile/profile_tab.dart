@@ -217,7 +217,7 @@ class ProfileTab extends StatelessWidget {
                     description: 'Kullanılan kütüphaneler',
                     onTap: () => showLicensePage(
                       context: context,
-                      applicationName: 'Dolandırıcılık Kalkanı',
+                      applicationName: 'TruSend',
                       applicationVersion: appVersion,
                     ),
                   ),

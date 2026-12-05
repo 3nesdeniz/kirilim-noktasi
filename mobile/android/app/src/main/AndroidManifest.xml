@@ -8,7 +8,7 @@
     <!-- Yalnızca kullanıcı "Sesle anlat"a basınca: kendi anlatımı. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
-        android:label="Dolandırıcılık Kalkanı"
+        android:label="TruSend"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

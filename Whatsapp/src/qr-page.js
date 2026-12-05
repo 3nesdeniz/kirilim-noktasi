@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process'
 import { writeFile } from 'node:fs/promises'
 
 const page = (body, refresh = '') =>
-  `<!doctype html><meta charset="utf-8">${refresh}<title>Kalkan WhatsApp</title>
+  `<!doctype html><meta charset="utf-8">${refresh}<title>TruSend WhatsApp</title>
 <style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;gap:16px;align-items:center;
 justify-content:center;background:#fff;color:#111;font:20px sans-serif;text-align:center}
 svg{width:70vmin;height:70vmin}</style>

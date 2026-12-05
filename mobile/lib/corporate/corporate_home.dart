@@ -407,7 +407,7 @@ class _HowEmployeesReport extends StatelessWidget {
             ),
             Text(
               'Çalışan, şüpheli mesajın ya da e-postanın ekran görüntüsünü '
-              'kurumun Kalkan kanalına iletir. Benzer olanlar tek grupta '
+              'kurumun TruSend kanalına iletir. Benzer olanlar tek grupta '
               'toplanır.',
               style: theme.textTheme.bodyLarge,
             ),

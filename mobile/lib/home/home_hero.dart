@@ -14,7 +14,7 @@ class HomeHero extends StatelessWidget {
     required this.hasHighRisk,
     required this.onAlerts,
     required this.onAction,
-    this.title = 'Dolandırıcılık Kalkanı',
+    this.title = 'TruSend',
   });
 
   /// Üstte ortada görünen ad; kurumsal hesapta kurumun adı.

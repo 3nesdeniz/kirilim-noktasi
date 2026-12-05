@@ -1,4 +1,6 @@
-# Dolandırıcılık Kalkanı
+# TruSend
+
+_Çalışma adı: Dolandırıcılık Kalkanı._
 
 Kırılım Noktası takımının Meta x YTÜ Startup House Öğrenci Hackathonu projesi.
 Vaka: **A3: Economy & Productivity**.
