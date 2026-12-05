@@ -5,7 +5,11 @@ import 'phone.dart';
 enum Plan {
   free('Ücretsiz', '4 kişiye kadar. Tüm özellikler.', 4),
   largeFamily('Büyük aile', '4 kişiden fazla.', null),
-  corporate('Kurumsal', 'Şirketler ve kurumlar için.', null);
+  corporate(
+    'Kurumsal',
+    'Şirketler ve kurumlar için. Yalnızca kayıtta seçilir.',
+    null,
+  );
 
   const Plan(this.label, this.description, this.personLimit);
 
@@ -184,13 +188,21 @@ class Account {
       ..add(agreement);
   }
 
+  /// Kayıttan sonra seçilebilecek paketler. Kurumsala sonradan geçilmez.
+  List<Plan> get availablePlans => [
+    for (final option in Plan.values)
+      if (option != Plan.corporate || plan == Plan.corporate) option,
+  ];
+
   bool fitsPlan(Plan plan) {
     final limit = plan.personLimit;
     return limit == null || protectedCount <= limit;
   }
 
   void setPlan(Plan plan, {required String by}) {
-    if (roleOf(by) != Role.founder || !fitsPlan(plan)) {
+    if (roleOf(by) != Role.founder ||
+        !availablePlans.contains(plan) ||
+        !fitsPlan(plan)) {
       throw StateError('Paket değiştirilemez.');
     }
     this.plan = plan;

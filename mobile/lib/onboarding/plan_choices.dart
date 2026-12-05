@@ -8,8 +8,10 @@ class PlanChoices extends StatelessWidget {
     super.key,
     required this.selected,
     required this.onChanged,
+    this.options = Plan.values,
   });
 
+  final List<Plan> options;
   final Plan selected;
   final ValueChanged<Plan> onChanged;
 
@@ -25,7 +27,7 @@ class PlanChoices extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          for (final plan in Plan.values)
+          for (final plan in options)
             Material(
               color: colors.surface,
               clipBehavior: Clip.antiAlias,

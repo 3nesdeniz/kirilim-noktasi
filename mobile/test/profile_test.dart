@@ -50,12 +50,32 @@ void main() {
     );
   });
 
+  test('corporate cannot be chosen after sign-up', () {
+    final account = Account(phone: '5000000042');
+    expect(account.availablePlans, [Plan.free, Plan.largeFamily]);
+    expect(
+      () => account.setPlan(Plan.corporate, by: account.phone),
+      throwsStateError,
+    );
+
+    // Kayıtta kurumsal seçen onu görür ve koruyabilir.
+    final corporate = Account(phone: '5000000043', plan: Plan.corporate);
+    expect(corporate.availablePlans, Plan.values);
+    corporate.setPlan(Plan.free, by: corporate.phone);
+    expect(corporate.availablePlans, isNot(contains(Plan.corporate)));
+  });
+
   testWidgets('the founder changes the plan and the name', (tester) async {
     await openProfile(tester, founder);
     expect(find.text('Kurucu'), findsOneWidget);
     expect(find.text('2 / 4 korunan kişi'), findsOneWidget);
 
     await tapVisible(tester, find.text('Paketi değiştir'));
+    expect(find.text('Kurumsal'), findsNothing);
+    expect(
+      find.text('Kurumsal paket yalnızca kayıt sırasında seçilebilir.'),
+      findsOneWidget,
+    );
     await tapVisible(tester, find.text('Büyük aile'));
     await tapVisible(tester, find.widgetWithText(FilledButton, 'Kaydet'));
     expect(find.text('Paketiniz: Büyük aile'), findsOneWidget);

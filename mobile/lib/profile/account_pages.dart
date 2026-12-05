@@ -87,9 +87,27 @@ class _ChangePlanPageState extends State<ChangePlanPage> {
       subtitle: 'Şimdi ödeme alınmaz.',
       children: [
         PlanChoices(
+          options: widget.account.availablePlans,
           selected: _selected,
           onChanged: (plan) => setState(() => _selected = plan),
         ),
+        if (widget.account.plan != Plan.corporate) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Kurumsal paket yalnızca kayıt sırasında seçilebilir.',
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ] else if (_selected != Plan.corporate) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Kurumsal paketten çıkarsanız geri dönemezsiniz.',
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ],
         if (!fits) ...[
           const SizedBox(height: 12),
           Text(
