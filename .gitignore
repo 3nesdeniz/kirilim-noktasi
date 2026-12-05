@@ -25,3 +25,6 @@ build/
 Teknik/
 .pytest_cache/
 .cache/
+
+# Üretilen demo listesi (python -m sorgu.liste_uret)
+bank/data/liste.json

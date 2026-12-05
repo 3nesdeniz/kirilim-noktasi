@@ -1,0 +1,17 @@
+[project]
+name = "kalkan-sorgu"
+version = "0.1.0"
+description = "Dolandırıcılık Kalkanı sorgu imajı ve temsilî banka gönderim ekranı"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.165.1",
+    "uvicorn>=0.30",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.29.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorgu imajı · Yönetim</title>
+<style>
+  :root { --ink:#1b2430; --muted:#5b6675; --line:#d5dbe3; --bg:#f3f5f8; --brand:#24476b; --bad:#b3261e; --ok:#2c5e3f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--brand); color:#fff; padding:14px 20px; }
+  header b { font-size:18px; }
+  main { max-width:760px; margin:20px auto; padding:0 16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px; }
+  .tile { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .tile small { color:var(--muted); display:block; }
+  .tile strong { font-size:24px; }
+  .status { font-weight:600; }
+  .status.ok { color:var(--ok); } .status.bad { color:var(--bad); }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); font-size:14px; }
+  th { background:#eef1f5; color:var(--muted); font-weight:600; }
+  code { font-family:ui-monospace,Consolas,monospace; }
+  h2 { font-size:16px; margin:20px 0 8px; }
+  p.muted { color:var(--muted); font-size:13px; }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--brand); background:#fff; color:var(--brand); cursor:pointer; }
+</style>
+</head>
+<body>
+<header><b>Sorgu imajı</b> · yönetim</header>
+<main>
+  <p>Banka: <b id="banka">-</b> · Liste: <span id="durum" class="status">-</span> · Üretim: <span id="olusturma">-</span>
+     <button id="yenile" type="button" style="margin-left:8px">Listeyi yenile</button></p>
+  <div class="grid">
+    <div class="tile"><small>IBAN</small><strong id="n-iban">-</strong></div>
+    <div class="tile"><small>Numara</small><strong id="n-phone">-</strong></div>
+    <div class="tile"><small>Alan adı</small><strong id="n-domain">-</strong></div>
+    <div class="tile"><small>Sorgu / eşleşme</small><strong id="sayac">-</strong></div>
+  </div>
+  <h2>Kümeler</h2>
+  <p class="muted">Ham değer tutulmaz; yalnızca hash'in ilk 8 karakteri, bildiren grup sayısı ve kaynak türü görünür. Sorgulanan değerler saklanmaz, yalnızca sayaçlar tutulur.</p>
+  <table>
+    <thead><tr><th>Tür</th><th>Hash</th><th>Grup</th><th>Kaynak</th></tr></thead>
+    <tbody id="satirlar"></tbody>
+  </table>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const TUR = { iban: "IBAN", phone: "Numara", domain: "Alan adı" };
+const KAYNAK = { usom: "Resmî kurum listesi", app_report: "Uygulama bildirimi", whatsapp_bank: "Bankanın kendi botu" };
+
+async function load() {
+  const data = await (await fetch("/admin/ozet")).json();
+  $("banka").textContent = data.banka;
+  $("olusturma").textContent = data.olusturma || "-";
+  const durum = $("durum");
+  durum.textContent = data.liste_gecerli ? "imza geçerli" : "kullanılamıyor (liste yok ya da imza bozuk)";
+  durum.className = "status " + (data.liste_gecerli ? "ok" : "bad");
+  for (const k of ["iban", "phone", "domain"]) $("n-" + k).textContent = data.ogeler ? data.ogeler[k] : "-";
+  $("sayac").textContent = data.sayac.sorgu + " / " + data.sayac.eslesme;
+  const body = $("satirlar"); body.replaceChildren();
+  for (const row of data.kume) {
+    const tr = document.createElement("tr");
+    const cells = [TUR[row.tur] || row.tur, row.hash, String(row.grup), row.kaynaklar.map((s) => KAYNAK[s] || s).join(", ")];
+    cells.forEach((text, i) => {
+      const td = document.createElement("td");
+      if (i === 1) { const c = document.createElement("code"); c.textContent = text + "…"; td.append(c); } else td.textContent = text;
+      tr.append(td);
+    });
+    body.append(tr);
+  }
+}
+$("yenile").addEventListener("click", async () => { await fetch("/admin/yenile", { method: "POST" }); load(); });
+load();
+</script>
+</body>
+</html>

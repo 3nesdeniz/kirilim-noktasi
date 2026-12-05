@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Örnek Banka · Havale (temsilî ekran)</title>
+<style>
+  :root { --ink:#1b2430; --muted:#5b6675; --line:#d5dbe3; --bg:#f3f5f8; --card:#fff; --brand:#24476b;
+          --red:#b3261e; --red-bg:#fdecea; --neutral:#42586e; --neutral-bg:#e9eff5; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 system-ui,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--brand); color:#fff; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; }
+  header b { font-size:18px; letter-spacing:.2px; }
+  header span { font-size:13px; opacity:.85; }
+  main { max-width:480px; margin:24px auto; padding:0 16px; }
+  .banner { font-size:13px; color:var(--muted); background:#fff8e1; border:1px solid #f0e0a0; border-radius:8px; padding:8px 12px; margin-bottom:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  h1 { font-size:20px; margin:0 0 16px; }
+  label { display:block; font-size:14px; color:var(--muted); margin:14px 0 4px; }
+  input { width:100%; padding:11px 12px; font:inherit; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  input:focus { outline:2px solid var(--brand); outline-offset:1px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button { font:inherit; padding:11px 16px; border-radius:8px; border:1px solid var(--brand); background:var(--brand); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--brand); }
+  button.small { padding:6px 10px; font-size:13px; }
+  button:disabled { opacity:.5; cursor:default; }
+  .go { width:100%; margin-top:20px; }
+  .note { margin-top:16px; border-radius:10px; padding:14px 16px; display:none; }
+  .note h2 { font-size:16px; margin:0 0 4px; }
+  .note p { margin:0 0 10px; }
+  .note.match { display:block; background:var(--red-bg); border:1px solid #e8b4b0; color:#601410; }
+  .note.none { display:block; background:var(--neutral-bg); border:1px solid #c5d3e0; color:var(--neutral); }
+  .note.error { display:block; background:#f1f1f1; border:1px solid #d0d0d0; color:#333; }
+  .note.done { display:block; background:#eef3ee; border:1px solid #cddccd; color:#2c4a2c; }
+  .hint { font-size:13px; color:var(--muted); margin-top:16px; }
+  .hint.empty { display:none; }
+</style>
+</head>
+<body>
+<header><b>Örnek Banka</b><span>Havale / EFT</span></header>
+<main>
+  <div class="banner">Temsilî ekran. Gerçek bir banka değildir; para hareketi yapılmaz.</div>
+  <div class="card">
+    <h1>Yeni alıcıya havale</h1>
+    <form id="form" autocomplete="off" novalidate>
+      <label for="ad">Alıcı adı</label>
+      <input id="ad" name="ad" type="text" maxlength="60">
+      <label for="iban">Alıcı IBAN</label>
+      <input id="iban" name="iban" type="text" inputmode="text" placeholder="TR00 0000 0000 0000 0000 0000 00" maxlength="40">
+      <label for="tutar">Tutar (TL)</label>
+      <input id="tutar" name="tutar" type="text" inputmode="decimal" placeholder="0,00" maxlength="14">
+      <button class="go" id="go" type="submit">Devam</button>
+    </form>
+    <div id="note" class="note" role="status" aria-live="polite"></div>
+    <div id="hint" class="hint empty">
+      Örnek alıcılar:
+      <div class="row" id="examples"></div>
+    </div>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const note = $("note");
+
+function show(kind, title, text, actions) {
+  note.className = "note " + kind;
+  note.replaceChildren();
+  if (title) { const h = document.createElement("h2"); h.textContent = title; note.append(h); }
+  const p = document.createElement("p"); p.textContent = text; note.append(p);
+  if (actions && actions.length) {
+    const row = document.createElement("div"); row.className = "row";
+    for (const a of actions) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = a.label;
+      if (a.ghost) b.className = "ghost"; b.addEventListener("click", a.run); row.append(b);
+    }
+    note.append(row);
+  }
+}
+
+function finish() {
+  show("done", "", "Temsilî ekran: para hareketi yapılmadı.");
+  $("go").disabled = false;
+}
+
+function cancel() {
+  show("none", "", "Havale iptal edildi. Alıcıyı resmî kanaldan doğrulayabilirsiniz.");
+  $("go").disabled = false;
+}
+
+$("form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const value = $("iban").value.trim();
+  if (!value) { show("error", "", "Alıcı IBAN'ı girin."); return; }
+  $("go").disabled = true;
+  let result;
+  try {
+    const res = await fetch("/sorgu", { method: "POST", headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({ tur: "iban", deger: value }) });
+    result = await res.json();
+    if (!res.ok) result = { durum: "kullanilamiyor", mesaj: result.mesaj || "Alıcı sorgusu şu an yapılamıyor." };
+  } catch (e) {
+    result = { durum: "kullanilamiyor", mesaj: "Alıcı sorgusu şu an yapılamıyor." };
+  }
+  const masked = result.maske ? "Alıcı hesap: " + result.maske : "";
+  const proceed = { label: "Yine de devam et", ghost: true, run: finish };
+  if (result.durum === "eslesti") {
+    show("match", "Alıcıyı kontrol edin", (masked ? masked + "\n" : "") + result.mesaj,
+         [{ label: "Vazgeç", run: cancel }, proceed]);
+    note.querySelector("p").style.whiteSpace = "pre-line";
+  } else if (result.durum === "bildirim_yok") {
+    show("none", "", result.mesaj, [{ label: "Havaleyi onayla", run: finish }, { label: "Vazgeç", ghost: true, run: cancel }]);
+  } else {
+    show("error", "", result.mesaj);
+    $("go").disabled = false;
+  }
+});
+
+fetch("/demo/ornekler").then((r) => (r.ok ? r.json() : null)).then((data) => {
+  if (!data) return;
+  $("hint").classList.remove("empty");
+  for (const a of data.alicilar) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "ghost small"; b.textContent = a.etiket;
+    b.addEventListener("click", () => {
+      $("iban").value = a.deger; $("ad").value = a.ad; $("tutar").value = "1.500,00";
+      note.className = "note"; $("go").disabled = false;
+    });
+    $("examples").append(b);
+  }
+}).catch(() => {});
+</script>
+</body>
+</html>

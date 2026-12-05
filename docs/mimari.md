@@ -96,7 +96,7 @@ Link, IBAN ve telefon numarası ayrıca regex ile çıkarılır; modele bağıml
 |---|---|---|
 | R01 | URL USOM listesinde | KIRMIZI |
 | R02 | Alan adı bilinen kurumu ya da markayı taklit ediyor (ptt, turkiye, gov, edevlet, hgs) ve resmî değil | KIRMIZI |
-| R03 | "Tanıdık" beyanı + para + (acele ya da gizlilik) | KIRMIZI |
+| R03 | "Tanıdık" beyanı + para + (yüksek aciliyet ya da gizlilik baskısı) | KIRMIZI |
 | R04 | Kod, şifre ya da eşleştirme **isteği** (kodu yalnızca bildiren mesaj değil) | KIRMIZI |
 | R05 | Nakit, altın ya da başka hesaba aktarma + kurum iddiası (savcılık, polis, banka) | KIRMIZI |
 | R06 | Hesap kullandırma (hesabına para gelecek, bir kısmını gönder; kart ödünç) | KIRMIZI |
@@ -106,14 +106,18 @@ Link, IBAN ve telefon numarası ayrıca regex ile çıkarılır; modele bağıml
 | R10 | Hiçbiri | Tetiklenmedi; model de yükseltmezse "Bilinen tehdit bulunamadı" |
 | R11 | VirusTotal'de birden fazla motor zararlı ya da oltalama diyor | KIRMIZI (**öneri**, eşik test setiyle ayarlanır) |
 | (ek) | Kısaltılmış link + aciliyet dili | SARI |
+| R12 | Aynı IBAN ya da alan adı birbirinden bağımsız en az 2 gruptan bildirilmiş (**öneri**; sayaç .NET'ten gelir) | SARI |
+| R13 | Aynı numara için en az 3 şikâyet kaydı (**öneri**) | SARI |
 
 Düğme akışından gelen, planın kural tablosunda yer almayan iki kural daha:
 
 | Koşul | Etki |
 |---|---|
-| "Tanımadığım numara" beyanı + para ya da link | KIRMIZI |
+| "Tanımadığım numara" beyanı + para ya da **resmî olmayan** link | KIRMIZI |
 | "Emin değilim" (zaman aşımı dahil) | En az SARI |
 
+- **R03 eşiği:** Çıkarımdaki `aciliyet` değerlerinden yalnızca `yuksek` acele sayılır. `dusuk` (ör. "ayın 20'sine kadar öde") sıradan bir son tarihtir; ölçümde apartman aidatı mesajı bu yüzden yanlış KIRMIZI almıştı.
+- **Sayaç kuralları:** Sayaçlar modelin araç seçimine bırakılmaz; kod her zaman sorar (sinyal servisi tanımlıysa) ve sonuç hem kurallara hem modele gider. Tek bildirim işaret üretmez (bölüm 10). Sorgu başarısızsa kural çalışmaz. Eşikler `rules.py` içinde sabittir. Gerekçe nötr yazılır: "2 ayrı grup tarafından bildirilmiş".
 - Çatışmada en yüksek seviye kazanır. Model çıktısı hiçbir kuralı iptal edemez.
 - Gerekçe tetiklenen kuralın metnidir; model seviyeyi yükselttiyse dayandığı alanlar eklenir.
 
@@ -244,6 +248,17 @@ Explainer çıktısında "güvenli" kelimesi yasaktır (regex + yeniden deneme).
 
 Hash anonimleştirme değildir; IBAN ve numara hash'i kişisel veri gibi korunur.
 
+**Uygulama (demo, `bank/`):** liste her banka için ayrı anahtarla HMAC-SHA256 hash'lenir ve imzalanır; tablo `liste.py` içinde `exportable` olarak kodlanmıştır, bilinmeyen kaynak listeye girmez. İmaj imza bozuksa ya da liste yoksa `503` döner, "bildirim yok" demez. Müşteriye grup sayısı ve eşik gösterilmez, IBAN maskeli döner. Ayrıntı: [`../bank/README.md`](../bank/README.md).
+
+### Tasarım kararı: liste bankaya iner (**öneri**)
+
+- **A yolu:** imzalı hash listesi bankanın konteynerine iner, karşılaştırma bankanın içinde yapılır. Bankanın müşteri IBAN'ları imajdan dışarı çıkmaz, biz de müşteri IBAN'ı görmeyiz.
+- **B yolu (şimdilik yok):** banka şüpheli gördüğü IBAN'ların hash'ini bize gönderir, karşılaştırmayı biz yaparız. Bankadan dışarı müşteri verisi çıkardığı için ilk sürümde yer almaz; ileride ayrı bir seçenek olarak değerlendirilir.
+- **Bankaya özel anahtar:** her banka için ayrı hash anahtarı; bir bankanın listesi başka bankada eşleşmez. Liste yalnızca o anahtarı bilen bankaya gider.
+- **Listeye yalnızca uyarı sinyali girer:** resmî alan adı beyaz listesi ya da "temiz" bilgisi girmez; eşleşmeme "güvenli" anlamına gelmez, metin buna göre yazılır.
+- **Teknik riskler:** IBAN uzayı küçüktür; anahtarı bilen taraf tüm IBAN'ları deneyerek listeyi çözebilir. Bu yüzden anahtar paylaşımı bankayla sınırlıdır, anahtar sızarsa liste yeni anahtarla yeniden üretilir. Liste imzası bozuksa imaj sorgu cevaplamaz (`503`). Üretimde asimetrik imza ve anahtar saklama kasası gerekir.
+- Hukuki değerlendirme (hangi kaynağın listeye girebileceği, aydınlatma, müşteri sırrı) bu repoda tutulmaz; sonucu yalnızca yukarıdaki veri sınırı tablosuna yansır.
+
 ## 12. Demo senaryosu (yaklaşık 90 sn)
 
 Yönetici uygulaması (telefon ya da emülatör), WhatsApp simülatörü, gerçek arka uç ve temsilî banka ekranı. Gerçek WhatsApp numarası ikincil, 60 sn kayıtlı video yedek.
@@ -291,7 +306,7 @@ Zaman kalırsa: sahte PTT linki ya da zararsız bir mesaj.
 2. Kural motoru, seviye önerisi şeması, birleştirme tablosu (kod olarak).
 3. Yönetici uygulaması: kişi ekle ve rıza, olay listesi, anlık bildirim (olmazsa uygulama içi canlı güncelleme), "ARIYOR".
 4. WhatsApp simülatörü; test numarası ve 5 alıcı.
-5. Temsilî banka gönderim ekranı ve sorgu imajı (konteyner, hash kıyaslaması, sentetik liste).
+5. Temsilî banka gönderim ekranı ve sorgu imajı (konteyner, hash kıyaslaması, sentetik liste). `bank/` içinde yapıldı.
 6. Resmî alan adı beyaz listesi ve senaryo kartları.
 
 ## Açık teknik kararlar
@@ -300,7 +315,8 @@ Zaman kalırsa: sahte PTT linki ya da zararsız bir mesaj.
 - Mobil uygulama platformu ve demo cihazı.
 - Birlikte karar tablosunun onayı ve yanlış alarm freni eşiği.
 - Kural motoru ayrıntıları: seviye mi puan mı, R11 eşiği.
-- "Tanımadığım numara + link → KIRMIZI" kuralı, resmî alan adından gelen linkte de uygulanacak mı.
+- "Tanımadığım numara + link → KIRMIZI" kuralı, resmî alan adından gelen linkte uygulanmıyor (**öneri**, test setindeki #40 ile ölçüldü: resmî `gib.gov.tr` linki yanlış KIRMIZI alıyordu). Para isteği varsa uygulanır. Takım onayı bekliyor.
 - Listede olmayan ama listedeki zararlı adrese çok benzeyen link için kural olacak mı (öneri: en az SARI).
+- Sorgu imajı: listenin imzası (demo HMAC; üretimde asimetrik imza **önerilir**), listeyi bankaya ulaştırma yolu (dosya ya da .NET API) ve imajın veritabanı. Demo Python/FastAPI'dir; üretim dili açık.
 - Kurulumda otomatik davet, link/QR ya da ikisi birden.
 - Uygulamadaki "kontrol et" özelliği demoya girecek mi.

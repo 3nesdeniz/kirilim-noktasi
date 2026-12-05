@@ -1,0 +1,12 @@
+[
+  {"kind": "iban", "value": "TR36 0000 0000 0000 0000 0001 01", "source": "app_report", "groups": 3, "notice_ready": true},
+  {"kind": "iban", "value": "TR090000000000000000000102", "source": "app_report", "groups": 1, "notice_ready": true},
+  {"kind": "iban", "value": "TR790000000000000000000103", "source": "whatsapp_own", "groups": 5},
+  {"kind": "iban", "value": "TR520000000000000000000104", "source": "whatsapp_bank", "groups": 2, "tenant": "ornek-banka"},
+  {"kind": "iban", "value": "TR250000000000000000000105", "source": "whatsapp_bank", "groups": 2, "tenant": "baska-banka"},
+  {"kind": "iban", "value": "TR950000000000000000000106", "source": "app_report", "groups": 4, "notice_ready": false},
+  {"kind": "phone", "value": "0555 000 00 07", "source": "app_report", "groups": 4, "notice_ready": true},
+  {"kind": "domain", "value": "https://www.sgk-ikramiye.example/giris", "source": "usom"},
+  {"kind": "domain", "value": "ptt-kargo-takip.example", "source": "virustotal"},
+  {"kind": "iban", "value": "TR11 1111", "source": "app_report", "groups": 3, "notice_ready": true}
+]

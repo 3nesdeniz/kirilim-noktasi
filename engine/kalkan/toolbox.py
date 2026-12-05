@@ -69,6 +69,24 @@ class Toolbox:
     def run_checks(self, urls: list[str], ibans: list[str]) -> dict:
         return run_tools(urls, ibans, self.usom, self.virustotal, self.client)
 
+    def signal_counts(self, fields: Extraction, tenant: str) -> dict | None:
+        """Bildirim sayaçları. Kural motoru modelin araç seçimine bağlı kalmasın diye kod her zaman sorar.
+
+        {"iban": [..], "domain": [..], "phone": [..]}; sinyal servisi yoksa None.
+        Sorgu başarısızsa ilgili değer "bilinmiyor" olur.
+        """
+        if not self.signals:
+            return None
+        domains = [d for d in map(host_of, fields.urls) if d]
+        counts: dict = {}
+        if fields.ibanlar or domains:
+            cluster = self.signals.cluster(fields.ibanlar, domains, tenant)
+            counts["iban"] = cluster["iban_bildiren_grup_sayisi"]
+            counts["domain"] = cluster["alan_adi_bildiren_grup_sayisi"]
+        if fields.telefonlar:
+            counts["phone"] = self.signals.numbers(fields.telefonlar, tenant)["numara_sikayet_sayisi"]
+        return counts
+
     def evidence_tools(
         self,
         fields: Extraction,
