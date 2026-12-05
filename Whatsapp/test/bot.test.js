@@ -40,9 +40,10 @@ test('para isteyen mesajda önce kim gönderdiği sorulur, cevapla ikinci çağr
 
   assert.equal(calls[1].senderClaim, 'known')
   assert.deepEqual(calls[1].extraction, ASK.extraction)
-  // Sonuç kısadır; gerekçeler "?" ile ayrıca istenir.
+  // Sonuç kısadır: kural gerekçesi yok, modelin tek satırı var.
   assert.match(sent.at(-1), /Yüksek risk/)
-  assert.doesNotMatch(sent.at(-1), /Kural kontrolü|Yapay zeka değerlendirmesi/)
+  assert.match(sent.at(-1), /Yapay zeka değerlendirmesi: Model\./)
+  assert.doesNotMatch(sent.at(-1), /Kural kontrolü/)
 })
 
 test('anlaşılmayan kısa cevapta soru yinelenir, motor çağrılmaz', async () => {
@@ -132,17 +133,17 @@ test('yapay zeka görseli tahmini her durumda eklenir; yoksa hiçbir şey eklenm
 
 const LONG = 'Mesaj tanıdık biri gibi yazıyor. Acele para istiyor. Parayı göndermeyin, önce kişiyi sesli arayın.'
 
-test('sonuç tek bakışta okunur: renk çubuğu, seviye ve ne yapılacağı; yeşil yoktur', () => {
+test('sonuç kısa ve düzenli: renk çubuğu, seviye, kısa açıklama, modelin tek satırı; yeşil yoktur', () => {
   const bars = { high_risk: '🟥', suspicious: '🟨', no_known_threat: '🟦' }
   const titles = { high_risk: 'Yüksek risk', suspicious: 'Şüpheli', no_known_threat: 'Bilinen tehdit bulunamadı' }
   for (const level of Object.keys(bars)) {
-    const out = formatResult(done(level, { explanation: LONG, rule_reason: 'Kural.', model_reason: 'Model.' }))
+    const out = formatResult(done(level, { explanation: LONG, rule_reason: 'Kural.', model_reason: 'Model. İkinci cümle.' }))
     const [bar, title, line] = out.split('\n')
     assert.equal(bar, bars[level].repeat(5))
     assert.equal(title, `*${titles[level]}*`)
-    assert.equal(line, level === 'no_known_threat' ? 'Yine de dikkatli olun.' : 'Parayı göndermeyin, önce kişiyi sesli arayın.')
-    assert.equal(out.split('\n').length, 3) // çubuk, seviye, tek cümle: başka satır yok
-    assert.doesNotMatch(out, /Mesaj tanıdık biri|Kural kontrolü|Yapay zeka değerlendirmesi/)
+    assert.equal(line, LONG)
+    assert.ok(out.endsWith('\n\nYapay zeka değerlendirmesi: Model.')) // yalnızca ilk cümle
+    assert.doesNotMatch(out, /Kural kontrolü|İkinci cümle/)
     // Yeşil, bilinen tehdit bulunamadı için bile kullanılmaz.
     assert.doesNotMatch(out, /[🟢🟩✅✔]/u)
     assert.doesNotMatch(out.toLocaleLowerCase('tr'), /güvenli(?![kğ])/)
@@ -178,7 +179,7 @@ test('kart gönderilemezse aynı sonuç yazı olarak gider', async () => {
     log: (line) => logs.push(line),
   })
   await bot.handle(PHONE, text('Anne acil para gönder', 'yes'))
-  assert.match(sent.at(-1), /🟨🟨🟨🟨🟨\n\*Şüpheli\*\nParayı göndermeyin/)
+  assert.match(sent.at(-1), /🟨🟨🟨🟨🟨\n\*Şüpheli\*\nMesaj tanıdık biri gibi yazıyor/)
   assert.ok(logs.some((line) => line.startsWith('kart gönderilemedi')))
 })
 
@@ -202,18 +203,52 @@ test('üç seviye kartı da var, PNG ve küçük; renkleri yeşil değil', () =>
   }
 })
 
-test('açıklama gönderilmez: "?" yazmak sıradan bir mesajdır, görselin altı çok kısadır', async () => {
+test('görselin altı kısadır: ad, açıklama, modelin tek satırı; kural gerekçesi yok; "?" sıradan mesajdır', async () => {
   const cards = []
   const { bot, calls } = setup(
-    [done('high_risk', { explanation: LONG, rule_reason: 'Kural.', model_reason: 'Model.' }), { status: 'off_topic', reply: 'Tamam.' }],
+    [
+      done('high_risk', { explanation: LONG, rule_reason: 'Kural.', model_reason: 'Model.' }),
+      { status: 'off_topic', reply: 'Tamam.' },
+    ],
     { sendCard: async (_, level, text) => cards.push({ level, text }) },
   )
   await bot.handle(PHONE, text('Anne acil para gönder', 'yes'))
-  assert.equal(cards[0].text, '*Yüksek risk*\nParayı göndermeyin, önce kişiyi sesli arayın.')
-  assert.doesNotMatch(cards[0].text, /Kural|Yapay zeka değerlendirmesi|\?/)
+  assert.equal(cards[0].text, `*Yüksek risk*\n${LONG}\n\nYapay zeka değerlendirmesi: Model.`)
+  assert.doesNotMatch(cards[0].text, /Kural/)
 
   await bot.handle(PHONE, text('?'))
   assert.equal(calls.length, 2) // açıklama beklenmez; "?" motora giden sıradan bir mesajdır
+})
+
+test('bilinen tehdit bulunamadı: başlıktaki cümle açıklamadan atılır, kalanı kısa yazılır', () => {
+  const out = formatResult(
+    done('no_known_threat', {
+      explanation:
+        'Bilinen tehdit bulunamadı, yine de şunlara dikkat edin: kişisel bilgi paylaşmayın ve gelen talepleri ' +
+        'kurumun resmi kanallarından doğrulayın.',
+      model_reason:
+        'Mesaj sadece bir isim içeriyor, herhangi bir talep, ödeme, doğrulama veya dolandırıcılık işareti bulunmuyor.',
+    }),
+    { card: true },
+  )
+  assert.equal(
+    out,
+    '*Bilinen tehdit bulunamadı*\n' +
+      'Yine de şunlara dikkat edin: kişisel bilgi paylaşmayın ve gelen talepleri kurumun resmi kanallarından doğrulayın.\n\n' +
+      'Yapay zeka değerlendirmesi: Mesaj sadece bir isim içeriyor, herhangi bir talep, ödeme, doğrulama veya ' +
+      'dolandırıcılık işareti bulunmuyor.',
+  )
+})
+
+test('çok uzun açıklamada ilk ve son cümle kalır', () => {
+  const long = [
+    'Mesaj tanıdık biri gibi yazıyor ve acele para istiyor.',
+    'Gönderen adres resmî bir kurumun adresi değil ve daha önce şikâyet edilmiş görünüyor.',
+    'Mesajda ödeme için bir bağlantı var ve bağlantının nereye gittiği belli değil.',
+    'Parayı göndermeyin, önce kişiyi sesli arayın.',
+  ].join(' ')
+  const out = formatResult(done('high_risk', { explanation: long }), { card: true })
+  assert.equal(out, '*Yüksek risk*\nMesaj tanıdık biri gibi yazıyor ve acele para istiyor. Parayı göndermeyin, önce kişiyi sesli arayın.')
 })
 
 test('açıklama yoksa seviyeye göre kısa bir öneri yazılır; kart altsız kalmaz', () => {
@@ -227,6 +262,6 @@ test('sesli anlatım ve eksik kontrol uyarıları tek kısa satırdır', () => {
   const out = formatResult(done('no_known_threat', { model_failed: true }), { voice: true, card: true })
   assert.equal(
     out,
-    '*Bilinen tehdit bulunamadı*\nYine de dikkatli olun.\n\nSes yanlış anlaşılmış olabilir; yazarak da kontrol edin.\n\nEksik kontrol: sonuç eksik olabilir.',
+    '*Bilinen tehdit bulunamadı*\nAçıklama.\n\nSes yanlış anlaşılmış olabilir; yazarak da kontrol edin.\n\nEksik kontrol: sonuç eksik olabilir.',
   )
 })

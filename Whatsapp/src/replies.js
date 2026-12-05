@@ -129,17 +129,36 @@ const TITLES = {
  */
 const BARS = { high_risk: '🟥', suspicious: '🟨', no_known_threat: '🟦' }
 
-/** Açıklama "ne yapmalı" ile biter; sonuçta yalnızca o cümle görünür. Açıklama yoksa seviyeye göre kısa bir öneri. */
+/** Açıklama yoksa seviyeye göre kısa bir öneri. */
 const FALLBACK = {
   high_risk: 'Para, parola ya da kod vermeyin.',
   suspicious: 'Emin değilseniz kişiyi bildiğiniz numaradan arayın.',
   no_known_threat: 'Yine de dikkatli olun.',
 }
 
-export function summaryOf(result) {
-  if (result.level === 'no_known_threat') return FALLBACK.no_known_threat
-  const sentences = (result.explanation ?? '').trim().split(/(?<=[.!?])\s+/).filter(Boolean)
-  return sentences.at(-1) ?? FALLBACK[result.level] ?? null
+const MAX_EXPLANATION = 260
+const sentencesOf = (text) => (text ?? '').trim().split(/(?<=[.!?])\s+/).filter(Boolean)
+
+/**
+ * Kısa açıklama: motorun en çok 3 kısa cümlesi. Uzunsa ilk cümle (ne olduğu) ile son cümle (ne yapılacağı)
+ * kalır. "Bilinen tehdit bulunamadı" başlıkta yazdığı için açıklamadan atılır.
+ */
+export function explanationOf(result) {
+  let text = (result.explanation ?? '').trim()
+  if (result.level === 'no_known_threat') {
+    text = text.replace(/^Bilinen tehdit bulunamadı,?\s*/i, '')
+    text = text ? text[0].toLocaleUpperCase('tr') + text.slice(1) : text
+  }
+  const sentences = sentencesOf(text)
+  if (!sentences.length) return FALLBACK[result.level] ?? null
+  const all = sentences.join(' ')
+  return all.length <= MAX_EXPLANATION || sentences.length < 3 ? all : `${sentences[0]} ${sentences.at(-1)}`
+}
+
+/** Modelin gerekçesinin ilk cümlesi; kural gerekçesi ve puanlar gösterilmez. */
+export function modelLineOf(result) {
+  const sentence = sentencesOf(result.model_reason)[0]
+  return sentence ? `Yapay zeka değerlendirmesi: ${sentence}` : null
 }
 
 /** WhatsApp'ta kişisel numaradan düğme gönderilemediği için seçenekler numarayla sorulur. */
@@ -193,12 +212,14 @@ export function formatResult(result, { voice = false, imageCheck = false, card =
   const title = result.status === 'done' ? TITLES[result.level] : undefined
   if (!title) throw new Error('tanınmayan cevap')
 
-  // Kart gidiyorsa renk görseldedir (üzerinde yazı yok); altına seviye adı ve çok kısa tek cümle yazılır.
-  // Kart gönderilemezse üstte renk çubuğu da yazılır. Uzun açıklama gönderilmez.
-  const head = (card ? [title, summaryOf(result)] : [BARS[result.level].repeat(5), title, summaryOf(result)])
+  // Kart gidiyorsa renk görseldedir (üzerinde yazı yok); altına seviye adı, kısa açıklama ve modelin tek satırı yazılır.
+  // Kart gönderilemezse üstte renk çubuğu da yazılır. Kural gerekçesi ve puanlar gönderilmez.
+  const head = (card ? [title, explanationOf(result)] : [BARS[result.level].repeat(5), title, explanationOf(result)])
     .filter(Boolean)
     .join('\n')
-  const parts = head ? [head] : []
+  const parts = [head]
+  const modelLine = modelLineOf(result)
+  if (modelLine) parts.push(modelLine)
   if (result.level === 'no_known_threat' && voice) parts.push('Ses yanlış anlaşılmış olabilir; yazarak da kontrol edin.')
   if (result.model_failed) parts.push('Eksik kontrol: sonuç eksik olabilir.')
   return note(parts.join('\n\n'))
