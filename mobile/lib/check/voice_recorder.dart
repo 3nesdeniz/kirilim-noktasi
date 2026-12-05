@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:record/record.dart';
 
 import 'message_checker.dart';
@@ -22,16 +23,41 @@ abstract interface class VoiceRecorder {
 
 const _sampleRate = 16000;
 
+/// Bunun altındaki en yüksek ses (16 bitte 32767 üzerinden) sessizlik sayılır:
+/// konuşma bile normalde birkaç bin değerine çıkar.
+const quietPeak = 600;
+
+/// 16 bit PCM verisindeki en yüksek ses seviyesi.
+int peakOfPcm16(Uint8List pcm) {
+  final data = ByteData.sublistView(pcm);
+  var peak = 0;
+  for (var i = 0; i + 1 < pcm.length; i += 2) {
+    final value = data.getInt16(i, Endian.little).abs();
+    if (value > peak) peak = value;
+  }
+  return peak;
+}
+
 class MicRecorder implements VoiceRecorder {
   AudioRecorder? _recorder;
   final _pcm = BytesBuilder();
   Future<void>? _collected;
+
+  // Telefonun gerçekte seçtiği biçim; istenenden farklıysa bildirilir.
+  int _rate = _sampleRate;
+  int _channels = 1;
 
   @override
   Future<bool> start() async {
     final recorder = _recorder ??= AudioRecorder();
     if (!await recorder.hasPermission()) return false;
     _pcm.clear();
+    _rate = _sampleRate;
+    _channels = 1;
+    await recorder.setOnConfigChanged((config) {
+      _rate = config.sampleRate;
+      _channels = config.numChannels;
+    });
     final stream = await recorder.startStream(
       const RecordConfig(
         encoder: AudioEncoder.pcm16bits,
@@ -48,12 +74,22 @@ class MicRecorder implements VoiceRecorder {
     await _recorder?.stop();
     await _drain();
     final pcm = _pcm.takeBytes();
-    // Yarım saniyeden kısa kayıtta anlatılacak bir şey yoktur.
-    if (pcm.length < _sampleRate) return null;
+    final bytesPerSecond = _rate * _channels * 2;
+    final peak = peakOfPcm16(pcm);
+    if (kDebugMode) {
+      // Yalnızca sayılar; ses içeriği yazılmaz.
+      debugPrint(
+        'KalkanSes: ${(pcm.length / bytesPerSecond).toStringAsFixed(1)} sn, '
+        'tepe=$peak, kanal=$_channels, hız=$_rate',
+      );
+    }
+    // Yarım saniyeden kısa ya da neredeyse sessiz kayıtta anlaşılacak bir şey
+    // yoktur; yazıya çevirme saçmalar ve "tehdit yok" gibi görünür.
+    if (pcm.length < bytesPerSecond ~/ 2 || peak < quietPeak) return null;
     return AudioFile(
       name: 'anlatim.wav',
       mimeType: 'audio/wav',
-      bytes: wavFromPcm16(pcm, sampleRate: _sampleRate),
+      bytes: wavFromPcm16(pcm, sampleRate: _rate, channels: _channels),
     );
   }
 
@@ -70,8 +106,12 @@ class MicRecorder implements VoiceRecorder {
   }
 }
 
-/// 16 bit, tek kanal PCM verisinin başına WAV başlığı ekler.
-Uint8List wavFromPcm16(Uint8List pcm, {required int sampleRate}) {
+/// 16 bit PCM verisinin başına WAV başlığı ekler.
+Uint8List wavFromPcm16(
+  Uint8List pcm, {
+  required int sampleRate,
+  int channels = 1,
+}) {
   final header = ByteData(44);
   void tag(int offset, String value) {
     for (var i = 0; i < value.length; i++) {
@@ -85,10 +125,10 @@ Uint8List wavFromPcm16(Uint8List pcm, {required int sampleRate}) {
   tag(12, 'fmt ');
   header.setUint32(16, 16, Endian.little);
   header.setUint16(20, 1, Endian.little); // sıkıştırılmamış PCM
-  header.setUint16(22, 1, Endian.little); // tek kanal
+  header.setUint16(22, channels, Endian.little);
   header.setUint32(24, sampleRate, Endian.little);
-  header.setUint32(28, sampleRate * 2, Endian.little);
-  header.setUint16(32, 2, Endian.little);
+  header.setUint32(28, sampleRate * 2 * channels, Endian.little);
+  header.setUint16(32, 2 * channels, Endian.little);
   header.setUint16(34, 16, Endian.little);
   tag(36, 'data');
   header.setUint32(40, pcm.length, Endian.little);

@@ -44,6 +44,9 @@ class _CheckPageState extends State<CheckPage> {
   /// Başarısız olan çağrıyı aynı cevaplarla yineler.
   VoidCallback? _retry;
 
+  /// Sonuç sesten çıkarıldıysa yanlış anlaşılmış olabileceği söylenir.
+  bool _fromVoice = false;
+
   /// Kayıt sürerken dolu olur.
   VoiceRecorder? _recording;
   Timer? _timer;
@@ -115,7 +118,11 @@ class _CheckPageState extends State<CheckPage> {
     final audio = await recorder.stop();
     if (!mounted) return;
     if (audio == null) {
-      setState(() => _inputError = 'Ses duyulmadı. Tekrar deneyin.');
+      setState(
+        () => _inputError =
+            'Ses duyulmadı ya da çok zayıf. Telefonu ağzınıza yaklaştırıp '
+            'tekrar deneyin.',
+      );
       return;
     }
     _message = CheckMessage.voice(audio.bytes, audio.supportedType!);
@@ -213,6 +220,7 @@ class _CheckPageState extends State<CheckPage> {
     setState(() {
       _sending = true;
       _retry = null;
+      _fromVoice = message.type == 'voice';
     });
     try {
       final result = await checker.check(
@@ -568,7 +576,7 @@ class _CheckPageState extends State<CheckPage> {
         ];
       case CheckStatus.done:
         return [
-          _Verdict(result: result),
+          _Verdict(result: result, fromVoice: _fromVoice),
           const SizedBox(height: 20),
           FilledButton(
             onPressed: _editAgain,
@@ -648,9 +656,10 @@ class _Progress extends StatelessWidget {
 
 /// Seviye, anlatım ve gerekçeler. Kural ve yapay zeka ayrı satırlarda durur.
 class _Verdict extends StatelessWidget {
-  const _Verdict({required this.result});
+  const _Verdict({required this.result, required this.fromVoice});
 
   final CheckResult result;
+  final bool fromVoice;
 
   @override
   Widget build(BuildContext context) {
@@ -728,6 +737,17 @@ class _Verdict extends StatelessWidget {
             ),
           ),
         ),
+        if (fromVoice && result.level == CheckLevel.noKnownThreat)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Text(
+              'Sesiniz yanlış anlaşılmış olabilir. Olanları yazarak da '
+              'kontrol edin. Para, altın ya da kod isteniyorsa vermeyin.',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         if (result.explanation case final explanation?)
           Padding(
             padding: const EdgeInsets.only(top: 16),

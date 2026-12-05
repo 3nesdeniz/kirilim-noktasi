@@ -249,7 +249,10 @@ void main() {
 
     await tapVisible(tester, find.text('Sesle anlat'));
     await tapVisible(tester, find.text('Bitir ve kontrol et'));
-    expect(find.text('Ses duyulmadı. Tekrar deneyin.'), findsOneWidget);
+    expect(
+      find.textContaining('Ses duyulmadı ya da çok zayıf.'),
+      findsOneWidget,
+    );
     expect(checker.calls, isEmpty);
   });
 
@@ -264,6 +267,59 @@ void main() {
     await tapVisible(tester, find.text('Sesle anlat'));
     expect(find.text('Dinliyorum'), findsNothing);
     expect(find.textContaining('Mikrofon izni verilmedi.'), findsOneWidget);
+  });
+
+  testWidgets('a voice check with no threat warns it may be misheard', (
+    tester,
+  ) async {
+    final checker = FakeChecker()
+      ..responses.add(
+        const CheckResult(
+          status: CheckStatus.done,
+          level: CheckLevel.noKnownThreat,
+        ),
+      );
+    await openCheckPage(tester, checker);
+    await tapVisible(tester, find.text('Sesle anlat'));
+    await tapVisible(tester, find.text('Bitir ve kontrol et'));
+    expect(find.text('Bilinen tehdit bulunamadı'), findsOneWidget);
+    expect(
+      find.textContaining('Sesiniz yanlış anlaşılmış olabilir.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a typed message with no threat has no voice warning', (
+    tester,
+  ) async {
+    final checker = FakeChecker()
+      ..responses.add(
+        const CheckResult(
+          status: CheckStatus.done,
+          level: CheckLevel.noKnownThreat,
+        ),
+      );
+    await openCheckPage(tester, checker);
+    await tester.enterText(find.byType(TextField), 'Merhaba');
+    await tapVisible(tester, submit);
+    expect(find.text('Bilinen tehdit bulunamadı'), findsOneWidget);
+    expect(find.textContaining('yanlış anlaşılmış'), findsNothing);
+  });
+
+  test('silence is told apart from speech', () {
+    final quiet = Uint8List(32000);
+    expect(peakOfPcm16(quiet), lessThan(quietPeak));
+    final loud = Uint8List(32000);
+    ByteData.sublistView(loud).setInt16(100, -8000, Endian.little);
+    expect(peakOfPcm16(loud), 8000);
+  });
+
+  test('a stereo recording gets a stereo header', () {
+    final wav = wavFromPcm16(Uint8List(64000), sampleRate: 16000, channels: 2);
+    final header = ByteData.sublistView(wav);
+    expect(header.getUint16(22, Endian.little), 2);
+    expect(header.getUint32(28, Endian.little), 64000);
+    expect(header.getUint16(32, Endian.little), 4);
   });
 
   test('recorded sound gets a valid WAV header', () {
