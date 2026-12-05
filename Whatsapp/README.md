@@ -29,13 +29,15 @@ KALKAN_QR_PAGE=/tmp/kalkan-qr.html npm start    # sonra dosyayı tarayıcıda a�
 
 ### Davet gönderimi
 
-Varsayılan olarak **kapalıdır**. Açıldığında yalnızca elle yazılan numaralara, kuyruktaki davet gönderilir:
+Varsayılan olarak **kapalıdır**. `KALKAN_INVITE_TO` ile açılır; ortamda ya da repoya girmeyen `.env` dosyasında (örnek: `.env.example`) verilir:
 
-```
-KALKAN_INVITE_TO="+905000000001" npm start
-```
+| Değer | Davet kime gider |
+|---|---|
+| boş | Kimseye |
+| `+905000000001,...` | Yalnızca yazılan numaralara |
+| `*` | Uygulamadan davet edilen her numaraya (`+90500000…` deneme numaraları hariç) |
 
-Listede olmayan numaraya bot kendiliğinden hiçbir şey yazmaz. Davet gitmese de kişi ilk mesajı kendisi atarsa bot aynı onayı sorar.
+`*` ile bağlanan hesaptan, uygulamada eklenen her numaraya kendiliğinden mesaj gider. Davet gitmese de kişi ilk mesajı kendisi atarsa bot aynı onayı sorar.
 
 ### WhatsApp olmadan
 
@@ -51,7 +53,7 @@ API olmadan denemek için `KALKAN_REGISTRY=kayitlar.json` (örnek: `kayitlar.exa
 | `KALKAN_API_URL` | `http://127.0.0.1:8000` (karar motoru) |
 | `KALKAN_BACKEND_URL` | `http://127.0.0.1:5080` (API) |
 | `KALKAN_BACKEND_KEY` | `api/.env` dosyasındaki değer |
-| `KALKAN_INVITE_TO` | boş (davet gönderilmez) |
+| `KALKAN_INVITE_TO` | boş (davet gönderilmez); `*` herkes |
 | `KALKAN_OWNER_NAME` | boş (`add-person` ile kurulan grubun kurucu adı) |
 | `KALKAN_REGISTRY` | boş (verilirse API yerine dosya) |
 | `KALKAN_WA_AUTH` | `auth/` |

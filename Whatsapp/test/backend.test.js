@@ -7,7 +7,8 @@ import { test } from 'node:test'
 import { backendClient } from '../src/backend.js'
 import { createBot } from '../src/bot.js'
 import { createInboundHandler } from '../src/incoming.js'
-import { createInviteSender } from '../src/invites.js'
+import { createInviteSender, inviteFilter } from '../src/invites.js'
+import { normalizePhone } from '../src/registry.js'
 import {
   compose, consentQuestion, NOT_DONE, NOT_SHARED, sharedNotice, shareQuestion, STOPPED, WELCOME,
 } from '../src/replies.js'
@@ -173,7 +174,7 @@ test('davet yalnızca izin listesindeki numaraya ve bir kez gider', async () => 
       outbox: async () => [item('1', PHONE), item('2', '+905000000009')],
       sent: async (id) => marked.push(id),
     },
-    allowed: new Set([PHONE]),
+    allows: inviteFilter(PHONE, normalizePhone).allows,
     deliver: async (phone, message) => (delivered.push([phone, message]), true),
     log: (line) => lines.push(line),
   })
@@ -182,4 +183,15 @@ test('davet yalnızca izin listesindeki numaraya ve bir kez gider', async () => 
   assert.deepEqual(delivered, [[PHONE, compose('Davet.\n\nEvet ya da Hayır yazın.')]])
   assert.deepEqual(marked, ['1'])
   assert.ok(lines.every((line) => !line.includes('+905000000009')))
+})
+
+test('davet ayarı: boşsa kapalı, "*" herkes, sentetik deneme numarası hariç', () => {
+  assert.equal(inviteFilter(undefined, normalizePhone), null)
+  assert.equal(inviteFilter(' ', normalizePhone), null)
+  const all = inviteFilter('*', normalizePhone)
+  assert.ok(all.allows('+905321112233'))
+  assert.ok(!all.allows('+905000000091'))
+  const one = inviteFilter('0532 111 22 33', normalizePhone)
+  assert.ok(one.allows('+905321112233'))
+  assert.ok(!one.allows('+905321112244'))
 })

@@ -11,7 +11,7 @@ import pino from 'pino'
 import qrcode from 'qrcode-terminal'
 
 import { createBot } from './bot.js'
-import { AUTH_DIR, ENGINE_URL, INVITE_TO, log, openRegistry, QR_PAGE } from './config.js'
+import { AUTH_DIR, ENGINE_URL, INVITES, log, openRegistry, QR_PAGE } from './config.js'
 import { engineClient } from './engine.js'
 import { createInboundHandler } from './incoming.js'
 import { createInviteSender } from './invites.js'
@@ -40,10 +40,10 @@ const bot = createBot({
 })
 
 const invite =
-  members && INVITE_TO.size
+  members && INVITES
     ? createInviteSender({
         members,
-        allowed: INVITE_TO,
+        allows: INVITES.allows,
         log,
         deliver: async (phone, text) => {
           const [found] = (await socket.onWhatsApp(phone.slice(1))) ?? []
@@ -91,7 +91,7 @@ async function connect() {
       connected = true
       if (QR_PAGE) showConnected(QR_PAGE).catch(() => {})
       log(`bağlandı. Motor: ${ENGINE_URL}. Kayıt: ${source}. Yalnızca kayıtlı numaralara cevap verilir.`)
-      log(invite ? `davet gönderimi açık: yalnızca izin listesindeki ${INVITE_TO.size} numara` : 'davet gönderimi kapalı')
+      log(invite ? `davet gönderimi açık: ${INVITES.label}` : 'davet gönderimi kapalı')
     }
     if (connection === 'close') {
       connected = false
