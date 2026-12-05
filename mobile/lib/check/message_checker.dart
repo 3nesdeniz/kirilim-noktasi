@@ -113,6 +113,7 @@ class CheckResult {
     this.extraction,
     this.ruleIds = const [],
     this.indicators = const {},
+    this.aiImageGuess = false,
   });
 
   /// Tanınmayan ya da eksik cevap hata sayılır; asla "tehdit yok" varsayılmaz.
@@ -157,6 +158,8 @@ class CheckResult {
           if (id is String) id,
       ],
       indicators: _indicatorsOf(json['indicators']),
+      // Yalnızca açık `true` sayılır; alan yoksa ya da bozuksa tahmin yoktur.
+      aiImageGuess: json['ai_image_guess'] == true,
     );
   }
 
@@ -192,6 +195,10 @@ class CheckResult {
 
   /// Mesajda bulunan alan adı, IBAN ve numaralar; yalnızca olay özeti için.
   final Map<String, List<String>> indicators;
+
+  /// Model görseli yapay zeka üretimi sandı. Bir tahmindir; seviyeyi
+  /// değiştirmez. False olması görselin gerçek olduğu anlamına gelmez.
+  final bool aiImageGuess;
 }
 
 class CheckException implements Exception {
