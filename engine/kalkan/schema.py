@@ -77,12 +77,24 @@ class Transcript(BaseModel):
             "sohbetinde yalnızca kişi adı görünmesi true yapmaz; link ve düğme yoksa false."
         ),
     )
+    # Sıra önemlidir: model alanları sırayla yazar, karardan önce gördüğünü not eder. Not motordan çıkmaz.
+    gorsel_ipuclari: str = Field(
+        "",
+        description=(
+            "Görüntüde fotoğraf ya da resim varsa, ona yakından bakıp yapay zeka üretimine ve gerçek kamera "
+            "çekimine işaret eden ayrıntıları en fazla iki kısa cümleyle yaz. Yalnızca arayüz ve yazı varsa boş bırak."
+        ),
+    )
     yapay_gorsel: bool = Field(
         False,
         description=(
-            "Yalnızca görüntüdeki fotoğraf ya da resim yapay zekayla üretilmiş görünüyorsa true. Görüntü yalnızca "
-            "arayüz ve yazıdan oluşan bir sohbet, SMS ya da e-posta ekranıysa, fotoğraf gerçek görünüyorsa ya da "
-            "emin değilsen false."
+            "Fotoğraf ya da resim yapay zekayla üretilmiş görünüyorsa true. Üretim işaretleri: aşırı pürüzsüz, mumsu "
+            "ya da parlak dokular; bozuk el, parmak, diş ya da göz; anlamsız ya da bozuk yazı ve tabela; birbirine "
+            "karışan, eriyen ya da kendini tekrar eden nesne ve insanlar; tutarsız ışık, gölge ya da yansıma; film "
+            "afişi gibi kusursuz renk, ışık ve kompozisyon. Bu işaretlerden belirgin olanı varsa true; kesin "
+            "olman gerekmez. Gerçek kamera işaretleri (gren, bulanıklık, patlayan gökyüzü, sıradan ve dağınık "
+            "kadraj, okunaklı gerçek tabelalar) ağır basıyorsa false. Sohbet ya da paylaşım ekranının içinde bir "
+            "fotoğraf varsa o fotoğrafı değerlendir. Görüntü yalnızca arayüz ve yazıdan oluşuyorsa her zaman false."
         ),
     )
 

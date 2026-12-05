@@ -61,6 +61,18 @@ def test_guess_changes_nothing_else(content, claim):
     assert with_guess.model_dump(exclude=ignored) == without.model_dump(exclude=ignored)
 
 
+def test_models_note_is_asked_before_the_decision_and_never_leaves_the_engine():
+    fields = list(Transcript.model_fields)
+    assert fields.index("gorsel_ipuclari") < fields.index("yapay_gorsel")
+
+    class Noting(ex.FakeModels):
+        def to_text(self, message):
+            return Transcript(text=message.content, yapay_gorsel=True, gorsel_ipuclari="IPUCU-NOTU")
+
+    for content, extra in ((ex.ACIL_PARA, {}), (ex.YEMEK, {}), (ex.ACIL_PARA, {"sender_claim": "known"})):
+        assert "IPUCU" not in run(content, models=Noting(), **extra).model_dump_json()
+
+
 def test_only_pictures_can_be_flagged():
     assert run(ex.YEMEK, kind="voice").ai_image_guess is False
     assert run(ex.YEMEK, kind="text").ai_image_guess is False
