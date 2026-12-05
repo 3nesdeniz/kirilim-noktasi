@@ -37,7 +37,11 @@ Bankalar için ayrıca, para gönderimi anında bankanın kendi veri merkezinde 
 
 <img src="docs/konsept/v2/genel-bakis.png" alt="İkinci sürüm: aynı altı mağaza görseli, ekranlar hafif açılı duran 3D bir telefonun içinde, altında yumuşak gölge.">
 
-Dosyalar iki klasörde: [`v1`](docs/konsept/v1/) düz telefon çerçeveli, [`v2`](docs/konsept/v2/) 3D telefonlu. Her birinde altı mağaza görseli (1080×1920), öne çıkan görsel (1024×500) ve sunum için genel bakış şeridi var.
+Üçüncü sürümde kareler tam ekran fotoğraflı; uygulamadan kesilen kartlar fotoğrafın alt kısmında duruyor. Fotoğraflar Codex ve Antigravity ile yapay zekaya ürettirildi, içlerindeki kişiler gerçek değil.
+
+<img src="docs/konsept/v3/genel-bakis.png" alt="Üçüncü sürüm: altı mağaza görseli; her birinde yapay zekayla üretilmiş bir kişi fotoğrafı, üstte başlık, altta uygulamadan kesilmiş bir kart.">
+
+Dosyalar üç klasörde: [`v1`](docs/konsept/v1/) düz telefon çerçeveli, [`v2`](docs/konsept/v2/) 3D telefonlu, [`v3`](docs/konsept/v3/) fotoğraflı. Her birinde altı mağaza görseli (1080×1920), öne çıkan görsel (1024×500) ve sunum için genel bakış şeridi var.
 
 ## Durum
 
