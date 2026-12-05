@@ -239,6 +239,8 @@ Explainer çıktısında "güvenli" kelimesi yasaktır (regex + yeniden deneme).
 
 ## 11. Sorgu imajı (gönderim anı)
 
+**Bu aşamada kapsam dışı (5 Aralık):** demoda banka ve operatör yok. Aşağıdaki tasarım ve `bank/` sonraki aşama içindir; üzerine yeni iş yapılmaz.
+
 - Bankanın veri merkezine kurulan konteyner: sorgu uç noktası, imzalı sinyal listesi, küçük yönetim ekranı (küme görünümü). Model ve GPU yoktur.
 - Müşteri yeni bir IBAN'a havale başlatır → banka imaja yerelde sorar → imaj IBAN hash'ini listeyle kıyaslar → eşleşirse: "Bu alıcı hakkında dolandırıcılık bildirimi var. Para göndermek istediğiniz kişiden emin misiniz?"
 - Uyarmak, bekletmek ya da engellemek bankanın kararıdır; biz yalnızca sinyal veririz.
@@ -271,6 +273,8 @@ Hash anonimleştirme değildir; IBAN ve numara hash'i kişisel veri gibi korunur
 - Hukuki değerlendirme (hangi kaynağın listeye girebileceği, aydınlatma, müşteri sırrı) bu repoda tutulmaz; sonucu yalnızca yukarıdaki veri sınırı tablosuna yansır.
 
 ## 12. Demo senaryosu (yaklaşık 90 sn)
+
+**5 Aralık:** bu aşamada banka ve operatör yok. Aşağıdaki 5. adım ve temsilî banka ekranı demoda gösterilmez.
 
 Yönetici uygulaması (telefon ya da emülatör), WhatsApp simülatörü, gerçek arka uç ve temsilî banka ekranı. Gerçek WhatsApp numarası ikincil, 60 sn kayıtlı video yedek.
 

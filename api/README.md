@@ -153,4 +153,6 @@ POST /events
 - Davetin cevapsız kalınca silinmesi (süre kararlaştırılmadı)
 - Anlık bildirim (takım kararı bekliyor)
 - Kurumsal hesap ve saldırı grupları
-- `/internal/signals` sayaçları ve bankanın sinyal listesi
+- `/internal/signals` sayaçları (motorun "kaç grup bildirdi" sorusu)
+
+Banka ve operatör bu aşamada kapsam dışıdır.
