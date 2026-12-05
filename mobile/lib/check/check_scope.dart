@@ -1,24 +1,28 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:file_selector/file_selector.dart' show XTypeGroup, openFile;
 import 'package:flutter/widgets.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'message_checker.dart';
 
 typedef ScreenshotPicker = Future<Uint8List?> Function();
+typedef AudioPicker = Future<AudioFile?> Function();
 
-/// Kontrol servisini ve görsel seçiciyi sayfalara taşır; testler değiştirir.
+/// Kontrol servisini ve dosya seçicileri sayfalara taşır; testler değiştirir.
 class CheckScope extends InheritedWidget {
   const CheckScope({
     super.key,
     required this.checker,
     required this.pickScreenshot,
+    required this.pickAudio,
     required super.child,
   });
 
   final MessageChecker checker;
   final ScreenshotPicker pickScreenshot;
+  final AudioPicker pickAudio;
 
   static CheckScope of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<CheckScope>()!;
@@ -26,7 +30,8 @@ class CheckScope extends InheritedWidget {
   @override
   bool updateShouldNotify(CheckScope oldWidget) =>
       checker != oldWidget.checker ||
-      pickScreenshot != oldWidget.pickScreenshot;
+      pickScreenshot != oldWidget.pickScreenshot ||
+      pickAudio != oldWidget.pickAudio;
 }
 
 Future<Uint8List?> pickScreenshotFromGallery() async {
@@ -35,11 +40,37 @@ Future<Uint8List?> pickScreenshotFromGallery() async {
   try {
     return await file.readAsBytes();
   } finally {
-    // Seçilen görselin uygulama önbelleğindeki kopyası saklanmaz.
-    try {
-      await File(file.path).delete();
-    } on FileSystemException {
-      // Kopya yoksa silinecek bir şey de yoktur.
-    }
+    await _deleteCachedCopy(file.path);
+  }
+}
+
+Future<AudioFile?> pickAudioFile() async {
+  final file = await openFile(
+    acceptedTypeGroups: const [
+      XTypeGroup(
+        label: 'Ses',
+        mimeTypes: ['audio/*'],
+        uniformTypeIdentifiers: ['public.audio'],
+      ),
+    ],
+  );
+  if (file == null) return null;
+  try {
+    return AudioFile(
+      name: file.name,
+      mimeType: file.mimeType,
+      bytes: await file.readAsBytes(),
+    );
+  } finally {
+    await _deleteCachedCopy(file.path);
+  }
+}
+
+/// Seçilen dosyanın uygulama önbelleğindeki kopyası saklanmaz.
+Future<void> _deleteCachedCopy(String path) async {
+  try {
+    await File(path).delete();
+  } on FileSystemException {
+    // Kopya yoksa silinecek bir şey de yoktur.
   }
 }

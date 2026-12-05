@@ -45,6 +45,11 @@ enum SenderClaim {
 class CheckMessage {
   const CheckMessage.text(this.content) : type = 'text', mimeType = null;
 
+  /// [mimeType] motorun tanıdığı bir ses türü olmalı; bkz. [AudioFile].
+  CheckMessage.voice(Uint8List bytes, String this.mimeType)
+    : type = 'voice',
+      content = base64Encode(bytes);
+
   CheckMessage.image(Uint8List bytes)
     : type = 'image',
       content = base64Encode(bytes),
@@ -61,6 +66,38 @@ class CheckMessage {
     'content': content,
     'mime_type': ?mimeType,
   };
+}
+
+/// Kontrole eklenen ses: gelen sesli mesaj ya da kullanıcının kendi anlatımı.
+class AudioFile {
+  const AudioFile({required this.name, required this.bytes, this.mimeType});
+
+  final String name;
+  final Uint8List bytes;
+  final String? mimeType;
+
+  static const _byExtension = {
+    'ogg': 'audio/ogg',
+    // Android, seçilen OGG dosyasının kopyasını bu uzantıyla adlandırıyor.
+    'oga': 'audio/ogg',
+    'opus': 'audio/ogg',
+    'mp3': 'audio/mpeg',
+    'm4a': 'audio/mp4',
+    'mp4': 'audio/mp4',
+    'wav': 'audio/wav',
+    'webm': 'audio/webm',
+    'aac': 'audio/aac',
+    'flac': 'audio/flac',
+  };
+
+  /// Motora gönderilecek tür (engine/kalkan/openrouter_models.py);
+  /// desteklenmiyorsa null.
+  String? get supportedType {
+    final byName = _byExtension[name.split('.').last.toLowerCase()];
+    if (byName != null) return byName;
+    final given = mimeType?.split(';').first.trim().toLowerCase();
+    return _byExtension.containsValue(given) ? given : null;
+  }
 }
 
 class CheckResult {

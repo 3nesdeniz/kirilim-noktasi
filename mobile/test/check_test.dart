@@ -47,9 +47,14 @@ Future<void> openCheckPage(
   WidgetTester tester,
   FakeChecker checker, {
   Uint8List? screenshot,
+  AudioFile? audio,
 }) async {
   await tester.pumpWidget(
-    KalkanApp(checker: checker, pickScreenshot: () async => screenshot),
+    KalkanApp(
+      checker: checker,
+      pickScreenshot: () async => screenshot,
+      pickAudio: () async => audio,
+    ),
   );
   await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextFormField), '500 000 00 00');
@@ -74,7 +79,7 @@ void main() {
 
     await tapVisible(tester, submit);
     expect(
-      find.text('Mesajı yapıştırın ya da ekran görüntüsü ekleyin.'),
+      find.text('Mesajı yapıştırın ya da görüntü veya ses ekleyin.'),
       findsOneWidget,
     );
     expect(checker.calls, isEmpty);
@@ -152,6 +157,48 @@ void main() {
     );
   });
 
+  testWidgets('an audio file is sent as voice', (tester) async {
+    final checker = FakeChecker()..responses.add(highRisk);
+    await openCheckPage(
+      tester,
+      checker,
+      audio: AudioFile(name: 'anlatim.ogg', bytes: Uint8List.fromList([1, 2])),
+    );
+    expect(find.textContaining('aramayı kaydedin'), findsNothing);
+
+    await tapVisible(tester, find.text('Ses dosyası ekle'));
+    expect(find.text('anlatim.ogg'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await tapVisible(tester, submit);
+
+    final sent = checker.calls.single.$1;
+    expect(sent.type, 'voice');
+    expect(sent.mimeType, 'audio/ogg');
+    expect(sent.content, base64Encode([1, 2]));
+    expect(find.text('Yüksek risk'), findsOneWidget);
+  });
+
+  testWidgets('an unsupported audio file is not sent', (tester) async {
+    final checker = FakeChecker();
+    await openCheckPage(
+      tester,
+      checker,
+      audio: AudioFile(
+        name: 'kayit.amr',
+        mimeType: 'audio/amr',
+        bytes: Uint8List.fromList([1]),
+      ),
+    );
+
+    await tapVisible(tester, find.text('Ses dosyası ekle'));
+    expect(
+      find.text('Bu ses dosyası desteklenmiyor. OGG, MP3 ya da M4A seçin.'),
+      findsOneWidget,
+    );
+    expect(find.text('kayit.amr'), findsNothing);
+    expect(checker.calls, isEmpty);
+  });
+
   testWidgets('the check page fits large text', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 700);
@@ -166,9 +213,16 @@ void main() {
 
     await tester.ensureVisible(find.byType(TextField));
     await tester.enterText(find.byType(TextField), 'Merhaba');
+    // Yazı alanı imleci göstermek için kaydırır; önce o bitsin.
+    await tester.pumpAndSettle();
     await tapVisible(tester, submit);
     expect(tester.takeException(), isNull);
     expect(find.text('Yüksek risk'), findsOneWidget);
+  });
+
+  test('the name Android gives a copied voice note is recognised', () {
+    final audio = AudioFile(name: 'voice.oga', bytes: Uint8List(0));
+    expect(audio.supportedType, 'audio/ogg');
   });
 
   test('an unknown or incomplete answer is an error, not a verdict', () {

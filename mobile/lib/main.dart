@@ -20,11 +20,17 @@ void main() {
 }
 
 class KalkanApp extends StatefulWidget {
-  const KalkanApp({super.key, this.checker, this.pickScreenshot});
+  const KalkanApp({
+    super.key,
+    this.checker,
+    this.pickScreenshot,
+    this.pickAudio,
+  });
 
-  /// Boşsa gerçek servis ve galeri kullanılır.
+  /// Boşsa gerçek servis, galeri ve dosya seçici kullanılır.
   final MessageChecker? checker;
   final ScreenshotPicker? pickScreenshot;
+  final AudioPicker? pickAudio;
 
   @override
   State<KalkanApp> createState() => _KalkanAppState();
@@ -51,6 +57,7 @@ class _KalkanAppState extends State<KalkanApp> {
     return CheckScope(
       checker: _checker,
       pickScreenshot: widget.pickScreenshot ?? pickScreenshotFromGallery,
+      pickAudio: widget.pickAudio ?? pickAudioFile,
       child: app,
     );
   }

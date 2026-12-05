@@ -19,11 +19,12 @@ class CheckPage extends StatefulWidget {
 }
 
 class _CheckPageState extends State<CheckPage> {
-  static const _maxImageBytes = 8 * 1024 * 1024;
+  static const _maxFileBytes = 8 * 1024 * 1024;
 
   final _text = TextEditingController();
   _Channel _channel = _Channel.app;
   Uint8List? _image;
+  AudioFile? _audio;
   String? _inputError;
 
   CheckMessage? _message;
@@ -54,7 +55,7 @@ class _CheckPageState extends State<CheckPage> {
     String? error;
     try {
       bytes = await CheckScope.of(context).pickScreenshot();
-      if (bytes != null && bytes.length > _maxImageBytes) {
+      if (bytes != null && bytes.length > _maxFileBytes) {
         error = 'Görsel çok büyük. Ekran görüntüsü seçin.';
         bytes = null;
       }
@@ -68,12 +69,35 @@ class _CheckPageState extends State<CheckPage> {
     });
   }
 
+  Future<void> _pickAudio() async {
+    AudioFile? audio;
+    String? error;
+    try {
+      audio = await CheckScope.of(context).pickAudio();
+      if (audio != null && audio.supportedType == null) {
+        error = 'Bu ses dosyası desteklenmiyor. OGG, MP3 ya da M4A seçin.';
+        audio = null;
+      } else if (audio != null && audio.bytes.length > _maxFileBytes) {
+        error = 'Ses dosyası çok büyük. Daha kısa bir kayıt seçin.';
+        audio = null;
+      }
+    } on PlatformException {
+      error = 'Ses dosyası açılamadı. Tekrar deneyin.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _inputError = error;
+      _audio = audio ?? _audio;
+    });
+  }
+
   void _start() {
     final text = _text.text.trim();
     final image = _image;
-    if (image == null && text.isEmpty) {
+    final audio = _audio;
+    if (image == null && audio == null && text.isEmpty) {
       setState(
-        () => _inputError = 'Mesajı yapıştırın ya da ekran görüntüsü ekleyin.',
+        () => _inputError = 'Mesajı yapıştırın ya da görüntü veya ses ekleyin.',
       );
       return;
     }
@@ -81,6 +105,8 @@ class _CheckPageState extends State<CheckPage> {
     _inputError = null;
     _message = image != null
         ? CheckMessage.image(image)
+        : audio != null
+        ? CheckMessage.voice(audio.bytes, audio.supportedType!)
         : CheckMessage.text(text);
     _send();
   }
@@ -119,6 +145,7 @@ class _CheckPageState extends State<CheckPage> {
   void _forgetMessage() {
     _message = null;
     _image = null;
+    _audio = null;
     _text.clear();
   }
 
@@ -202,6 +229,34 @@ class _CheckPageState extends State<CheckPage> {
           icon: const Icon(Icons.close_rounded),
           label: const Text('Görseli kaldır'),
         ),
+      ] else if (_audio case final audio?) ...[
+        Material(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              spacing: 12,
+              children: [
+                Icon(
+                  Icons.audio_file_outlined,
+                  size: 36,
+                  color: colors.primary,
+                ),
+                Expanded(
+                  child: Text(audio.name, style: theme.textTheme.bodyLarge),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: () => setState(() => _audio = null),
+          style: secondary,
+          icon: const Icon(Icons.close_rounded),
+          label: const Text('Sesi kaldır'),
+        ),
       ] else ...[
         TextField(
           controller: _text,
@@ -230,6 +285,21 @@ class _CheckPageState extends State<CheckPage> {
           icon: const Icon(Icons.add_photo_alternate_outlined),
           label: const Text('Ekran görüntüsü ekle'),
         ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: _pickAudio,
+          style: secondary,
+          icon: const Icon(Icons.mic_none_rounded),
+          label: const Text('Ses dosyası ekle'),
+        ),
+        const SizedBox(height: 8),
+        // Arama kaydı istenmez; kullanıcı gelen sesi ya da anlatımını ekler.
+        Text(
+          'Gelen sesli mesaj ya da olanları anlattığınız kayıt.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
       ],
       if (_inputError case final error?) ...[
         const SizedBox(height: 10),
@@ -255,7 +325,7 @@ class _CheckPageState extends State<CheckPage> {
           ),
           Expanded(
             child: Text(
-              'Mesajınız ve görseliniz saklanmaz.',
+              'Mesajınız, görseliniz ve sesiniz saklanmaz.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
