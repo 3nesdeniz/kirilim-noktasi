@@ -1,27 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../account/account.dart';
+import '../check/check_page.dart';
 import '../people/add_people_page.dart';
 import '../theme/kalkan_theme.dart';
 import 'home_hero.dart';
 import 'home_status.dart';
-
-enum _Info {
-  messageCheck('Mesaj kontrolü', [
-    '1. WhatsApp’ta mesaja basılı tutun ve İlet’e dokunun.',
-    '2. Kalkan sohbetini seçin. Sonucu aynı sohbette okuyun.',
-    'Para, bağlantı veya kod istenirse acele etmeyin.',
-  ]),
-  alerts('Uyarılar', [
-    'Henüz paylaşılan uyarı yok.',
-    'Sizinle bir uyarı paylaşıldığında özetini burada görürsünüz.',
-  ]);
-
-  const _Info(this.title, this.lines);
-
-  final String title;
-  final List<String> lines;
-}
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.account});
@@ -38,33 +22,25 @@ class _HomePageState extends State<HomePage> {
   // Şimdilik yalnızca ekranda tutulur; anlık bildirim henüz bağlı değil.
   bool _alertNotifications = false;
 
-  void _show(_Info info) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => _InfoSheet(info: info),
-    );
+  void _openCheck() {
+    Navigator.of(context)
+        .push<void>(MaterialPageRoute(builder: (_) => const CheckPage()));
   }
 
   void _showAlerts() {
-    final alerts = widget.account.alerts;
-    if (alerts.isEmpty) return _show(_Info.alerts);
-
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _AlertsSheet(alerts: alerts),
+      builder: (_) => _AlertsSheet(alerts: widget.account.alerts),
     );
   }
 
   void _runStatusAction(StatusAction action) {
     switch (action) {
       case StatusAction.howTo:
-        _show(_Info.messageCheck);
+        _openCheck();
       case StatusAction.addPerson || StatusAction.showPeople:
         _addPeople();
       case StatusAction.showAlerts:
@@ -211,7 +187,7 @@ class _HomePageState extends State<HomePage> {
     final messageCheck = _ActionCard(
       icon: Icons.manage_search_rounded,
       label: 'Mesaj kontrolü',
-      onTap: () => _show(_Info.messageCheck),
+      onTap: _openCheck,
     );
     final addPerson = _ActionCard(
       icon: Icons.person_add_alt_rounded,
@@ -411,41 +387,6 @@ class _NotificationCard extends StatelessWidget {
   }
 }
 
-class _InfoSheet extends StatelessWidget {
-  const _InfoSheet({required this.info});
-
-  final _Info info;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              info.title,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          for (final line in info.lines)
-            Text(line, style: theme.textTheme.bodyLarge),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Anladım'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Yalnızca özet gösterir; ham mesaj uygulamaya hiç gelmez.
 class _AlertsSheet extends StatelessWidget {
   const _AlertsSheet({required this.alerts});
@@ -470,6 +411,16 @@ class _AlertsSheet extends StatelessWidget {
               ),
             ),
           ),
+          if (alerts.isEmpty) ...[
+            Text(
+              'Henüz paylaşılan uyarı yok.',
+              style: theme.textTheme.bodyLarge,
+            ),
+            Text(
+              'Sizinle bir uyarı paylaşıldığında özetini burada görürsünüz.',
+              style: theme.textTheme.bodyLarge,
+            ),
+          ],
           for (final alert in alerts) _AlertTile(alert: alert),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),

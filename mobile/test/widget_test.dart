@@ -188,13 +188,18 @@ void main() {
     }
 
     const firstStep = '1. WhatsApp’ta mesaja basılı tutun ve İlet’e dokunun.';
+
+    await tapVisible(tester, find.text('Mesaj kontrolü'));
+    expect(find.text('Kontrol et'), findsOneWidget);
+    await tapVisible(tester, find.text('WhatsApp'));
+    expect(find.text(firstStep), findsOneWidget);
+    await tapVisible(tester, find.widgetWithText(TextButton, 'Geri'));
     const summary = 'Tanıdık gibi yazan biri acele para istiyor.';
     expect(find.text('Yüksek riskli uyarı'), findsOneWidget);
     expect(find.text('Annem: hemen arayın.'), findsOneWidget);
     expect(find.text('1 konu daha ilginizi bekliyor.'), findsOneWidget);
     expect(find.text('2 kişi onay verdi.'), findsOneWidget);
     await opensSheet(find.text('Uyarıyı gör'), summary);
-    await opensSheet(find.text('Mesaj kontrolü'), firstStep);
     await opensSheet(find.byTooltip('Uyarılar'), summary);
     await opensSheet(find.text('Uyarıları gör'), summary);
 

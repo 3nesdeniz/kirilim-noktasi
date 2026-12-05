@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'account/account.dart';
+import 'check/check_scope.dart';
+import 'check/message_checker.dart';
 import 'theme/kalkan_theme.dart';
 import 'welcome/welcome_page.dart';
 
@@ -18,7 +20,11 @@ void main() {
 }
 
 class KalkanApp extends StatefulWidget {
-  const KalkanApp({super.key});
+  const KalkanApp({super.key, this.checker, this.pickScreenshot});
+
+  /// Boşsa gerçek servis ve galeri kullanılır.
+  final MessageChecker? checker;
+  final ScreenshotPicker? pickScreenshot;
 
   @override
   State<KalkanApp> createState() => _KalkanAppState();
@@ -26,10 +32,11 @@ class KalkanApp extends StatefulWidget {
 
 class _KalkanAppState extends State<KalkanApp> {
   final _accounts = AccountStore();
+  late final _checker = widget.checker ?? HttpMessageChecker();
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    final app = MaterialApp(
       title: 'Dolandırıcılık Kalkanı',
       debugShowCheckedModeBanner: false,
       theme: createKalkanTheme(),
@@ -40,6 +47,11 @@ class _KalkanAppState extends State<KalkanApp> {
         child: child!,
       ),
       home: WelcomePage(accounts: _accounts),
+    );
+    return CheckScope(
+      checker: _checker,
+      pickScreenshot: widget.pickScreenshot ?? pickScreenshotFromGallery,
+      child: app,
     );
   }
 }
