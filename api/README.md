@@ -140,7 +140,7 @@ POST /events
 
 `text` içinde seçenek yoktur; seçenekleri bot ekler. Davet yalnızca rıza beyanıyla eklenen kişi için üretilir. Cevap açık numara taşır.
 
-> Davet, bağlı WhatsApp hesabından gerçek mesaj olarak gider. WhatsApp aracı yalnızca `KALKAN_INVITE_TO` listesindeki numaralara gönderir; liste boşsa kuyruğu okumaz ([`../Whatsapp/README.md`](../Whatsapp/README.md)). Listeye yalnızca denemeye razı olan numaraları yazın.
+> Davet, bağlı WhatsApp hesabından gerçek mesaj olarak gider. Kime gideceğini WhatsApp aracının `KALKAN_INVITE_TO` ayarı belirler: boşsa davet gitmez, numara listesi verilirse yalnızca onlara, `*` ise uygulamada eklenen herkese (sentetik `+90500000xxxx` numaraları hariç) gider ([`../Whatsapp/README.md`](../Whatsapp/README.md)). `*` açıkken API'ye erişen biri, demo koduyla girip bağlı hesaptan istediği numaraya davet attırabilir: API'yi ağa açmayın ve yalnızca denemeye razı olan numaraları ekleyin.
 
 ## Saklananlar
 
