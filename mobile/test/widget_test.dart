@@ -190,7 +190,7 @@ void main() {
       await tester.tap(trigger);
       await tester.pumpAndSettle();
       expect(find.text(line), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Anladım'));
+      await tester.tap(find.widgetWithText(TextButton, 'Anladım'));
       await tester.pumpAndSettle();
       expect(find.text(line), findsNothing);
     }
@@ -339,11 +339,16 @@ void main() {
     final show = find.widgetWithText(FilledButton, 'Uyarıyı gör');
     await tapVisible(tester, show);
     expect(tester.takeException(), isNull);
-    final close = find.widgetWithText(FilledButton, 'Anladım');
+    final close = find.widgetWithText(TextButton, 'Anladım');
     await tester.ensureVisible(close);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(close.hitTestable(), findsOneWidget);
+    final read = find.widgetWithText(FilledButton, 'Hepsini okudum');
+    await tester.ensureVisible(read);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(read.hitTestable(), findsOneWidget);
   });
 
   testWidgets('all features fit large text', (tester) async {

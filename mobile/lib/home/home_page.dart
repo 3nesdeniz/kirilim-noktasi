@@ -11,6 +11,7 @@ import '../api/session.dart';
 import '../calls/call_check_page.dart';
 import '../webguard/web_guard_page.dart';
 import '../check/check_page.dart';
+import '../check/check_scope.dart';
 import '../check/photo_check_page.dart';
 import '../people/add_people_page.dart';
 import '../people/event_list.dart';
@@ -60,11 +61,21 @@ class _HomePageState extends State<HomePage> {
     _seen = widget.account.revision;
   }
 
+  bool _readLoaded = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_poll == null && BackendScope.maybeOf(context) != null) {
       _poll = Timer.periodic(_pollEvery, (_) => _refreshEvents());
+    }
+    // Daha önce okunan uyarılar telefondan gelir; bir kez yüklenir.
+    if (!_readLoaded) {
+      _readLoaded = true;
+      CheckScope.of(context).readStore.load(widget.viewer).then((keys) {
+        if (!mounted) return;
+        setState(() => widget.account.acknowledged.addAll(keys));
+      });
     }
   }
 
@@ -73,6 +84,10 @@ class _HomePageState extends State<HomePage> {
     _poll?.cancel();
     super.dispose();
   }
+
+  Future<void> _saveRead() =>
+      CheckScope.of(context).readStore
+          .save(widget.viewer, widget.account.acknowledged);
 
   Future<void> _refreshEvents() async {
     if (!mounted) return;
@@ -219,10 +234,13 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _showAlerts() {
-    // Açık uyarılar önde, arananlar arkada.
+    // Okunmamış uyarılar önde; okunan ve aranan uyarılar arkada.
+    final unread = widget.account.openAlerts;
     final alerts = [
-      ...widget.account.openAlerts,
-      ...widget.account.events.where((e) => e.level != null && !e.isOpenAlert),
+      ...unread,
+      ...widget.account.events.where(
+        (e) => e.level != null && !unread.contains(e),
+      ),
     ];
     showModalBottomSheet<void>(
       context: context,
@@ -231,6 +249,19 @@ class _HomePageState extends State<HomePage> {
       useSafeArea: true,
       builder: (sheet) => _AlertsSheet(
         alerts: alerts,
+        unreadCount: unread.length,
+        onMarkRead: () {
+          // Tüm açık uyarılar okundu olur; yeni gelen uyarı yine kırmızı yapar.
+          widget.account.acknowledgeAll();
+          _saveRead();
+          Navigator.of(sheet).pop();
+          setState(() {});
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Uyarılar okundu olarak işaretlendi.'),
+            ),
+          );
+        },
         onOpen: (event) {
           Navigator.of(sheet).pop();
           _open(
@@ -612,9 +643,18 @@ class _NotificationCard extends StatelessWidget {
 
 /// Yalnızca özet gösterir; ham mesaj uygulamaya hiç gelmez.
 class _AlertsSheet extends StatelessWidget {
-  const _AlertsSheet({required this.alerts, required this.onOpen});
+  const _AlertsSheet({
+    required this.alerts,
+    required this.unreadCount,
+    required this.onMarkRead,
+    required this.onOpen,
+  });
 
   final List<GroupEvent> alerts;
+
+  /// Okunmamış uyarı sayısı; sıfırsa "Hepsini okudum" gösterilmez.
+  final int unreadCount;
+  final VoidCallback onMarkRead;
   final ValueChanged<GroupEvent> onOpen;
 
   @override
@@ -647,10 +687,22 @@ class _AlertsSheet extends StatelessWidget {
           ],
           for (final alert in alerts)
             EventTile(event: alert, onTap: () => onOpen(alert)),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Anladım'),
-          ),
+          if (unreadCount > 0)
+            FilledButton.icon(
+              onPressed: onMarkRead,
+              icon: const Icon(Icons.done_all_rounded),
+              label: const Text('Hepsini okudum'),
+            ),
+          unreadCount > 0
+              ? TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: TextButton.styleFrom(minimumSize: const Size(0, 52)),
+                  child: const Text('Anladım'),
+                )
+              : FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Anladım'),
+                ),
         ],
       ),
     );

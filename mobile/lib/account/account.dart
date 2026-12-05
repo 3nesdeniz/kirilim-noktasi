@@ -89,6 +89,9 @@ class GroupEvent {
   /// Sunucudaki kimlik; yalnızca sunucuya bağlıyken dolu.
   final String? id;
 
+  /// Okundu işareti için kararlı anahtar: sunucu kimliği, yoksa kişi ve zaman.
+  String get key => id ?? '$phone|${when.microsecondsSinceEpoch}';
+
   /// Olayın ait olduğu kişi.
   final String phone;
   final String who;
@@ -172,8 +175,20 @@ class Account {
   /// Yeniden eskiye.
   final List<GroupEvent> events = [];
 
-  List<GroupEvent> get openAlerts =>
-      events.where((event) => event.isOpenAlert).toList();
+  /// "Okudum" denen uyarıların anahtarları ([GroupEvent.key]). Sunucudan yenilemede korunur.
+  final Set<String> acknowledged = {};
+
+  bool isAcknowledged(GroupEvent event) => acknowledged.contains(event.key);
+
+  /// Ele alınmamış ve okunmamış uyarılar: ana sayfanın rengini bunlar belirler.
+  List<GroupEvent> get openAlerts => events
+      .where((event) => event.isOpenAlert && !isAcknowledged(event))
+      .toList();
+
+  /// "Hepsini okudum": şimdiki açık uyarılar okundu sayılır. Sonradan gelen uyarı yine açık olur.
+  void acknowledgeAll() => acknowledged.addAll(openAlerts.map((e) => e.key));
+
+  void acknowledge(GroupEvent event) => acknowledged.add(event.key);
 
   int get protectedCount =>
       people.where((person) => person.role == Role.protectedPerson).length;

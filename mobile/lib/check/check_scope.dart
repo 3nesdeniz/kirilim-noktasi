@@ -5,6 +5,7 @@ import 'package:file_selector/file_selector.dart' show XTypeGroup, openFile;
 import 'package:flutter/widgets.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../account/read_store.dart';
 import '../calls/call_check.dart';
 import '../webguard/web_guard.dart';
 
@@ -23,6 +24,7 @@ class CheckScope extends InheritedWidget {
     required this.pickAudio,
     required this.callCheck,
     required this.webGuard,
+    required this.readStore,
     required this.recorder,
     required super.child,
   });
@@ -32,6 +34,7 @@ class CheckScope extends InheritedWidget {
   final AudioPicker pickAudio;
   final CallCheck callCheck;
   final WebGuard webGuard;
+  final ReadStore readStore;
   final VoiceRecorder recorder;
 
   static CheckScope of(BuildContext context) =>
@@ -44,6 +47,7 @@ class CheckScope extends InheritedWidget {
       pickAudio != oldWidget.pickAudio ||
       callCheck != oldWidget.callCheck ||
       webGuard != oldWidget.webGuard ||
+      readStore != oldWidget.readStore ||
       recorder != oldWidget.recorder;
 }
 

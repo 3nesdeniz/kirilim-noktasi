@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../account/account.dart';
 import '../api/group_actions.dart';
+import '../check/check_scope.dart';
 import '../widgets/step_page.dart';
 import 'event_tile.dart';
 
@@ -24,6 +25,13 @@ class EventPage extends StatefulWidget {
 
 class _EventPageState extends State<EventPage> {
   bool _busy = false;
+
+  Future<void> _markRead() async {
+    widget.account.acknowledge(widget.event);
+    setState(() {});
+    await CheckScope.of(context).readStore
+        .save(widget.viewer, widget.account.acknowledged);
+  }
 
   Future<void> _markCalling() async {
     final actions = GroupActions.of(context, widget.account);
@@ -114,6 +122,18 @@ class _EventPageState extends State<EventPage> {
               onPressed: _busy ? null : _markCalling,
               icon: const Icon(Icons.call_rounded),
               label: const Text('ARIYOR'),
+            ),
+          // Aranmadan da "okudum" denebilir: ana sayfa kırmızı kalmasın.
+          if (event.calledBy == null && !widget.account.isAcknowledged(event))
+            OutlinedButton.icon(
+              onPressed: _markRead,
+              icon: const Icon(Icons.done_rounded),
+              label: const Text('Okudum'),
+            )
+          else if (event.calledBy == null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text('Okundu olarak işaretlendi.', style: muted),
             ),
         ],
       ],

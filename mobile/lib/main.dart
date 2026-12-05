@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'account/account.dart';
+import 'account/read_store.dart';
 import 'api/backend.dart';
 import 'api/backend_scope.dart';
 import 'calls/call_check.dart';
@@ -36,6 +37,7 @@ class KalkanApp extends StatefulWidget {
     this.pickAudio,
     this.callCheck,
     this.webGuard,
+    this.readStore,
     this.recorder,
   });
 
@@ -49,6 +51,9 @@ class KalkanApp extends StatefulWidget {
   final AudioPicker? pickAudio;
   final CallCheck? callCheck;
   final WebGuard? webGuard;
+
+  /// Boşsa okunan uyarılar telefonda saklanır.
+  final ReadStore? readStore;
   final VoiceRecorder? recorder;
 
   @override
@@ -97,6 +102,7 @@ class _KalkanAppState extends State<KalkanApp> {
             widget.callCheck ??
             PlatformCallCheck(apiUrl: _backend?.baseUrl.toString()),
         webGuard: widget.webGuard ?? const PlatformWebGuard(),
+        readStore: widget.readStore ?? const PrefsReadStore(),
         recorder: _recorder,
         child: app,
       ),
