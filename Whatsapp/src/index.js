@@ -11,10 +11,11 @@ import pino from 'pino'
 import qrcode from 'qrcode-terminal'
 
 import { createBot } from './bot.js'
-import { AUTH_DIR, ENGINE_URL, INVITE_TO, log, openRegistry } from './config.js'
+import { AUTH_DIR, ENGINE_URL, INVITE_TO, log, openRegistry, QR_PAGE } from './config.js'
 import { engineClient } from './engine.js'
 import { createInboundHandler } from './incoming.js'
 import { createInviteSender } from './invites.js'
+import { showConnected, showQr } from './qr-page.js'
 
 const { registry, members, source } = await openRegistry()
 // Oturum anahtarları WhatsApp hesabına erişim verir: yalnızca bu kullanıcı okuyabilsin.
@@ -84,9 +85,11 @@ async function connect() {
     if (qr) {
       console.log('\nWhatsApp > Bağlı cihazlar > Cihaz bağla ile okutun:\n')
       qrcode.generate(qr, { small: true })
+      if (QR_PAGE) showQr(QR_PAGE, qr).catch((error) => log(`QR sayfası yazılamadı: ${error.code ?? error.name}`))
     }
     if (connection === 'open') {
       connected = true
+      if (QR_PAGE) showConnected(QR_PAGE).catch(() => {})
       log(`bağlandı. Motor: ${ENGINE_URL}. Kayıt: ${source}. Yalnızca kayıtlı numaralara cevap verilir.`)
       log(invite ? `davet gönderimi açık: yalnızca izin listesindeki ${INVITE_TO.size} numara` : 'davet gönderimi kapalı')
     }

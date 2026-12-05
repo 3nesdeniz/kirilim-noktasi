@@ -9,6 +9,7 @@ const inFolder = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url))
 export const ENGINE_URL = process.env.KALKAN_API_URL || 'http://127.0.0.1:8000' // karar motoru
 export const BACKEND_URL = process.env.KALKAN_BACKEND_URL || 'http://127.0.0.1:5080' // koruma grubu API'si
 export const AUTH_DIR = process.env.KALKAN_WA_AUTH || inFolder('auth')
+export const QR_PAGE = process.env.KALKAN_QR_PAGE // verilirse QR kodu bu HTML dosyasına da yazılır
 const REGISTRY_FILE = process.env.KALKAN_REGISTRY // verilirse API yerine yerel dosya kullanılır
 /** Botun kendiliğinden davet gönderebileceği numaralar (virgülle). Boşsa davet gönderilmez. */
 export const INVITE_TO = new Set((process.env.KALKAN_INVITE_TO ?? '').split(',').map(normalizePhone).filter(Boolean))

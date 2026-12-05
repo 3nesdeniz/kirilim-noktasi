@@ -21,6 +21,12 @@ npm start                                                         # QR: WhatsApp
 
 Numaralar örnektir. Kişi eklemek, numaranın sahibinin mesaj almayı kabul ettiği beyanıdır. Mesaj **başka bir telefondan** gönderilmelidir; bağlanan numaranın kendi yazdıkları yok sayılır.
 
+Terminaldeki kod okunmuyorsa tarayıcıda açılan bir sayfaya da yazdırılabilir (`qrencode` kurulu olmalı):
+
+```
+KALKAN_QR_PAGE=/tmp/kalkan-qr.html npm start    # sonra dosyayı tarayıcıda açın; kod kendini yeniler
+```
+
 ### Davet gönderimi
 
 Varsayılan olarak **kapalıdır**. Açıldığında yalnızca elle yazılan numaralara, kuyruktaki davet gönderilir:
@@ -49,6 +55,7 @@ API olmadan denemek için `KALKAN_REGISTRY=kayitlar.json` (örnek: `kayitlar.exa
 | `KALKAN_OWNER_NAME` | boş (`add-person` ile kurulan grubun kurucu adı) |
 | `KALKAN_REGISTRY` | boş (verilirse API yerine dosya) |
 | `KALKAN_WA_AUTH` | `auth/` |
+| `KALKAN_QR_PAGE` | boş (QR yalnızca terminalde) |
 
 ## Davranış
 
