@@ -81,7 +81,7 @@ class WebGuardService : AccessibilityService() {
         check(host, now)
     }
 
-    private fun check(host: String, now: Long) {
+    private fun check(host: String, now: Long, attempt: Int = 0) {
         cache[host]?.let { (until, result) ->
             if (until > now) {
                 if (result is WebGuard.Result.Flagged) show(host, result)
@@ -95,6 +95,16 @@ class WebGuardService : AccessibilityService() {
             val result = WebGuard.lookup(context, host)
             main.post {
                 asking.remove(host)
+                // Sunucunun ilk sorgusu bazen süreyi aşar; sonuç sunucuda hazırlanır ve
+                // yinelenince hemen gelir. Kullanıcı hâlâ aynı sayfadaysa birkaç kez denenir.
+                if (result is WebGuard.Result.Failed && attempt < MAX_RETRIES && latestHost == host) {
+                    main.postDelayed({
+                        if (latestHost == host && overlay == null) {
+                            check(host, SystemClock.uptimeMillis(), attempt + 1)
+                        }
+                    }, RETRY_MS)
+                    return@post
+                }
                 val ttl = if (result is WebGuard.Result.Failed) FAILED_TTL_MS else TTL_MS
                 cache[host] = SystemClock.uptimeMillis() + ttl to result
                 // Kullanıcı bu arada başka sayfaya geçtiyse uyarılmaz.
@@ -183,6 +193,8 @@ class WebGuardService : AccessibilityService() {
         private const val MIN_GAP_MS = 250L
         private const val TTL_MS = 10 * 60_000L
         private const val FAILED_TTL_MS = 30_000L
+        private const val RETRY_MS = 3_000L
+        private const val MAX_RETRIES = 2
         private const val ALLOWED_MS = 15 * 60_000L
         private const val QUIET_MS = 4_000L
     }
