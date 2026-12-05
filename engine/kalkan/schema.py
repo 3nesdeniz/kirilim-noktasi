@@ -77,6 +77,14 @@ class Transcript(BaseModel):
             "sohbetinde yalnızca kişi adı görünmesi true yapmaz; link ve düğme yoksa false."
         ),
     )
+    yapay_gorsel: bool = Field(
+        False,
+        description=(
+            "Yalnızca görüntüdeki fotoğraf ya da resim yapay zekayla üretilmiş görünüyorsa true. Görüntü yalnızca "
+            "arayüz ve yazıdan oluşan bir sohbet, SMS ya da e-posta ekranıysa, fotoğraf gerçek görünüyorsa ya da "
+            "emin değilsen false."
+        ),
+    )
 
 
 class ExtractionBundle(BaseModel):
@@ -85,6 +93,7 @@ class ExtractionBundle(BaseModel):
     text: str
     fields: Extraction
     failed: bool = False  # model çıkarımı yapamadı, yalnızca regex var
+    ai_image_guess: bool = False  # görsel adımının tahmini; 2. çağrı o adımı atladığı için burada taşınır
 
 
 class Message(BaseModel):
@@ -150,3 +159,6 @@ class AnalyzeResponse(BaseModel):
     web_sources: list[WebSource] = Field(default_factory=list)
     usom_matches: list[ListMatch] = Field(default_factory=list)
     model_failed: bool = False  # çıkarım ya da değerlendirme çalışmadı; sonuç eksik olabilir
+    # Yalnızca görselde: resim yapay zekayla üretilmiş olabilir. Tahmindir, seviyeyi etkilemez.
+    # false "gerçek" demek değildir; istemci false için hiçbir şey yazmaz.
+    ai_image_guess: bool = False

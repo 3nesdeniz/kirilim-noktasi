@@ -55,6 +55,7 @@ class State(TypedDict, total=False):
     request: AnalyzeRequest
     text: str
     hidden_address: bool
+    ai_image: bool
     regex_hits: dict[str, list[str]]
     bundle: ExtractionBundle
     tool_results: dict
@@ -135,6 +136,7 @@ def build_graph(models: Models, toolbox: Toolbox | None = None, model_cap: Level
         return {
             "text": transcript.text.strip(),
             "hidden_address": transcript.adres_gorunmuyor,
+            "ai_image": message.type == "image" and transcript.yapay_gorsel,
             "trace": ["to_text"],
         }
 
@@ -150,7 +152,9 @@ def build_graph(models: Models, toolbox: Toolbox | None = None, model_cap: Level
         fields = _merge(fields or Extraction(), state["regex_hits"])
         # Yalnızca görüntüyü gören adım bilebilir; metin çıkarımının tahmini yok sayılır.
         fields = fields.model_copy(update={"adres_gorunmuyor": bool(state.get("hidden_address"))})
-        bundle = ExtractionBundle(text=state["text"], fields=fields, failed=failed)
+        bundle = ExtractionBundle(
+            text=state["text"], fields=fields, failed=failed, ai_image_guess=bool(state.get("ai_image"))
+        )
         return {"bundle": bundle, "trace": ["extract"]}
 
     def off_topic(state: State):
@@ -255,18 +259,29 @@ def run(graph, request: AnalyzeRequest) -> State:
     return graph.invoke(initial)
 
 
+def _ai_image_guess(state: State) -> bool:
+    """Yalnızca görsel girdide anlamlıdır. 2. çağrı to_text'i atlar; tahmin bundle ile gelir."""
+    if state["request"].message.type != "image":
+        return False
+    bundle = state.get("bundle")
+    return bool(state.get("ai_image") or (bundle and bundle.ai_image_guess))
+
+
 def to_response(state: State) -> AnalyzeResponse:
-    status = state["status"]
+    status, guess = state["status"], _ai_image_guess(state)
     if status in ("off_topic", "unreadable"):
-        return AnalyzeResponse(status=status, reply=state["reply"])
+        return AnalyzeResponse(status=status, reply=state["reply"], ai_image_guess=guess)
 
     bundle = state["bundle"]
     if status == "needs_sender":
-        return AnalyzeResponse(status=status, extraction=bundle, model_failed=bundle.failed)
+        return AnalyzeResponse(
+            status=status, extraction=bundle, model_failed=bundle.failed, ai_image_guess=guess
+        )
 
     fields, hits, assessment = bundle.fields, state["hits"], state["assessment"]
     common = {
         "status": status,
+        "ai_image_guess": guess,
         "rule_ids": [h.id for h in hits],
         "rule_reason": " ".join(h.reason for h in hits) or None,
         "indicators": {

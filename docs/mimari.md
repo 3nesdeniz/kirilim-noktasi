@@ -31,6 +31,8 @@ POST /analyze  { message, extraction, sender_claim: "known" | "unknown" | "unsur
 
 Para, IBAN, link ya da kod istemeyen mesaj ilk çağrıda `done` döner. Süre dolarsa API `sender_claim: "unsure"` gönderir.
 
+**5 Aralık eki:** görsel girdide cevap `ai_image_guess` alanını da taşır (resim yapay zekayla üretilmiş olabilir). Seviyeyi ve gerekçeleri etkilemez, güven puanı vermez, "gerçek" demez. Mevcut görsel okuma çağrısının bir alanıdır. Doğruluğu ölçülmedi; ayrıntı [`../engine/README.md`](../engine/README.md).
+
 ### API'nin demo sürümü (`api/`)
 
 - Veritabanı SQLite'tır. Uygulama demo koduyla giriş yapıp kendi oturum belirtecini kullanır (SMS gönderilmez). Ortak anahtar (`X-Kalkan-Key`) yalnızca WhatsApp aracınındır.
