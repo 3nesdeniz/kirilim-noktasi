@@ -24,12 +24,38 @@ class RemoteAccount {
     await _fill(account, group);
   }
 
+  /// Yeni olayları ve kişilerin değişen onay durumunu alır; ekranı yenilemek
+  /// gerekiyorsa true.
+  Future<bool> poll(Account account) async {
+    var changed = await addNewEvents(account);
+    final group = await backend.group();
+    if (group == null) throw const ApiException(404, 'no_group');
+    final before = '${_peopleKey(account)}|${account.plan.name}';
+    account
+      ..name = group.owner.name
+      ..plan = group.plan;
+    account.people
+      ..clear()
+      ..addAll([for (final person in group.people) person.toPerson()]);
+    if (before != '${_peopleKey(account)}|${account.plan.name}') {
+      account.revision++;
+      changed = true;
+    }
+    return changed;
+  }
+
+  static String _peopleKey(Account account) => [
+    for (final person in account.people)
+      '${person.id}|${person.name}|${person.role.name}|${person.approved}',
+  ].join(';');
+
   /// Yalnızca yeni olayları ekler: önce sunucudan gelenler, sonra eskiler.
   Future<bool> addNewEvents(Account account) async {
     final newest = account.events.where((e) => e.id != null).firstOrNull?.id;
     final fresh = await backend.events(after: newest);
     if (fresh.isEmpty) return false;
     _mergeEvents(account, fresh);
+    account.revision++;
     return true;
   }
 
@@ -52,6 +78,7 @@ class RemoteAccount {
     account.declarations
       ..clear()
       ..addAll(agreements.declarations);
+    account.revision++;
   }
 
   void _mergeEvents(Account account, List<RemoteEvent> fresh) {

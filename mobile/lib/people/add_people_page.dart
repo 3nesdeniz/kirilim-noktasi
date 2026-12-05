@@ -154,7 +154,7 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
                 subtitle: Text(
                   [
                     if (person.name.isNotEmpty) formatPhone(person.phone),
-                    person.approved ? 'Onay verdi' : 'Davet henüz gönderilmedi',
+                    person.approved ? 'Onay verdi' : 'Onay bekleniyor',
                   ].join('\n'),
                   style: muted,
                 ),

@@ -49,6 +49,15 @@ class _HomePageState extends State<HomePage> {
   Timer? _poll;
   static const _pollEvery = Duration(seconds: 15);
 
+  /// Ana sayfanın en son çizdiği hesap sürümü; bkz. [Account.revision].
+  int _seen = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _seen = widget.account.revision;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -66,9 +75,9 @@ class _HomePageState extends State<HomePage> {
   Future<void> _refreshEvents() async {
     if (!mounted) return;
     try {
-      if (await GroupActions.of(context, widget.account).pollEvents() &&
-          mounted) {
-        setState(() {});
+      await GroupActions.of(context, widget.account).pollEvents();
+      if (mounted && widget.account.revision != _seen) {
+        setState(() => _seen = widget.account.revision);
       }
     } on ApiException catch (error) {
       // Ağ kesintisi sessiz geçer; oturum bittiyse yeniden girişe dönülür.
@@ -354,8 +363,7 @@ class _HomePageState extends State<HomePage> {
                                     'verirse uyarı özetlerini görürsünüz.'
                               : allApproved
                               ? '${protected.length} kişi onay verdi.'
-                              : '$peopleCount kişi eklendi. Davet henüz '
-                                    'gönderilmedi.',
+                              : '$peopleCount kişi eklendi. Onay bekleniyor.',
                         ),
                       ),
                     ),

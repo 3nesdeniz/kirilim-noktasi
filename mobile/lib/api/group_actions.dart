@@ -132,10 +132,11 @@ class GroupActions {
       ..calledAt = updated.calledAt;
   }
 
-  /// Yeni olayları çeker; ekranı yenilemek gerekiyorsa true.
+  /// Yeni olayları ve kişilerin onay durumunu çeker; ekranı yenilemek
+  /// gerekiyorsa true.
   Future<bool> pollEvents() async {
     final backend = this.backend;
     if (backend == null) return false;
-    return RemoteAccount(backend).addNewEvents(account);
+    return RemoteAccount(backend).poll(account);
   }
 }

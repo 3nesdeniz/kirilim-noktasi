@@ -59,43 +59,44 @@ Future<void> open(
 }
 
 /// Kurucusu Zeynep, korunan kişisi Anne olan, bir açık uyarısı bulunan grup.
-FakeBackend registered({bool withAlert = true}) => FakeBackend(
-  role: 'owner',
-  stored: RemoteGroup(
-    id: 'g1',
-    plan: Plan.free,
-    viewerRole: Role.founder,
-    owner: const RemotePerson(
-      id: 'owner',
-      phone: ownerPhone,
-      name: 'Zeynep',
-      role: Role.founder,
-      approved: true,
-    ),
-    people: const [
-      RemotePerson(
-        id: 'p1',
-        phone: anne,
-        name: 'Anne',
-        role: Role.protectedPerson,
-        approved: true,
+FakeBackend registered({bool withAlert = true, bool annePending = false}) =>
+    FakeBackend(
+      role: 'owner',
+      stored: RemoteGroup(
+        id: 'g1',
+        plan: Plan.free,
+        viewerRole: Role.founder,
+        owner: const RemotePerson(
+          id: 'owner',
+          phone: ownerPhone,
+          name: 'Zeynep',
+          role: Role.founder,
+          approved: true,
+        ),
+        people: [
+          RemotePerson(
+            id: 'p1',
+            phone: anne,
+            name: 'Anne',
+            role: Role.protectedPerson,
+            approved: !annePending,
+          ),
+        ],
       ),
-    ],
-  ),
-  events: [
-    if (withAlert)
-      RemoteEvent(
-        id: 'e1',
-        who: 'Anne',
-        phone: anne,
-        level: AlertLevel.high,
-        title: title,
-        detail: 'Ayrıntı',
-        advice: 'Önce Anne’yi arayın.',
-        at: DateTime.now().subtract(const Duration(minutes: 5)),
-      ),
-  ],
-);
+      events: [
+        if (withAlert)
+          RemoteEvent(
+            id: 'e1',
+            who: 'Anne',
+            phone: anne,
+            level: AlertLevel.high,
+            title: title,
+            detail: 'Ayrıntı',
+            advice: 'Önce Anne’yi arayın.',
+            at: DateTime.now().subtract(const Duration(minutes: 5)),
+          ),
+      ],
+    );
 
 void main() {
   testWidgets('a new number signs up through the server step by step', (
@@ -238,6 +239,41 @@ void main() {
       backend.calls.where((c) => c.startsWith('events after=')),
       isNotEmpty,
     );
+  });
+
+  testWidgets('an invite answered on WhatsApp shows as approved by polling', (
+    tester,
+  ) async {
+    final backend = registered(withAlert: false, annePending: true);
+    await open(tester, backend);
+    await enterPhone(tester, owner);
+    await enterCode(tester, '123456');
+
+    await tapVisible(tester, find.text('Kişilerim'));
+    expect(find.text('Onay bekleniyor'), findsOneWidget);
+    // Davet gönderildi sayılmaz ya da gönderilmedi denmez: bilinen yalnızca onay.
+    expect(find.textContaining('gönderilmedi'), findsNothing);
+
+    // Anne WhatsApp’ta “Evet” der; sunucuda onay işaretlenir.
+    final group = backend.stored!;
+    backend.stored = RemoteGroup(
+      id: group.id,
+      plan: group.plan,
+      viewerRole: group.viewerRole,
+      owner: group.owner,
+      people: const [
+        RemotePerson(
+          id: 'p1',
+          phone: anne,
+          name: 'Anne',
+          role: Role.protectedPerson,
+          approved: true,
+        ),
+      ],
+    );
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pumpAndSettle();
+    expect(find.text('Onay bekleniyor'), findsNothing);
   });
 
   testWidgets('a protected person gets no app view and no token is kept', (

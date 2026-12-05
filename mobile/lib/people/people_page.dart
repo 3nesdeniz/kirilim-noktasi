@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../account/account.dart';
+import '../api/live_poll.dart';
 import '../widgets/step_page.dart';
 import 'add_people_page.dart';
 import 'event_list.dart';
@@ -26,7 +27,10 @@ class _PeoplePageState extends State<PeoplePage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      LivePoll(account: widget.account, builder: _content);
+
+  Widget _content(BuildContext context) {
     final account = widget.account;
     final viewer = widget.viewer;
     final phones = [
@@ -150,7 +154,7 @@ class _PersonRow extends StatelessWidget {
                       Text(role.label, style: muted),
                       if (role == Role.protectedPerson &&
                           person?.approved == false)
-                        Text('Davet henüz gönderilmedi', style: muted),
+                        Text('Onay bekleniyor', style: muted),
                       if (worst != null)
                         Row(
                           spacing: 6,

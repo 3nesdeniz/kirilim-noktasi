@@ -142,10 +142,7 @@ void main() {
     final home = find.text('Hızlı işlemler');
     expect(home, findsOneWidget);
     expect(Navigator.of(tester.element(home)).canPop(), isFalse);
-    expect(
-      find.text('3 kişi eklendi. Davet henüz gönderilmedi.'),
-      findsOneWidget,
-    );
+    expect(find.text('3 kişi eklendi. Onay bekleniyor.'), findsOneWidget);
     expect(find.text('Pakette 1 yer kaldı'), findsOneWidget);
     expect(find.text('3 / 4 kişi ekli.'), findsOneWidget);
 

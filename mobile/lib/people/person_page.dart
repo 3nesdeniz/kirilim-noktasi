@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../account/account.dart';
+import '../api/live_poll.dart';
 import '../account/phone.dart';
 import '../api/group_actions.dart';
 import '../widgets/confirm_dialog.dart';
@@ -77,7 +78,10 @@ class _PersonPageState extends State<PersonPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      LivePoll(account: widget.account, builder: _content);
+
+  Widget _content(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final account = widget.account;
@@ -116,9 +120,7 @@ class _PersonPageState extends State<PersonPage> {
                 Text(role.description, style: theme.textTheme.bodyLarge),
                 if (role == Role.protectedPerson && person != null)
                   Text(
-                    person.approved
-                        ? 'Onay verdi.'
-                        : 'Davet henüz gönderilmedi.',
+                    person.approved ? 'Onay verdi.' : 'Onay bekleniyor.',
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: colors.onSurfaceVariant,
                     ),

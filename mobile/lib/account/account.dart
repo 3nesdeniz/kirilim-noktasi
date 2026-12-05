@@ -152,6 +152,10 @@ class Account {
   final List<Agreement> agreements = [];
   final List<Declaration> declarations = [];
 
+  /// Sunucudan veri her değiştiğinde artar. Aynı hesaba bakan ekranlar neyin
+  /// değiştiğini, en son gördükleri sürümle karşılaştırarak anlar.
+  int revision = 0;
+
   /// Yalnızca kurumsal hesapta dolu.
   Organization? organization;
 
