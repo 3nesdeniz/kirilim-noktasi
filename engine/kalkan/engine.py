@@ -30,7 +30,8 @@ class Engine:
             virustotal = VirusTotalClient(
                 settings.virustotal_api_key, self._http, settings.cache_dir / "virustotal.json"
             )
-        self._usom = UsomClient(self._http)
+        self._usom = UsomClient(self._http) if settings.usom else None
+        self._demo_listed = settings.demo_listed
         toolbox = Toolbox(
             client=self._http,
             usom=self._usom,
@@ -53,7 +54,7 @@ class Engine:
 
     def check_domain(self, domain: str) -> dict:
         """Web koruması: gezilen alan adı. Alan adı loglanmaz ve saklanmaz."""
-        return check_domain(domain, self._usom)
+        return check_domain(domain, self._usom, self._demo_listed)
 
     def close(self) -> None:
         self._http.close()

@@ -29,6 +29,8 @@ class Settings:
     tavily_api_key: str | None = None  # boşsa web araması sunulmaz
     tavily_search_phones: bool = False
     image_check_model: str = "meta/muse-wonder"  # fotoğraf kontrolünün "yapay zeka mı" tahmini
+    usom: bool = True  # off: USOM'a hiç sorulmaz (USOM yurt dışı IP'lerini engeller)
+    demo_listed: frozenset[str] = frozenset()  # yalnızca demo: web korumasında USOM'da kayıtlıymış gibi davranır
 
     @classmethod
     def from_env(cls, env_file: Path = ENGINE_DIR / ".env") -> "Settings":
@@ -52,6 +54,13 @@ class Settings:
         if search_phones not in ("on", "off"):
             raise ModelConfigError("TAVILY_SEARCH_PHONES 'on' ya da 'off' olmalı.")
 
+        usom = value("USOM", "on")
+        if usom not in ("on", "off"):
+            raise ModelConfigError("USOM 'on' ya da 'off' olmalı.")
+        demo_listed = frozenset(
+            d.strip().lower().removeprefix("www.") for d in value("DEMO_USOM_DOMAINS").split(",") if d.strip()
+        )
+
         return cls(
             api_key=api_key,  # yerel modelde boş olabilir
             base_url=local_url or OPENROUTER_URL,
@@ -67,4 +76,6 @@ class Settings:
             tavily_api_key=value("TAVILY_API_KEY") or None,
             tavily_search_phones=search_phones == "on",
             image_check_model=value("IMAGE_CHECK_MODEL", "meta/muse-wonder"),
+            usom=usom == "on",
+            demo_listed=demo_listed,
         )

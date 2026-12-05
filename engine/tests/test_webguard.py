@@ -186,3 +186,12 @@ def test_endpoint_failure_is_503_and_invalid_request_is_422_without_the_domain(c
     for response in (down, too_long, misspelled):
         assert SECRET not in response.text
     assert SECRET not in caplog.text  # USOM arızası loglanır ama alan adı yazılmaz
+
+
+def test_demo_listed_domain_is_listed_without_asking_usom():
+    usom, sent = fake_api(status=500)
+    demo = frozenset({"demo-liste.example"})
+    for host in ("demo-liste.example", "www.demo-liste.example", "giris.demo-liste.example"):
+        assert check_domain(host, usom, demo) == {"flagged": True, "kind": "listed", "institution": None}, host
+    assert check_domain("demo-liste.example", None, demo)["kind"] == "listed"
+    assert not sent

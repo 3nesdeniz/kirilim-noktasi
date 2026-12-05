@@ -78,11 +78,12 @@ def imitated_institution(host: str) -> tuple[bool, str | None]:
     return False, None
 
 
-def check_domain(domain: str, usom: UsomClient | None) -> dict:
+def check_domain(domain: str, usom: UsomClient | None, demo_listed: frozenset[str] = frozenset()) -> dict:
     """{"flagged": bool, "kind": "listed" | "similar" | None, "institution": str | None}.
 
     Zararlı listedeyse "listed" (öncelikli), yalnızca taklit ediyorsa "similar".
     USOM'a ulaşılamadıysa ve taklit de yoksa CheckUnavailable: asla tahminle "flagged" ya da "temiz" denmez.
+    demo_listed (DEMO_USOM_DOMAINS) yalnızca demo içindir: bu adlar USOM'a sorulmadan "listed" döner.
     """
     host = host_of(domain)
     clear = {"flagged": False, "kind": None, "institution": None}
@@ -90,6 +91,8 @@ def check_domain(domain: str, usom: UsomClient | None) -> dict:
         return clear
 
     imitated, institution = imitated_institution(host)
+    if host in demo_listed or registrable_domain(host) in demo_listed:
+        return {"flagged": True, "kind": "listed", "institution": institution}
     listed = usom.match(host)[0] if usom else None
     if listed:
         return {"flagged": True, "kind": "listed", "institution": institution}

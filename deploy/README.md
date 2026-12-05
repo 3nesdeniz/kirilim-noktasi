@@ -54,6 +54,12 @@ Adres `http://` ile başlıyorsa derleme, uygulamanın yerli koduna (arama ve we
 
 **Demo sınırı:** `KALKAN_DEMO_CODE` doluysa API internete açıkken bu kodu bilen herkes herhangi bir numarayla girebilir. SMS doğrulaması yoktur. Demo bitince sunucuyu kapatın ya da kodu boşaltın (`api/.env`, sonra `kur.sh`).
 
+## USOM
+
+USOM (`siberguvenlik.gov.tr`) yurt dışı IP'lerden gelen bağlantıyı keser. Sunucu Türkiye dışındaysa `deploy/.env` içine `USOM=off` yazın. O zaman mesaj kontrolü USOM adımını atlar. Web koruması yalnızca kurum taklidi olan adları işaretler; diğer adlar için "kontrol yapılamadı" (503) döner, "temiz" denmez.
+
+Demoda web korumasının USOM uyarısını göstermek için `DEMO_USOM_DOMAINS=` satırına virgülle alan adları yazın. Bu adlar USOM'a sorulmadan "USOM listesinde" diye işaretlenir. Bu bir demo ayarıdır, gerçek USOM kaydı değildir. Ayarı değiştirdikten sonra `kur.sh`'yi yeniden çalıştırın.
+
 ## Güncelleme
 
 Kod değişince sunucudaki veriyi ve oturumu ezmeden:

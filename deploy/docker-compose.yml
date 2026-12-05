@@ -9,6 +9,9 @@ services:
       - path: ../engine/.env
     environment:
       SIGNALS_API_URL: ""  # API bu ucu sunmuyor; açılırsa http://api:5080
+      # deploy/.env'den gelir: USOM yurt dışı IP'lerini engeller; DEMO_USOM_DOMAINS yalnızca demo içindir.
+      USOM: ${USOM:-on}
+      DEMO_USOM_DOMAINS: ${DEMO_USOM_DOMAINS:-}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
