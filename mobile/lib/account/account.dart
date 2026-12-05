@@ -107,11 +107,8 @@ class GroupEvent {
   final String? actorPhone;
   final String? actor;
 
-  /// “ARIYOR” diyen kişi.
-  String? calledBy;
-  DateTime? calledAt;
-
-  bool get isOpenAlert => level != null && calledBy == null;
+  /// Bir uyarı mı (grup kayıtlarında seviye yoktur).
+  bool get isAlert => level != null;
 }
 
 /// Kullanıcının gördüğü ve onayladığı bir metin.
@@ -181,9 +178,8 @@ class Account {
   bool isAcknowledged(GroupEvent event) => acknowledged.contains(event.key);
 
   /// Ele alınmamış ve okunmamış uyarılar: ana sayfanın rengini bunlar belirler.
-  List<GroupEvent> get openAlerts => events
-      .where((event) => event.isOpenAlert && !isAcknowledged(event))
-      .toList();
+  List<GroupEvent> get openAlerts =>
+      events.where((event) => event.isAlert && !isAcknowledged(event)).toList();
 
   /// "Hepsini okudum": şimdiki açık uyarılar okundu sayılır. Sonradan gelen uyarı yine açık olur.
   void acknowledgeAll() => acknowledged.addAll(openAlerts.map((e) => e.key));
@@ -295,11 +291,6 @@ class Account {
     // Yöneticilik, uyarılarının paylaşılmasına onay sayılmaz.
     if (role == Role.protectedPerson) person.approved = false;
     _log(person, '${role.label} yapıldı', by: by);
-  }
-
-  void markCalling(GroupEvent event, {required String by}) {
-    event.calledBy = nameOf(by);
-    event.calledAt = DateTime.now();
   }
 
   void _log(Person person, String title, {required String by}) {

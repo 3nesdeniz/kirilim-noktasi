@@ -98,10 +98,11 @@ void main() {
       find.text('Mesajın kendisi gösterilmez, yalnızca özeti.'),
       findsOneWidget,
     );
-    await tapVisible(tester, find.text('ARIYOR'));
-    expect(find.textContaining('ARIYOR: Mehmet'), findsOneWidget);
+    expect(find.text('ARIYOR'), findsNothing);
+    await tapVisible(tester, find.widgetWithText(FilledButton, 'Okudum'));
+    expect(find.text('Okundu olarak işaretlendi.'), findsOneWidget);
 
-    // Aranan uyarı artık açık değil; ana sayfadaki kırmızı söner.
+    // Okunan uyarı artık açık değil; ana sayfadaki kırmızı söner.
     await back(tester);
     await back(tester);
     await back(tester);
@@ -150,7 +151,7 @@ void main() {
     await tapVisible(tester, find.text('Annem'));
     expect(tester.takeException(), isNull);
     await tapVisible(tester, find.text(summary));
-    await tapVisible(tester, find.text('ARIYOR'));
+    await tapVisible(tester, find.widgetWithText(FilledButton, 'Okudum'));
     expect(tester.takeException(), isNull);
     await back(tester);
     await tapVisible(tester, find.text('Yönetici yap'));

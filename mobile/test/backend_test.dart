@@ -289,8 +289,8 @@ void main() {
       final alert = account.events.first;
       expect(alert.level, AlertLevel.high);
       expect(alert.when.toUtc(), DateTime.utc(2026, 12, 5, 10));
-      expect(alert.calledBy, 'Mehmet');
-      expect(account.openAlerts, isEmpty);
+      // Sunucunun eski "called_by" alanı yok sayılır: ARIYOR artık yok.
+      expect(account.openAlerts, hasLength(1));
       expect(account.events.last.level, isNull);
       expect(account.events.last.phone, isEmpty);
 
@@ -381,45 +381,27 @@ void main() {
           'title': 'Yüksek riskli mesaj',
           'at': '2026-12-05T11:00:00Z',
         },
-        // Eski kayıt sonradan “ARIYOR” aldı.
+        // Bilinen kayıt yeniden gelirse yinelenmez.
         {
           'id': 'e1',
           'who': 'Anne',
           'level': 'suspicious',
           'title': 'Şüpheli mesaj',
           'at': '2026-12-05T10:00:00Z',
-          'called_by': 'Mehmet',
-          'called_at': '2026-12-05T11:05:00Z',
         },
       ],
     );
     expect(await remote.addNewEvents(account), isTrue);
     expect(server.requests.last.query, {'after': 'e1'});
     expect(account.events.map((e) => e.id), ['e2', 'e1']);
-    expect(account.events.last.calledBy, 'Mehmet');
 
     server.answers['GET /app/events'] = (200, <Object>[]);
     expect(await remote.addNewEvents(account), isFalse);
     expect(server.requests.last.query, {'after': 'e2'});
   });
 
-  test('calling and agreements use their own paths', () async {
+  test('agreements use their own paths', () async {
     await login();
-    server.answers['POST /app/events/e1/calling'] = (
-      200,
-      {
-        'id': 'e1',
-        'who': 'Anne',
-        'level': 'high_risk',
-        'title': 'x',
-        'at': '2026-12-05T10:00:00Z',
-        'called_by': 'Zeynep',
-        'called_at': '2026-12-05T10:01:00Z',
-      },
-    );
-    final event = await backend.calling('e1');
-    expect(event.calledBy, 'Zeynep');
-
     server.answers['PUT /app/agreements'] = (200, {'document': 'terms'});
     await backend.putAgreement(
       document: 'terms',

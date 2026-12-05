@@ -122,11 +122,10 @@ void main() {
       tester,
       find.text('Tanıdık gibi yazan biri acele para istiyor.'),
     );
-    await tapVisible(tester, find.widgetWithText(OutlinedButton, 'Okudum'));
+    await tapVisible(tester, find.widgetWithText(FilledButton, 'Okudum'));
     expect(find.text('Okundu olarak işaretlendi.'), findsOneWidget);
-    expect(find.widgetWithText(OutlinedButton, 'Okudum'), findsNothing);
-    // ARIYOR yine yapılabilir.
-    expect(find.text('ARIYOR'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Okudum'), findsNothing);
+    expect(find.text('ARIYOR'), findsNothing);
     expect(await store.load('5000000000'), hasLength(1));
   });
 

@@ -166,25 +166,6 @@ class FakeBackend implements Backend {
       });
 
   @override
-  Future<RemoteEvent> calling(String eventId) async =>
-      _run('calling $eventId', () {
-        final index = events_.indexWhere((e) => e.id == eventId);
-        final old = events_[index];
-        return events_[index] = RemoteEvent(
-          id: old.id,
-          who: old.who,
-          phone: old.phone,
-          level: old.level,
-          title: old.title,
-          at: old.at,
-          detail: old.detail,
-          advice: old.advice,
-          calledBy: stored?.owner.name ?? 'Ben',
-          calledAt: DateTime.now(),
-        );
-      });
-
-  @override
   Future<RemoteAgreements> agreements() async => _run(
     'agreements',
     () => const RemoteAgreements(documents: [], declarations: []),

@@ -168,8 +168,6 @@ class RemoteEvent {
     this.detail,
     this.advice,
     this.actor,
-    this.calledBy,
-    this.calledAt,
   });
 
   factory RemoteEvent.fromJson(Map<String, dynamic> json) => RemoteEvent(
@@ -186,10 +184,6 @@ class RemoteEvent {
     advice: json['advice'] as String?,
     actor: json['actor'] as String?,
     at: _time(json['at'] as String),
-    calledBy: json['called_by'] as String?,
-    calledAt: json['called_at'] == null
-        ? null
-        : _time(json['called_at'] as String),
   );
 
   final String id;
@@ -205,23 +199,18 @@ class RemoteEvent {
   final String? advice;
   final String? actor;
   final DateTime at;
-  final String? calledBy;
-  final DateTime? calledAt;
 
-  GroupEvent toEvent() =>
-      GroupEvent(
-          id: id,
-          phone: phone,
-          who: who,
-          when: at,
-          title: title,
-          detail: detail,
-          advice: advice,
-          level: level,
-          actor: actor,
-        )
-        ..calledBy = calledBy
-        ..calledAt = calledAt;
+  GroupEvent toEvent() => GroupEvent(
+    id: id,
+    phone: phone,
+    who: who,
+    when: at,
+    title: title,
+    detail: detail,
+    advice: advice,
+    level: level,
+    actor: actor,
+  );
 }
 
 /// Kullanıcının kendi metin onayları ve grubun kişi ekleme beyanları.
@@ -291,7 +280,6 @@ abstract interface class Backend {
 
   /// [after]: bir kaydın `at` değeri ya da kimliği; yalnızca sonrakiler gelir.
   Future<List<RemoteEvent>> events({String? after});
-  Future<RemoteEvent> calling(String eventId);
 
   Future<RemoteAgreements> agreements();
   Future<void> putAgreement({
@@ -490,16 +478,6 @@ class HttpBackend implements Backend {
         RemoteEvent.fromJson(item as Map<String, dynamic>),
     ];
   }
-
-  @override
-  Future<RemoteEvent> calling(String eventId) async => RemoteEvent.fromJson(
-    _map(
-      await _send(
-        'POST',
-        '/app/events/${Uri.encodeComponent(eventId)}/calling',
-      ),
-    ),
-  );
 
   @override
   Future<RemoteAgreements> agreements() async =>

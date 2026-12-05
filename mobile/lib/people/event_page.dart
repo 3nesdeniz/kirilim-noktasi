@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../account/account.dart';
-import '../api/group_actions.dart';
 import '../check/check_scope.dart';
 import '../widgets/step_page.dart';
 import 'event_tile.dart';
@@ -24,25 +23,11 @@ class EventPage extends StatefulWidget {
 }
 
 class _EventPageState extends State<EventPage> {
-  bool _busy = false;
-
   Future<void> _markRead() async {
     widget.account.acknowledge(widget.event);
     setState(() {});
     await CheckScope.of(context).readStore
         .save(widget.viewer, widget.account.acknowledged);
-  }
-
-  Future<void> _markCalling() async {
-    final actions = GroupActions.of(context, widget.account);
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
-    try {
-      await actions.markCalling(widget.event, by: widget.viewer);
-    } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
-    }
-    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -107,34 +92,15 @@ class _EventPageState extends State<EventPage> {
           const SizedBox(height: 18),
           Text('Mesajın kendisi gösterilmez, yalnızca özeti.', style: muted),
           const SizedBox(height: 18),
-          if (event.calledBy case final caller?)
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                'ARIYOR: $caller, ${eventTime(event.calledAt!)}',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            )
-          else
+          // "Okudum": ana sayfa kırmızı kalmasın.
+          if (!widget.account.isAcknowledged(event))
             FilledButton.icon(
-              onPressed: _busy ? null : _markCalling,
-              icon: const Icon(Icons.call_rounded),
-              label: const Text('ARIYOR'),
-            ),
-          // Aranmadan da "okudum" denebilir: ana sayfa kırmızı kalmasın.
-          if (event.calledBy == null && !widget.account.isAcknowledged(event))
-            OutlinedButton.icon(
               onPressed: _markRead,
               icon: const Icon(Icons.done_rounded),
               label: const Text('Okudum'),
             )
-          else if (event.calledBy == null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text('Okundu olarak işaretlendi.', style: muted),
-            ),
+          else
+            Text('Okundu olarak işaretlendi.', style: muted),
         ],
       ],
     );

@@ -121,17 +121,6 @@ class GroupActions {
     }
   }
 
-  Future<void> markCalling(GroupEvent event, {required String by}) async {
-    final backend = this.backend;
-    if (backend == null) return account.markCalling(event, by: by);
-    final id = event.id;
-    if (id == null) throw StateError('Kayıt bulunamadı.');
-    final updated = await backend.calling(id);
-    event
-      ..calledBy = updated.calledBy
-      ..calledAt = updated.calledAt;
-  }
-
   /// Yeni olayları ve kişilerin onay durumunu çeker; ekranı yenilemek
   /// gerekiyorsa true.
   Future<bool> pollEvents() async {

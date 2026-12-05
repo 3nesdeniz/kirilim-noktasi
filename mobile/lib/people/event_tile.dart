@@ -96,9 +96,7 @@ class EventTile extends StatelessWidget {
                       ),
                       Text(event.title, style: theme.textTheme.bodyLarge),
                       Text(
-                        event.calledBy == null
-                            ? eventTime(event.when)
-                            : '${eventTime(event.when)}, arandı',
+                        eventTime(event.when),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),

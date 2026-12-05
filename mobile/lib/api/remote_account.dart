@@ -87,15 +87,7 @@ class RemoteAccount {
         if (event.id != null) event.id!: event,
     };
     for (final remote in fresh) {
-      final known = byId[remote.id];
-      if (known == null) {
-        account.events.add(remote.toEvent());
-      } else {
-        // “ARIYOR” sonradan basılmış olabilir.
-        known
-          ..calledBy = remote.calledBy
-          ..calledAt = remote.calledAt;
-      }
+      if (!byId.containsKey(remote.id)) account.events.add(remote.toEvent());
     }
     final ordered = _ordered(List.of(account.events));
     account.events

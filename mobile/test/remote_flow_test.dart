@@ -189,7 +189,7 @@ void main() {
     expect(find.text('Adınız nedir?'), findsNothing);
   });
 
-  testWidgets('a registered owner sees the server group and marks ARIYOR', (
+  testWidgets('a registered owner sees the server group and reads an alert', (
     tester,
   ) async {
     final backend = registered();
@@ -206,9 +206,11 @@ void main() {
     expect(find.text('Zeynep (siz)'), findsOneWidget);
     await tapVisible(tester, find.text('Anne'));
     await tapVisible(tester, find.text(title));
-    await tapVisible(tester, find.text('ARIYOR'));
-    expect(backend.calls, contains('calling e1'));
-    expect(find.textContaining('ARIYOR: Zeynep'), findsOneWidget);
+    // ARIYOR yoktur; okundu bilgisi yalnızca bu telefonda tutulur, sunucuya gitmez.
+    expect(find.text('ARIYOR'), findsNothing);
+    await tapVisible(tester, find.widgetWithText(FilledButton, 'Okudum'));
+    expect(find.text('Okundu olarak işaretlendi.'), findsOneWidget);
+    expect(backend.calls.where((c) => c.startsWith('calling')), isEmpty);
   });
 
   testWidgets('an alert that arrives later shows up by polling', (
