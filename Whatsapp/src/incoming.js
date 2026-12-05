@@ -4,6 +4,7 @@
 // Bu yüzden sıra önemlidir: önce gönderen kayıtlı mı bakılır; kayıtlı değilse içerik işlenmez,
 // medya indirilmez, cevap yazılmaz ve numarası loga girmez.
 import { jidDecode, normalizeMessageContent } from 'baileys'
+import { errorCode } from './backend.js'
 import { maskPhone } from './registry.js'
 
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024
@@ -61,20 +62,26 @@ export function createInboundHandler({ registry, bot, getPNForLID, download, sin
 
     const phone = await senderPhone(msg.key, getPNForLID)
     if (!phone) return log('gönderenin numarası çözülemedi: yok sayıldı')
-    const member = registry.find(phone)
+    let member
+    try {
+      member = await registry.find(phone)
+    } catch (error) {
+      // Kayıtlı olduğu bilinmeyene cevap verilmez.
+      return log(`kayıt kontrol edilemedi, cevap verilmedi: ${errorCode(error)}`)
+    }
     if (!member) return log('kayıtlı olmayan gönderen: yok sayıldı')
 
     const read = readContent(msg.message)
     if (!read) return
-    log(`kayıtlı: ${member.name} (${member.account} hesabı) ${maskPhone(phone)} · ${KIND_TR[read.type]}`)
+    log(`kayıtlı: ${member.name || 'adsız'} (${member.account || 'adsız'} hesabı) ${maskPhone(phone)} · ${KIND_TR[read.type]}`)
     onChat(phone, msg.key.remoteJid)
 
-    if (read.type === 'unsupported' || read.size > MAX_MEDIA_BYTES) return bot.unsupported(phone)
-    if (read.type === 'text') return bot.handle(phone, read)
+    if (read.type === 'unsupported' || read.size > MAX_MEDIA_BYTES) return bot.unsupported(phone, member)
+    if (read.type === 'text') return bot.handle(phone, read, member)
     return bot.handle(phone, {
       type: read.type,
       forwarded: read.forwarded,
       load: async () => ({ content: (await download(msg)).toString('base64'), mimeType: read.mimeType }),
-    })
+    }, member)
   }
 }

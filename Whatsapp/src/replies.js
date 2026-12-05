@@ -9,6 +9,41 @@ export const FAILED =
   'biraz sonra mesajı yeniden iletin.'
 export const UNSUPPORTED = 'Yalnızca yazı, ekran görüntüsü ya da sesli mesaj kontrol edebilirim.'
 
+export const STOPPED = 'Bildirim kapatıldı. Şüpheli mesajları buraya göndermeye devam edebilirsiniz.'
+export const NOT_DONE = 'İşleminiz yapılamadı. Biraz sonra tekrar yazın.'
+// "güvenli kelime" sabit bir hatırlatmadır, bir sonuç değildir (docs/mimari.md, bölüm 7).
+export const WELCOME =
+  'Kaydınız tamamlandı. Şüpheli bir mesajı, ekran görüntüsünü ya da sesli anlatımınızı buraya gönderebilirsiniz. ' +
+  'Bildirimi durdurmak için KAPAT yazın.\n\n' +
+  'Ailenizle aranızda bir güvenli kelime belirleyin; para isteyen yakınınıza onu sorun. Kelimeyi buraya yazmayın.'
+
+const adminName = (account) => account || 'koruma grubunuzun yöneticisi'
+
+export const NOT_SHARED = 'Tamam, paylaşılmadı.'
+export const shareQuestion = (account) =>
+  `Bu sonucun kısa bir özetini ${adminName(account)} ile paylaşalım mı? Mesajınızın kendisi paylaşılmaz.` +
+  '\n\nEvet ya da Hayır yazın.'
+export const sharedNotice = (account) =>
+  `Bu sonucun kısa özeti ${adminName(account)} ile paylaşıldı. Mesajınızın kendisi paylaşılmadı. ` +
+  'Bildirimi durdurmak için KAPAT yazın.'
+
+/** API'deki davet metniyle aynıdır (api/Kalkan.Api/Groups.cs); seçenekleri bot ekler. */
+export const consentQuestion = (account) =>
+  `Merhaba. ${account || 'Bir yakınınız'} sizi koruma grubuna eklemek istiyor. ` +
+  'Şüpheli bir mesaj çıkarsa grubun yöneticisine kısa bir özet göndermemizi onaylıyor musunuz? ' +
+  'Mesajınızın kendisi paylaşılmaz.\n\nEvet ya da Hayır yazın.'
+
+const plain = (text) => text.trim().toLocaleLowerCase('tr').replace(/[.!)\s-]+$/, '')
+
+export const isStop = (text) => plain(text) === 'kapat'
+
+/** Davete cevap: "yes" | "no"; anlaşılmadıysa null. Onay gelmeden "KAPAT" yazmak da hayır demektir. */
+export function parseConsent(text) {
+  const answer = plain(text)
+  if (answer === 'evet') return 'yes'
+  return ['hayır', 'hayir', 'kapat'].includes(answer) ? 'no' : null
+}
+
 const TITLES = {
   high_risk: '🔴 *Yüksek risk*',
   suspicious: '🟡 *Şüpheli*',
@@ -29,7 +64,7 @@ const CLAIMS = {
 
 /** Cevap bir seçeneğe karşılık geliyorsa "known" | "unknown" | "unsure"; değilse null. */
 export function parseClaim(text, narration = false) {
-  const answer = text.trim().toLocaleLowerCase('tr').replace(/[.!)\s-]+$/, '')
+  const answer = plain(text)
   // "Tanıyor musunuz?" sorusuna evet / hayır da cevaptır.
   if (narration && answer === 'evet') return 'known'
   if (narration && (answer === 'hayır' || answer === 'hayir')) return 'unknown'

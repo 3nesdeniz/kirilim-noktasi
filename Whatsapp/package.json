@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node src/index.js",
     "simulate": "node src/simulate.js",
+    "add-person": "node src/add-person.js",
     "test": "node --test"
   },
   "dependencies": {

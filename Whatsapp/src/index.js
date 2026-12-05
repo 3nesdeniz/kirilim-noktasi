@@ -11,12 +11,12 @@ import pino from 'pino'
 import qrcode from 'qrcode-terminal'
 
 import { createBot } from './bot.js'
-import { AUTH_DIR, ENGINE_URL, log, REGISTRY_FILE, requireRegistry } from './config.js'
+import { AUTH_DIR, ENGINE_URL, INVITE_TO, log, openRegistry } from './config.js'
 import { engineClient } from './engine.js'
 import { createInboundHandler } from './incoming.js'
-import { fileRegistry } from './registry.js'
+import { createInviteSender } from './invites.js'
 
-requireRegistry()
+const { registry, members, source } = await openRegistry()
 // Oturum anahtarları WhatsApp hesabına erişim verir: yalnızca bu kullanıcı okuyabilsin.
 mkdirSync(AUTH_DIR, { recursive: true, mode: 0o700 })
 
@@ -25,18 +25,38 @@ const chats = new Map() // telefon -> sohbet kimliği
 const sent = new Map() // kendi gönderdiklerimiz; karşı taraf yeniden isterse
 let socket
 
+async function sendText(jid, text) {
+  const message = await socket.sendMessage(jid, { text })
+  if (message) sent.set(message.key.id, message.message)
+  if (sent.size > 200) sent.delete(sent.keys().next().value)
+}
+
 const bot = createBot({
   analyze: engineClient(ENGINE_URL),
+  members,
   log,
-  send: async (phone, text) => {
-    const message = await socket.sendMessage(chats.get(phone), { text })
-    if (message) sent.set(message.key.id, message.message)
-    if (sent.size > 200) sent.delete(sent.keys().next().value)
-  },
+  send: (phone, text) => sendText(chats.get(phone), text),
 })
 
+const invite =
+  members && INVITE_TO.size
+    ? createInviteSender({
+        members,
+        allowed: INVITE_TO,
+        log,
+        deliver: async (phone, text) => {
+          const [found] = (await socket.onWhatsApp(phone.slice(1))) ?? []
+          if (!found?.exists) return false
+          await sendText(found.jid, text)
+          return true
+        },
+      })
+    : null
+let connected = false
+if (invite) setInterval(() => connected && invite(), 5000)
+
 const handle = createInboundHandler({
-  registry: fileRegistry(REGISTRY_FILE),
+  registry,
   bot,
   since: Math.floor(Date.now() / 1000) - 5,
   getPNForLID: (lid) => socket.signalRepository.lidMapping.getPNForLID(lid),
@@ -65,8 +85,13 @@ async function connect() {
       console.log('\nWhatsApp > Bağlı cihazlar > Cihaz bağla ile okutun:\n')
       qrcode.generate(qr, { small: true })
     }
-    if (connection === 'open') log(`bağlandı. Kontrol API'si: ${ENGINE_URL}. Yalnızca kayıtlı numaralara cevap verilir.`)
+    if (connection === 'open') {
+      connected = true
+      log(`bağlandı. Motor: ${ENGINE_URL}. Kayıt: ${source}. Yalnızca kayıtlı numaralara cevap verilir.`)
+      log(invite ? `davet gönderimi açık: yalnızca izin listesindeki ${INVITE_TO.size} numara` : 'davet gönderimi kapalı')
+    }
     if (connection === 'close') {
+      connected = false
       const code = lastDisconnect?.error?.output?.statusCode
       if (code === DisconnectReason.loggedOut) {
         log(`oturum kapatılmış. ${AUTH_DIR} klasörünü silip yeniden bağlayın.`)

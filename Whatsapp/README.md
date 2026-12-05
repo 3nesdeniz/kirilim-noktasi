@@ -1,6 +1,6 @@
 # WhatsApp aracı (demo)
 
-Bir WhatsApp numarasını "bağlı cihaz" olarak bağlar. Kayıtlı bir numara yazı, ekran görüntüsü ya da sesli mesaj gönderince kontrol API'sine (`POST /analyze`) sorar ve sonucu aynı sohbete yazar.
+Bir WhatsApp numarasını "bağlı cihaz" olarak bağlar. Kayıtlı bir numara yazı, ekran görüntüsü ya da sesli mesaj gönderince karar motoruna (`POST /analyze`) sorar ve sonucu aynı sohbete yazar. Kayıt, davet cevabı, "KAPAT" ve sonuç özeti [`../api/`](../api/) içindeki API'dedir.
 
 ## Önce bunu okuyun
 
@@ -10,48 +10,64 @@ Bir WhatsApp numarasını "bağlı cihaz" olarak bağlar. Kayıtlı bir numara y
 
 ## Çalıştırma
 
-Node 20+ ve çalışan kontrol API'si gerekir (`engine/`, port 8000).
+Node 20+, karar motoru (`engine/`, port 8000) ve API (`api/`, port 5080) gerekir. API anahtarı `api/.env` dosyasından okunur.
 
 ```
 npm ci --ignore-scripts
-cp kayitlar.example.json kayitlar.json   # test eden kişinin numarasını yazın
-npm start                                 # QR: WhatsApp > Bağlı cihazlar > Cihaz bağla
+npm run add-person -- +905000000000                               # grubu kurar; kurucu kayıtlı olur
+npm run add-person -- +905000000000 +905000000001 "Ayşe Teyze"    # kişi ekler; onay bekler
+npm start                                                         # QR: WhatsApp > Bağlı cihazlar > Cihaz bağla
 ```
 
-Mesaj **başka bir telefondan** gönderilmelidir; bağlanan numaranın kendi yazdıkları yok sayılır.
+Numaralar örnektir. Kişi eklemek, numaranın sahibinin mesaj almayı kabul ettiği beyanıdır. Mesaj **başka bir telefondan** gönderilmelidir; bağlanan numaranın kendi yazdıkları yok sayılır.
 
-WhatsApp olmadan aynı akış terminalde denenir:
+### Davet gönderimi
+
+Varsayılan olarak **kapalıdır**. Açıldığında yalnızca elle yazılan numaralara, kuyruktaki davet gönderilir:
 
 ```
-npm run simulate -- +905000000001
-npm test
+KALKAN_INVITE_TO="+905000000001" npm start
 ```
+
+Listede olmayan numaraya bot kendiliğinden hiçbir şey yazmaz. Davet gitmese de kişi ilk mesajı kendisi atarsa bot aynı onayı sorar.
+
+### WhatsApp olmadan
+
+```
+npm run simulate -- +905000000001   # aynı akış terminalde
+npm test                            # ağ ve anahtar gerekmez
+```
+
+API olmadan denemek için `KALKAN_REGISTRY=kayitlar.json` (örnek: `kayitlar.example.json`). Bu kipte davet, "KAPAT" ve olay kaydı yoktur.
 
 | Ortam değişkeni | Varsayılan |
 |---|---|
-| `KALKAN_API_URL` | `http://127.0.0.1:8000` |
-| `KALKAN_REGISTRY` | `kayitlar.json` |
+| `KALKAN_API_URL` | `http://127.0.0.1:8000` (karar motoru) |
+| `KALKAN_BACKEND_URL` | `http://127.0.0.1:5080` (API) |
+| `KALKAN_BACKEND_KEY` | `api/.env` dosyasındaki değer |
+| `KALKAN_INVITE_TO` | boş (davet gönderilmez) |
+| `KALKAN_OWNER_NAME` | boş (`add-person` ile kurulan grubun kurucu adı) |
+| `KALKAN_REGISTRY` | boş (verilirse API yerine dosya) |
 | `KALKAN_WA_AUTH` | `auth/` |
 
 ## Davranış
 
-- Gönderen önce kayıtta aranır. Kayıtlı değilse cevap yazılmaz, medya indirilmez, numarası loga girmez.
+- Gönderen önce kayıtta aranır; API'ye numaranın özeti gider. Kayıtlı değilse ya da sorgu başarısızsa cevap yazılmaz, medya indirilmez, numarası loga girmez.
 - Grup, durum ve kanal mesajları, bağlanan numaranın kendi mesajları ve araç açılmadan önce gelenler yok sayılır.
 - Mesaj okundu olarak işaretlenmez. Mesaj içeriği loglanmaz ve diske yazılmaz.
-- Para, link ya da kod isteyen mesajda "kim gönderdi?" sorulur. Kişisel numaradan düğme gönderilemediği için cevap 1, 2, 3 yazılarak verilir. 10 dakika cevap gelmezse "Emin değilim" sayılır.
-- API hata verirse ya da cevap tanınmazsa seviye söylenmez.
+- Davete "Evet" demeden kişinin mesajı kontrol edilmez; yalnızca onay sorulur. "Hayır" derse numarası silinir ve başka mesaj gitmez.
+- "KAPAT" yazan kişinin bildirimi kapanır; mesajlarını kontrol ettirmeye devam eder.
+- Para, link ya da kod isteyen mesajda "kim gönderdi?" sorulur. Cevap 1, 2, 3 yazılarak verilir. 10 dakika cevap gelmezse "Emin değilim" sayılır.
+- **Yüksek risk** özeti yöneticiye kendiliğinden gider ve kişiye söylenir. **Şüpheli** sonuçta önce "paylaşalım mı?" diye sorulur; cevapsız kalırsa paylaşılmaz. Kurucuya sorulmaz.
+- API'ye yalnızca seviye, kural kimlikleri ve göstergeler (alan adı, IBAN, telefon; API özetini saklar) gider. Mesaj ve model gerekçesi gitmez.
+- Motor hata verirse ya da cevap tanınmazsa seviye söylenmez.
 - Cevapta IBAN maskelenir, `.gov.tr` dışındaki adresler tıklanamaz yazılır (`ornek[.]com`).
 
-**Kayıtlı bir kişinin her mesajına cevap gider.** `kayitlar.json` içine yalnızca denemeye razı olan numaraları yazın.
-
-## Kayıt dosyası
-
-`kayitlar.json` her mesajda yeniden okunur; numara eklemek için yeniden başlatmak gerekmez. Gerçek numara içerdiği için repoya girmez. Arka uçta kayıt ucu hazır olunca `src/registry.js` onu soracak.
+**Kayıtlı bir kişinin her mesajına cevap gider.** Yalnızca denemeye razı olan numaraları ekleyin.
 
 ## Henüz yok
 
-- Davet ve rıza ("Evet" / "Hayır"), "KAPAT"
-- Olay kaydı ve yönetici bildirimi
 - Numara başına günlük kontrol sınırı
+- "Bildirim açık" hatırlatması
 
-`docs/mimari.md` soru-cevap akışını ve 10 dakikalık süreyi .NET API'ye verir; şimdilik bu araçtadır (`src/bot.js`, WhatsApp'tan bağımsız).
+`docs/mimari.md` soru-cevap akışını ve süreleri .NET API'ye verir; şimdilik bu araçtadır (`src/bot.js`, WhatsApp'tan bağımsız).

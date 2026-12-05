@@ -1,30 +1,44 @@
-// WhatsApp olmadan aynı akışı terminalde dener: kayıt kontrolü, soru, sonuç.
+// WhatsApp olmadan aynı akışı terminalde dener: kayıt kontrolü, davet, soru, sonuç.
 //   npm run simulate -- +905000000001
 import { createInterface } from 'node:readline'
 
+import { errorCode } from './backend.js'
 import { createBot } from './bot.js'
-import { ENGINE_URL, log, REGISTRY_FILE, requireRegistry } from './config.js'
+import { ENGINE_URL, log, openRegistry } from './config.js'
 import { engineClient } from './engine.js'
-import { fileRegistry, normalizePhone } from './registry.js'
+import { normalizePhone } from './registry.js'
 
-requireRegistry()
 const phone = normalizePhone(process.argv[2])
-const member = phone && fileRegistry(REGISTRY_FILE).find(phone)
-if (!member) {
-  console.error(phone ? 'Bu numara kayıtlı değil: bot cevap vermez.' : 'Kullanım: npm run simulate -- +905000000001')
+if (!phone) {
+  console.error('Kullanım: npm run simulate -- +905000000001')
   process.exit(1)
 }
-log(`kayıtlı: ${member.name} (${member.account} hesabı). Mesaj yazıp Enter'a basın.`)
+const { registry, members, source } = await openRegistry()
+const first = await registry.find(phone)
+if (!first) {
+  console.error(`Bu numara kayıtlı değil (${source}): bot cevap vermez.`)
+  process.exit(1)
+}
+log(`kayıtlı: ${first.name || 'adsız'} (${first.account || 'adsız'} hesabı), ${source}. Mesaj yazıp Enter'a basın.`)
 
 const bot = createBot({
   analyze: engineClient(ENGINE_URL),
+  members,
   log,
   send: async (_, text) => console.log(`\n${text}\n`),
 })
 
+// Her satırda kayıt yeniden sorulur: davet cevabından sonra durum değişir.
 let last = Promise.resolve()
 createInterface({ input: process.stdin })
   .on('line', (line) => {
-    if (line.trim()) last = bot.handle(phone, { type: 'text', content: line, forwarded: 'no' })
+    if (!line.trim()) return
+    last = last
+      .then(async () => {
+        const member = await registry.find(phone)
+        if (!member) return log('Bu numara artık kayıtlı değil: bot cevap vermez.')
+        await bot.handle(phone, { type: 'text', content: line, forwarded: 'no' }, member)
+      })
+      .catch((error) => log(`hata: ${errorCode(error)}`))
   })
   .on('close', () => last.then(() => process.exit(0)))

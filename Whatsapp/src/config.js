@@ -1,16 +1,58 @@
-import { existsSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+
+import { backendClient, errorCode } from './backend.js'
+import { fileRegistry, normalizePhone } from './registry.js'
 
 const inFolder = (name) => fileURLToPath(new URL(`../${name}`, import.meta.url))
 
-export const ENGINE_URL = process.env.KALKAN_API_URL || 'http://127.0.0.1:8000'
-export const REGISTRY_FILE = process.env.KALKAN_REGISTRY || inFolder('kayitlar.json')
+export const ENGINE_URL = process.env.KALKAN_API_URL || 'http://127.0.0.1:8000' // karar motoru
+export const BACKEND_URL = process.env.KALKAN_BACKEND_URL || 'http://127.0.0.1:5080' // koruma grubu API'si
 export const AUTH_DIR = process.env.KALKAN_WA_AUTH || inFolder('auth')
+const REGISTRY_FILE = process.env.KALKAN_REGISTRY // verilirse API yerine yerel dosya kullanılır
+/** Botun kendiliğinden davet gönderebileceği numaralar (virgülle). Boşsa davet gönderilmez. */
+export const INVITE_TO = new Set((process.env.KALKAN_INVITE_TO ?? '').split(',').map(normalizePhone).filter(Boolean))
 
-export function requireRegistry() {
-  if (existsSync(REGISTRY_FILE)) return
-  console.error(`Kayıt dosyası yok: ${REGISTRY_FILE}\nkayitlar.example.json dosyasını kayitlar.json adıyla kopyalayın.`)
+function fail(message) {
+  console.error(message)
   process.exit(1)
+}
+
+/** Anahtar ortam değişkeninden ya da API'nin kendi .env dosyasından okunur; loga yazılmaz. */
+function backendKey() {
+  if (process.env.KALKAN_BACKEND_KEY) return process.env.KALKAN_BACKEND_KEY
+  try {
+    const line = readFileSync(inFolder('../api/.env'), 'utf8').match(/^KALKAN_BACKEND_KEY=(.*)$/m)
+    return line?.[1].trim().replace(/^["']|["']$/g, '')
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Kayıtlı numaraların kaynağı. Açılışta bir deneme sorgusu yapılır: yanlış anahtar ya da kapalı API,
+ * herkese sessiz kalan bir bot olarak görünmesin.
+ * members: davet cevabı ve KAPAT için; dosya kipinde yoktur.
+ */
+export async function openRegistry() {
+  let registry
+  let members = null
+  let source
+  if (REGISTRY_FILE) {
+    registry = fileRegistry(REGISTRY_FILE)
+    source = `dosya ${REGISTRY_FILE}`
+  } else {
+    const key = backendKey()
+    if (!key) fail('KALKAN_BACKEND_KEY yok. api/.env dosyasını ya da ortam değişkenini ayarlayın.')
+    registry = members = backendClient(BACKEND_URL, key)
+    source = `API ${BACKEND_URL}`
+  }
+  try {
+    await registry.find('+900000000000') // kayıtlı olamayacak numara
+  } catch (error) {
+    fail(`Kayıt kaynağı okunamadı (${source}): ${errorCode(error)}`)
+  }
+  return { registry, members, source, appRequest: members?.appRequest }
 }
 
 export const log = (line) => console.log(`[${new Date().toLocaleTimeString('tr-TR')}] ${line}`)
