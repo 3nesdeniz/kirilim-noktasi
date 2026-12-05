@@ -28,3 +28,7 @@ Teknik/
 
 # Üretilen demo listesi (python -m sorgu.liste_uret)
 bank/data/liste.json
+
+# WhatsApp aracı: oturum anahtarları hesaba erişim verir, kayıt dosyasında gerçek numara olur
+Whatsapp/auth/
+Whatsapp/kayitlar.json

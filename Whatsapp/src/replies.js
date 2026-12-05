@@ -1,0 +1,82 @@
+// Kullanıcıya giden bütün metinler. Kurallar: AGENTS.md "Değişmez ürün kuralları".
+// Bot "güvenli" demez, IBAN'ı geri yazmaz, serbest sohbet etmez.
+
+const HEADER = '🛡️ *Dolandırıcılık Kalkanı*'
+
+export const WORKING = 'Kontrol ediyorum, bir dakika sürebilir.'
+export const FAILED =
+  'Bu mesaj kontrol edilemedi. Linke tıklamayın, para ya da kod göndermeyin; ' +
+  'biraz sonra mesajı yeniden iletin.'
+export const UNSUPPORTED = 'Yalnızca yazı, ekran görüntüsü ya da sesli mesaj kontrol edebilirim.'
+
+const TITLES = {
+  high_risk: '🔴 *Yüksek risk*',
+  suspicious: '🟡 *Şüpheli*',
+  no_known_threat: '🔵 *Bilinen tehdit bulunamadı*',
+}
+
+/** WhatsApp'ta kişisel numaradan düğme gönderilemediği için seçenekler numarayla sorulur. */
+export function senderQuestion(narration) {
+  const question = narration ? 'Sizi arayan ya da yazan kişiyi tanıyor musunuz?' : 'Bu mesajı kim gönderdi?'
+  return `${question}\n\n1 - Tanıdığım biri\n2 - Tanımadığım numara\n3 - Emin değilim\n\n1, 2 ya da 3 yazın.`
+}
+
+const CLAIMS = {
+  known: ['1', 'tanıdığım biri', 'tanıdık', 'tanidik', 'tanıyorum', 'taniyorum'],
+  unknown: ['2', 'tanımadığım numara', 'tanımıyorum', 'tanimiyorum'],
+  unsure: ['3', 'emin değilim', 'emin degilim', 'bilmiyorum'],
+}
+
+/** Cevap bir seçeneğe karşılık geliyorsa "known" | "unknown" | "unsure"; değilse null. */
+export function parseClaim(text, narration = false) {
+  const answer = text.trim().toLocaleLowerCase('tr').replace(/[.!)\s-]+$/, '')
+  // "Tanıyor musunuz?" sorusuna evet / hayır da cevaptır.
+  if (narration && answer === 'evet') return 'known'
+  if (narration && (answer === 'hayır' || answer === 'hayir')) return 'unknown'
+  return Object.keys(CLAIMS).find((claim) => CLAIMS[claim].includes(answer)) ?? null
+}
+
+const maskIban = (text) =>
+  text.replace(/TR\d{2}(?:[ ]?\d){22}/gi, (iban) => {
+    const compact = iban.replace(/ /g, '')
+    return `${compact.slice(0, 4)} •••• ${compact.slice(-2)}`
+  })
+
+/** WhatsApp adresleri tıklanır yapar; resmî (.gov.tr) olmayanlar tıklanamaz yazılır. */
+const defang = (text) =>
+  text.replace(/(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}/gu, (host) =>
+    host.toLowerCase().endsWith('.gov.tr') ? host : host.replaceAll('.', '[.]'),
+  )
+
+export const compose = (text) => `${HEADER}\n${defang(maskIban(text))}`
+
+/** Motorun cevabından kullanıcı metni. Tanınmayan cevap hatadır; asla "tehdit yok" varsayılmaz. */
+export function formatResult(result, { voice = false } = {}) {
+  if (['off_topic', 'needs_address', 'unreadable'].includes(result.status) && result.reply) {
+    return result.reply
+  }
+  const title = result.status === 'done' ? TITLES[result.level] : undefined
+  if (!title) throw new Error('tanınmayan cevap')
+
+  const parts = []
+  const explanation = result.explanation ?? ''
+  if (result.level === 'no_known_threat') {
+    // Motorun açıklaması aynı cümleyle başlıyorsa başlık tekrar edilmez.
+    if (explanation.startsWith('Bilinen tehdit bulunamadı')) parts.push(`🔵 ${explanation}`)
+    else parts.push(title, 'Yine de dikkatli olun.', explanation)
+    if (voice) {
+      parts.push(
+        'Ses yanlış anlaşılmış olabilir. Olanları yazarak da kontrol edin. ' +
+          'Para, altın ya da kod isteniyorsa vermeyin.',
+      )
+    }
+  } else {
+    parts.push(title, explanation)
+    if (result.rule_reason) parts.push(`Kural kontrolü: ${result.rule_reason}`)
+    if (result.model_reason) parts.push(`Yapay zeka değerlendirmesi: ${result.model_reason}`)
+  }
+  if (result.model_failed) {
+    parts.push('Eksik kontrol: Yapay zeka değerlendirmesi çalışmadı; sonuç eksik olabilir.')
+  }
+  return parts.filter(Boolean).join('\n\n')
+}

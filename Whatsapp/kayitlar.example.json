@@ -1,0 +1,10 @@
+{
+  "accounts": [
+    {
+      "owner": { "name": "Mehmet", "phone": "+905000000000" },
+      "people": [
+        { "name": "Ayşe Teyze", "phone": "+905000000001", "role": "protected" }
+      ]
+    }
+  ]
+}
