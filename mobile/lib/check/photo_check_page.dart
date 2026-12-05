@@ -80,7 +80,6 @@ class _PhotoCheckPageState extends State<PhotoCheckPage> {
         }
         _result = result;
         _message = result.status == CheckStatus.done ? null : message;
-        _image = null;
       });
     } on CheckException {
       if (!mounted) return;
@@ -153,16 +152,7 @@ class _PhotoCheckPageState extends State<PhotoCheckPage> {
         AttachmentPreview(
           removeLabel: 'Fotoğrafı kaldır',
           onRemove: () => setState(() => _image = null),
-          child: Image.memory(
-            image,
-            height: 220,
-            fit: BoxFit.contain,
-            semanticLabel: 'Seçilen fotoğraf',
-            errorBuilder: (_, _, _) => const SizedBox(
-              height: 80,
-              child: Center(child: Icon(Icons.broken_image_outlined)),
-            ),
-          ),
+          child: _photo(image, 'Seçilen fotoğraf'),
         ),
         const SizedBox(height: 12),
         FilledButton(onPressed: _check, child: const Text('Kontrol et')),
@@ -192,6 +182,10 @@ class _PhotoCheckPageState extends State<PhotoCheckPage> {
   List<Widget> _buildFailure(BuildContext context) {
     final theme = Theme.of(context);
     return [
+      if (_image case final image?) ...[
+        _CheckedPhoto(image),
+        const SizedBox(height: 16),
+      ],
       Semantics(
         liveRegion: true,
         child: Text(
@@ -221,6 +215,10 @@ class _PhotoCheckPageState extends State<PhotoCheckPage> {
     final hasMessage = _hasMessage(result);
 
     return [
+      if (_image case final image?) ...[
+        _CheckedPhoto(image),
+        const SizedBox(height: 16),
+      ],
       // Mesaj sonucu varken fotoğraf incelenemediyse sonuç yine gösterilir.
       if (_photoNotChecked(result))
         Text(
@@ -260,6 +258,51 @@ class _PhotoCheckPageState extends State<PhotoCheckPage> {
         child: const Text('Başka fotoğraf seç'),
       ),
     ];
+  }
+}
+
+/// Fotoğrafın tamamı, kırpılmadan.
+Widget _photo(Uint8List image, String label) => Image.memory(
+  image,
+  height: 220,
+  fit: BoxFit.contain,
+  semanticLabel: label,
+  errorBuilder: (_, _, _) => const SizedBox(
+    height: 80,
+    child: Center(child: Icon(Icons.broken_image_outlined)),
+  ),
+);
+
+/// Sonucun hangi fotoğrafa ait olduğunu gösterir. Fotoğraf yalnızca ekran
+/// açıkken bellekte durur.
+class _CheckedPhoto extends StatelessWidget {
+  const _CheckedPhoto(this.image);
+
+  final Uint8List image;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        Text(
+          'İncelenen fotoğraf',
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: ColoredBox(
+            color: theme.colorScheme.surfaceContainerLow,
+            child: _photo(image, 'İncelenen fotoğraf'),
+          ),
+        ),
+      ],
+    );
   }
 }
 

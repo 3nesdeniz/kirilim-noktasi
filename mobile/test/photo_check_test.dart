@@ -69,6 +69,9 @@ void main() {
     await openPhotoCheck(tester, checker);
     await pickAndCheck(tester);
 
+    // Sonucun hangi fotoğrafa ait olduğu görünür.
+    expect(find.text('İncelenen fotoğraf'), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
     expect(find.text(noGuess), findsOneWidget);
     expect(find.text('Yine de dikkatli olun.'), findsOneWidget);
     expect(find.text(advice), findsOneWidget);
@@ -84,6 +87,7 @@ void main() {
     );
     expect(find.text('Fotoğraf seç'), findsOneWidget);
     expect(find.text(noGuess), findsNothing);
+    expect(find.byType(Image), findsNothing);
   });
 
   testWidgets('when the model did not run, nothing is claimed', (tester) async {
