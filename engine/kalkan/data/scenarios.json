@@ -1,0 +1,122 @@
+[
+  {
+    "ad": "Tanıdık hesabı ele geçirilmiş",
+    "tipik_cumle": "Acil para lazım, bu IBAN'a gönderir misin, sonra anlatırım.",
+    "neden_sahte": "Hesap başkasının eline geçmiş olabilir; acele ettirip aramanızı engellemeye çalışır.",
+    "ne_yapmali": "Para göndermeden önce kişiyi bildiğiniz numarasından sesli arayın.",
+    "kaynak": "Siber Güvenlik Başkanlığı uyarısı, Kasım 2026 (haber üzerinden)",
+    "anahtar": ["acil", "para", "iban", "gönder", "borç", "hesap"]
+  },
+  {
+    "ad": "Numaram değişti",
+    "tipik_cumle": "Anne ben Ali, telefonum bozuldu, bu yeni numaram, acil para lazım.",
+    "neden_sahte": "Yakınınızın adını kullanan yabancı bir numara olabilir.",
+    "ne_yapmali": "Eski numarasından arayın ve aile içindeki güvenli kelimeyi sorun.",
+    "kaynak": "FBI IC3 I-120324-PSA, 3 Aralık 2024 (aile içi gizli kelime önerisi)",
+    "anahtar": ["numaram", "telefonum", "bozuldu", "anne", "baba", "yeni numara"]
+  },
+  {
+    "ad": "Sahte kargo bildirimi",
+    "tipik_cumle": "Paketiniz bekliyor, adresinizi güncelleyin.",
+    "neden_sahte": "Link resmî kargo sitesi yerine kart bilgisi isteyen bir sayfaya götürebilir.",
+    "ne_yapmali": "Linke tıklamayın; kargonuzu resmî uygulamadan ya da siteden sorgulayın.",
+    "kaynak": "taslak, doğrulanmadı",
+    "anahtar": ["kargo", "paket", "ptt", "teslimat", "adres", "gönderi"]
+  },
+  {
+    "ad": "Sahte kamu ödemesi",
+    "tipik_cumle": "Ödenmemiş cezanız var, son gün, hemen ödeyin.",
+    "neden_sahte": "Resmî olmayan bir adres, e-Devlet ya da vergi sitesini taklit edebilir.",
+    "ne_yapmali": "Adresi turkiye.gov.tr üzerinden kendiniz açıp borcu oradan kontrol edin.",
+    "kaynak": "taslak, doğrulanmadı",
+    "anahtar": ["ceza", "vergi", "borç", "e-devlet", "edevlet", "sgk", "gib", "iade"]
+  },
+  {
+    "ad": "Sahte geçiş ücreti borcu",
+    "tipik_cumle": "HGS borcunuz bulunmaktadır, ceza artmadan ödeyin.",
+    "neden_sahte": "Küçük bir borç bahanesiyle kart bilgisi alınmaya çalışılır.",
+    "ne_yapmali": "Borcu PTT ya da bankanızın resmî uygulamasından sorgulayın.",
+    "kaynak": "taslak, doğrulanmadı",
+    "anahtar": ["hgs", "ogs", "geçiş", "otoyol", "köprü"]
+  },
+  {
+    "ad": "WhatsApp kod tuzağı",
+    "tipik_cumle": "Yanlışlıkla sana 6 haneli bir kod gitti, iletir misin?",
+    "neden_sahte": "O kod sizin hesabınızı başkasının açmasını sağlar.",
+    "ne_yapmali": "Kodu kimseye vermeyin; WhatsApp iki adımlı doğrulamayı açın.",
+    "kaynak": "taslak, doğrulanmadı",
+    "anahtar": ["kod", "6 haneli", "doğrulama", "yanlışlıkla", "whatsapp"]
+  },
+  {
+    "ad": "Banka görevlisi kılığında bilgi isteme",
+    "tipik_cumle": "Bankanızdan arıyoruz, kartınızda işlem var, şifrenizi doğrulayın.",
+    "neden_sahte": "Bankalar şifre ya da tek kullanımlık kod istemez.",
+    "ne_yapmali": "Kapatın ve kartınızın arkasındaki numaradan bankanızı arayın.",
+    "kaynak": "FODER Başkanı, Haziran 2025 (haber üzerinden)",
+    "anahtar": ["banka", "kart", "şifre", "işlem", "bloke", "müşteri temsilcisi"]
+  },
+  {
+    "ad": "Polis, savcı ya da hâkim araması",
+    "tipik_cumle": "Adınız bir soruşturmaya karıştı, altınlarınızı kuryeye verin, kimseye söylemeyin.",
+    "neden_sahte": "Hiçbir polis, savcı ya da hâkim telefonda para, altın veya ziynet istemez.",
+    "ne_yapmali": "Hiçbir şey vermeyin; kapatıp 112'yi arayın ve bir yakınınıza haber verin.",
+    "kaynak": "taslak, doğrulanmadı",
+    "anahtar": ["polis", "savcı", "savcılık", "hakim", "hâkim", "altın", "kurye", "soruşturma", "terör"]
+  },
+  {
+    "ad": "Yakınınız kaza yaptı",
+    "tipik_cumle": "Oğlunuz kaza yaptı, ameliyat için hemen para gerekiyor.",
+    "neden_sahte": "Korku ve acele yaratıp doğrulamanızı engeller.",
+    "ne_yapmali": "Yakınınızı kendiniz arayın; ulaşamazsanız başka bir aile üyesini arayın.",
+    "kaynak": "FODER Başkanı, Haziran 2025 (haber üzerinden)",
+    "anahtar": ["kaza", "hastane", "ameliyat", "nezarette", "yakınınız"]
+  },
+  {
+    "ad": "Garantili kazanç vaadi",
+    "tipik_cumle": "Günlük %20 kazanç garantili, gruba katılın.",
+    "neden_sahte": "Garantili yüksek kazanç gerçekçi değildir; yatırılan para geri alınamayabilir.",
+    "ne_yapmali": "Para yatırmayın; aracı kurumun yetkisini resmî kaynaktan kontrol edin.",
+    "kaynak": "FODER Başkanı, Haziran 2025 (haber üzerinden)",
+    "anahtar": ["yatırım", "kazanç", "garantili", "kripto", "borsa", "getiri"]
+  },
+  {
+    "ad": "Altın ya da döviz fırsatı",
+    "tipik_cumle": "Piyasanın çok altında altın var, kaparo gönderin.",
+    "neden_sahte": "Kaparo alındıktan sonra ürün gelmeyebilir.",
+    "ne_yapmali": "Kaparo göndermeyin; yalnızca yetkili satıcıdan alın.",
+    "kaynak": "FODER Başkanı, Haziran 2025 (haber üzerinden)",
+    "anahtar": ["altın", "döviz", "kaparo", "ucuz", "gram"]
+  },
+  {
+    "ad": "Hesap kiralama",
+    "tipik_cumle": "Hesabına para gelecek, bir kısmını bana gönder, komisyon senin.",
+    "neden_sahte": "Hesabınız başkalarından alınan parayı aktarmak için kullanılabilir ve siz sorumlu tutulabilirsiniz.",
+    "ne_yapmali": "Hesabınızı, kartınızı ve şifrenizi kimseye kullandırmayın.",
+    "kaynak": "taslak, doğrulanmadı",
+    "anahtar": ["komisyon", "hesabına", "kiralık", "kartını", "ek iş", "para gelecek"]
+  },
+  {
+    "ad": "Sahte sosyal yardım ya da ikramiye",
+    "tipik_cumle": "Bayram yardımınız çıktı, kimlik bilgilerinizi doğrulayın.",
+    "neden_sahte": "Yardım bahanesiyle kimlik ve kart bilgisi toplanır.",
+    "ne_yapmali": "Başvuru durumunu yalnızca resmî kurum sitesinden kontrol edin.",
+    "kaynak": "taslak, doğrulanmadı",
+    "anahtar": ["yardım", "ikramiye", "bayram", "destek", "emekli", "başvuru"]
+  },
+  {
+    "ad": "Uzaktan erişim uygulaması yükletme",
+    "tipik_cumle": "Sorunu çözmek için bu uygulamayı indirip ekran kodunu söyleyin.",
+    "neden_sahte": "Uygulama telefonunuzu ve bankacılık ekranınızı karşı tarafa açabilir.",
+    "ne_yapmali": "Uygulama yüklemeyin; yüklediyseniz kaldırın ve bankanızı arayın.",
+    "kaynak": "taslak, doğrulanmadı",
+    "anahtar": ["uygulama", "indir", "yükle", "apk", "ekran paylaş", "uzaktan"]
+  },
+  {
+    "ad": "Ödül ya da çekiliş",
+    "tipik_cumle": "Tebrikler, hediye kazandınız, almak için tıklayın.",
+    "neden_sahte": "Katılmadığınız bir çekilişten ödül çıkmaz; link bilgi toplayabilir.",
+    "ne_yapmali": "Tıklamayın ve bilgi girmeyin.",
+    "kaynak": "taslak, doğrulanmadı",
+    "anahtar": ["tebrikler", "hediye", "kazandınız", "çekiliş", "ödül", "kupon"]
+  }
+]

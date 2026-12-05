@@ -1,0 +1,22 @@
+[project]
+name = "kalkan-engine"
+version = "0.1.0"
+description = "Dolandırıcılık Kalkanı karar motoru"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "httpx>=0.29.0",
+    "langchain-openai>=1.8.7",
+    "langgraph>=1.0",
+    "pydantic>=2",
+    "python-dotenv>=1.2.4",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = ["live: gerçek anahtarla API çağırır ve kredi harcar"]
+addopts = "-m 'not live'"
