@@ -5,7 +5,7 @@ Koruma grubunu, rızayı, uygulama girişini ve kontrol özetlerini tutar; uygul
 ## Çalıştırma
 
 ```
-cp .env.example .env                    # iki anahtarı ve demo kodunu doldurun
+cp .env.example .env                    # iki anahtarı doldurun
 dotnet run --project Kalkan.Api         # api/ klasöründen; http://127.0.0.1:5080, yol öneki yok
 dotnet test Kalkan.slnx                 # ağ, motor ve anahtar gerekmez
 ```
@@ -18,7 +18,7 @@ Telefonda: `adb reverse tcp:5080 tcp:5080`. Android emülatöründen adres `http
 |---|---|
 | `KALKAN_BACKEND_KEY` | Zorunlu. WhatsApp aracının anahtarı |
 | `KALKAN_HASH_KEY` | Zorunlu. Özet anahtarı |
-| `KALKAN_DEMO_CODE` | Uygulama girişinin 6 haneli kodu. Boşsa giriş kapalı |
+| `KALKAN_DEMO_CODE` | Uygulama girişinin 6 haneli kodu; demoda `123456`. Boşsa giriş kapalı |
 | `KALKAN_ENGINE_URL` | Boşsa `http://127.0.0.1:8000` |
 | `KALKAN_FLAGGED_NUMBERS` | Gelen arama listesi: `+905XXXXXXXXX:sayı`, virgülle |
 | `KALKAN_DB` | Boşsa `api/data/kalkan.db` |
@@ -37,7 +37,7 @@ Hata gövdesi `{"error": "kod"}` biçimindedir. Alan adları `snake_case` yazıl
 
 - **Ortak anahtar uygulama paketine konmaz.** Belirteçle bot uçlarına girilemez; yönetici korunan kişinin yerine rıza veremez.
 - Belirteç varsa `X-Kalkan-Phone` yok sayılır.
-- **Demo sınırı:** SMS gönderilmez, kod sabittir; kodu bilen her numarayla girebilir. API yalnızca `127.0.0.1` dinler. Ürün için SMS sağlayıcısı ve ayrı bot kimlikleri gerekir.
+- **Demo sınırı:** SMS gönderilmez; kod her hesap için `123456`'dır ve herkesçe bilinir, yani API'ye erişen her numarayla girebilir. API yalnızca `127.0.0.1` dinler. Ürün için SMS sağlayıcısı ve ayrı bot kimlikleri gerekir.
 
 ### Giriş
 
