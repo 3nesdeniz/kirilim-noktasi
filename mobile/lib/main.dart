@@ -11,6 +11,7 @@ import 'check/check_scope.dart';
 import 'check/message_checker.dart';
 import 'check/voice_recorder.dart';
 import 'theme/kalkan_theme.dart';
+import 'webguard/web_guard.dart';
 import 'welcome/welcome_page.dart';
 
 /// Boş değilse uygulama bu API’ye bağlanır (ör. http://127.0.0.1:5080).
@@ -34,6 +35,7 @@ class KalkanApp extends StatefulWidget {
     this.pickScreenshot,
     this.pickAudio,
     this.callCheck,
+    this.webGuard,
     this.recorder,
   });
 
@@ -46,6 +48,7 @@ class KalkanApp extends StatefulWidget {
   final ScreenshotPicker? pickScreenshot;
   final AudioPicker? pickAudio;
   final CallCheck? callCheck;
+  final WebGuard? webGuard;
   final VoiceRecorder? recorder;
 
   @override
@@ -93,6 +96,7 @@ class _KalkanAppState extends State<KalkanApp> {
         callCheck:
             widget.callCheck ??
             PlatformCallCheck(apiUrl: _backend?.baseUrl.toString()),
+        webGuard: widget.webGuard ?? const PlatformWebGuard(),
         recorder: _recorder,
         child: app,
       ),

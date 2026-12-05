@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="web_guard_label">Dolandırıcılık Kalkanı: web koruması</string>
+    <string name="web_guard_description">Chrome’da açtığınız sitenin alan adını zararlı adres listesiyle karşılaştırır ve listedeyse tam ekran uyarı gösterir. Yalnızca adres çubuğundaki alan adı okunur; sayfa içeriği, parolalar ve yazdıklarınız okunmaz. Alan adı saklanmaz.</string>
+</resources>

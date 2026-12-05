@@ -39,12 +39,17 @@ object CallCheck {
         editor.apply()
     }
 
-    /** Sunucuya girişten sonraki anahtar. Çıkışta silinir. */
-    fun setToken(context: Context, token: String?) {
+    /** Sunucuya girişten sonraki anahtar ve API adresi. Çıkışta anahtar silinir. */
+    fun setToken(context: Context, token: String?, apiUrl: String? = null) {
         val editor = prefs(context).edit()
         if (token.isNullOrEmpty()) editor.remove(TOKEN) else editor.putString(TOKEN, token)
+        if (!apiUrl.isNullOrEmpty()) editor.putString(API_URL, apiUrl.trimEnd('/'))
         editor.apply()
     }
+
+    fun token(context: Context): String? = prefs(context).getString(TOKEN, null)
+
+    fun apiUrl(context: Context): String? = prefs(context).getString(API_URL, null)
 
     /** Uyarı ekranı seçili mi ve Android buna izin veriyor mu. */
     fun showsScreen(context: Context) =

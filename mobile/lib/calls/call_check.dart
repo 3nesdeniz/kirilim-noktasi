@@ -69,7 +69,11 @@ class PlatformCallCheck implements CallCheck {
   @override
   Future<void> setToken(String? token) async {
     try {
-      await _channel.invokeMethod<void>('setToken', {'token': token});
+      await _channel.invokeMethod<void>('setToken', {
+        'token': token,
+        // Web koruması da aynı anahtar ve adresle sorar.
+        'apiUrl': apiUrl,
+      });
     } on MissingPluginException {
       // Android dışında arama kontrolü yok.
     } on PlatformException {

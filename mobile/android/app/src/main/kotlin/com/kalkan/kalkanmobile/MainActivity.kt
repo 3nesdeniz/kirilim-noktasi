@@ -23,6 +23,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        webGuardChannel(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kalkan/call_check")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -33,12 +34,44 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "setToken" -> {
-                        CallCheck.setToken(this, call.argument<String>("token"))
+                        CallCheck.setToken(
+                            this,
+                            call.argument<String>("token"),
+                            call.argument<String>("apiUrl"),
+                        )
                         result.success(null)
                     }
                     "showsScreen" -> result.success(CallCheck.showsScreen(this))
                     "setShowsScreen" ->
                         setShowsScreen(call.argument<Boolean>("value") == true, result)
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    /** Web koruması: ayar ekranına gitme, durum ve kapatma. */
+    private fun webGuardChannel(flutterEngine: FlutterEngine) {
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kalkan/web_guard")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "status" -> result.success(
+                        when {
+                            Build.VERSION.SDK_INT < Build.VERSION_CODES.N -> "unsupported"
+                            WebGuard.isEnabled(this) -> "on"
+                            else -> "off"
+                        },
+                    )
+                    "openSettings" -> {
+                        startActivity(
+                            Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                        result.success(null)
+                    }
+                    "disable" -> {
+                        WebGuardService.instance?.turnOff()
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }

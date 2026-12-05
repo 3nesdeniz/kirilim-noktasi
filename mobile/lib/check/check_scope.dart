@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../calls/call_check.dart';
+import '../webguard/web_guard.dart';
 
 import 'message_checker.dart';
 import 'voice_recorder.dart';
@@ -21,6 +22,7 @@ class CheckScope extends InheritedWidget {
     required this.pickScreenshot,
     required this.pickAudio,
     required this.callCheck,
+    required this.webGuard,
     required this.recorder,
     required super.child,
   });
@@ -29,6 +31,7 @@ class CheckScope extends InheritedWidget {
   final ScreenshotPicker pickScreenshot;
   final AudioPicker pickAudio;
   final CallCheck callCheck;
+  final WebGuard webGuard;
   final VoiceRecorder recorder;
 
   static CheckScope of(BuildContext context) =>
@@ -40,6 +43,7 @@ class CheckScope extends InheritedWidget {
       pickScreenshot != oldWidget.pickScreenshot ||
       pickAudio != oldWidget.pickAudio ||
       callCheck != oldWidget.callCheck ||
+      webGuard != oldWidget.webGuard ||
       recorder != oldWidget.recorder;
 }
 

@@ -9,6 +9,7 @@ import '../api/backend_scope.dart';
 import '../api/group_actions.dart';
 import '../api/session.dart';
 import '../calls/call_check_page.dart';
+import '../webguard/web_guard_page.dart';
 import '../check/check_page.dart';
 import '../check/photo_check_page.dart';
 import '../people/add_people_page.dart';
@@ -174,6 +175,12 @@ class _HomePageState extends State<HomePage> {
             title: 'Arama kontrolü',
             description: 'Şikâyet edilen numara arayınca uyarır',
             onTap: () => _open(const CallCheckPage()),
+          ),
+          Feature(
+            icon: Icons.language_rounded,
+            title: 'Web koruması',
+            description: 'Chrome’da zararlı adres açılırsa uyarır',
+            onTap: () => _open(const WebGuardPage()),
           ),
         ],
       'Koruma grubu': [

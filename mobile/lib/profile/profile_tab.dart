@@ -5,6 +5,7 @@ import '../account/account.dart';
 import '../account/phone.dart';
 import '../app_version.dart';
 import '../calls/call_check_page.dart';
+import '../webguard/web_guard_page.dart';
 import '../home/all_features.dart';
 import '../widgets/confirm_dialog.dart';
 import 'account_pages.dart';
@@ -154,6 +155,13 @@ class ProfileTab extends StatelessWidget {
                       'Arama kontrolü',
                       'Gelen arama uyarısı ayarları',
                       const CallCheckPage(),
+                    ),
+                  if (defaultTargetPlatform == TargetPlatform.android)
+                    link(
+                      Icons.language_rounded,
+                      'Web koruması',
+                      'Zararlı adres açılırsa uyarır',
+                      const WebGuardPage(),
                     ),
                 ]),
                 section('Yardım ve destek', [
