@@ -8,6 +8,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -87,7 +88,10 @@ class CallWarningActivity : Activity() {
                         cornerRadius = dp(16).toFloat()
                     }
                     minHeight = dp(72)
-                    setOnClickListener { finish() }
+                    setOnClickListener {
+                        lastClosed = SystemClock.elapsedRealtime()
+                        finish()
+                    }
                 },
                 LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -107,5 +111,9 @@ class CallWarningActivity : Activity() {
 
     companion object {
         const val EXTRA_REPORTS = "reports"
+
+        /** Kullanıcının uyarıyı en son kapattığı an; kapatılmışsa yeniden öne getirilmez. */
+        @Volatile
+        var lastClosed = 0L
     }
 }

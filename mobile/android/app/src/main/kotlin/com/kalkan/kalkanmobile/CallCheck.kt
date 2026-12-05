@@ -8,6 +8,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -27,6 +30,7 @@ object CallCheck {
     private const val CHANNEL = "call_warnings"
     private const val NOTIFICATION_ID = 4101
     private const val TIMEOUT_MS = 4000
+    private val RELAUNCH_DELAYS_MS = longArrayOf(1000, 2500)
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -67,6 +71,21 @@ object CallCheck {
         warn(context, reports)
         // Arka plandan ekran açmaya "üstte göster" izni olanlar yetkilidir.
         if (showsScreen(context)) {
+            val started = SystemClock.elapsedRealtime()
+            showWarning(context, reports)
+            // Kilitli ekranda Telefon uygulaması tam ekran açılır ve uyarının üstüne
+            // çıkabilir. Uyarı kapatılmadıysa kısa süre sonra yeniden öne getirilir.
+            val handler = Handler(Looper.getMainLooper())
+            for (delay in RELAUNCH_DELAYS_MS) {
+                handler.postDelayed({
+                    if (CallWarningActivity.lastClosed < started) showWarning(context, reports)
+                }, delay)
+            }
+        }
+    }
+
+    private fun showWarning(context: Context, reports: Int) {
+        runCatching {
             context.startActivity(
                 Intent(context, CallWarningActivity::class.java)
                     .putExtra(CallWarningActivity.EXTRA_REPORTS, reports)
