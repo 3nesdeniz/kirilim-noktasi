@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kalkanmobile/check/message_checker.dart';
+import 'package:kalkanmobile/check/voice_recorder.dart';
 import 'package:kalkanmobile/main.dart';
 
 /// Sıradaki hazır cevabı döner; cevap yoksa hata verir.
@@ -21,6 +22,25 @@ class FakeChecker implements MessageChecker {
     if (responses.isEmpty) throw const CheckException('yok');
     return responses.removeAt(0);
   }
+}
+
+class FakeRecorder implements VoiceRecorder {
+  FakeRecorder({this.granted = true, this.heard = true});
+
+  final bool granted;
+  final bool heard;
+  bool cancelled = false;
+
+  @override
+  Future<bool> start() async => granted;
+
+  @override
+  Future<AudioFile?> stop() async => heard
+      ? AudioFile(name: 'anlatim.wav', bytes: Uint8List.fromList([1, 2]))
+      : null;
+
+  @override
+  Future<void> cancel() async => cancelled = true;
 }
 
 final tinyPng = base64Decode(
@@ -48,12 +68,14 @@ Future<void> openCheckPage(
   FakeChecker checker, {
   Uint8List? screenshot,
   AudioFile? audio,
+  VoiceRecorder? recorder,
 }) async {
   await tester.pumpWidget(
     KalkanApp(
       checker: checker,
       pickScreenshot: () async => screenshot,
       pickAudio: () async => audio,
+      recorder: recorder ?? FakeRecorder(),
     ),
   );
   await tester.pumpAndSettle();
@@ -197,6 +219,76 @@ void main() {
     );
     expect(find.text('kayit.amr'), findsNothing);
     expect(checker.calls, isEmpty);
+  });
+
+  testWidgets('a spoken account is sent as voice', (tester) async {
+    final checker = FakeChecker()..responses.add(highRisk);
+    await openCheckPage(tester, checker);
+
+    await tapVisible(tester, find.text('Sesle anlat'));
+    expect(find.text('Dinliyorum'), findsOneWidget);
+    expect(find.textContaining('aramayı kaydedin'), findsNothing);
+    expect(checker.calls, isEmpty);
+
+    await tapVisible(tester, find.text('Bitir ve kontrol et'));
+    final sent = checker.calls.single.$1;
+    expect(sent.type, 'voice');
+    expect(sent.mimeType, 'audio/wav');
+    expect(find.text('Yüksek risk'), findsOneWidget);
+  });
+
+  testWidgets('recording can be dropped, refused or silent', (tester) async {
+    final checker = FakeChecker();
+    final recorder = FakeRecorder(heard: false);
+    await openCheckPage(tester, checker, recorder: recorder);
+
+    await tapVisible(tester, find.text('Sesle anlat'));
+    await tapVisible(tester, find.text('Vazgeç'));
+    expect(recorder.cancelled, isTrue);
+    expect(find.text('Kontrol et'), findsOneWidget);
+
+    await tapVisible(tester, find.text('Sesle anlat'));
+    await tapVisible(tester, find.text('Bitir ve kontrol et'));
+    expect(find.text('Ses duyulmadı. Tekrar deneyin.'), findsOneWidget);
+    expect(checker.calls, isEmpty);
+  });
+
+  testWidgets('without microphone permission nothing is recorded', (
+    tester,
+  ) async {
+    await openCheckPage(
+      tester,
+      FakeChecker(),
+      recorder: FakeRecorder(granted: false),
+    );
+    await tapVisible(tester, find.text('Sesle anlat'));
+    expect(find.text('Dinliyorum'), findsNothing);
+    expect(find.textContaining('Mikrofon izni verilmedi.'), findsOneWidget);
+  });
+
+  test('recorded sound gets a valid WAV header', () {
+    final wav = wavFromPcm16(Uint8List(32000), sampleRate: 16000);
+    expect(wav.length, 32044);
+    expect(String.fromCharCodes(wav.sublist(0, 4)), 'RIFF');
+    expect(String.fromCharCodes(wav.sublist(8, 12)), 'WAVE');
+    final header = ByteData.sublistView(wav);
+    expect(header.getUint32(24, Endian.little), 16000);
+    expect(header.getUint32(40, Endian.little), 32000);
+  });
+
+  testWidgets('the recording screen fits large text', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 700);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await openCheckPage(tester, FakeChecker());
+    await tapVisible(tester, find.text('Sesle anlat'));
+    expect(tester.takeException(), isNull);
+    await tapVisible(tester, find.text('Vazgeç'));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the check page fits large text', (tester) async {

@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../calls/call_check.dart';
 
 import 'message_checker.dart';
+import 'voice_recorder.dart';
 
 typedef ScreenshotPicker = Future<Uint8List?> Function();
 typedef AudioPicker = Future<AudioFile?> Function();
@@ -20,6 +21,7 @@ class CheckScope extends InheritedWidget {
     required this.pickScreenshot,
     required this.pickAudio,
     required this.callCheck,
+    required this.recorder,
     required super.child,
   });
 
@@ -27,6 +29,7 @@ class CheckScope extends InheritedWidget {
   final ScreenshotPicker pickScreenshot;
   final AudioPicker pickAudio;
   final CallCheck callCheck;
+  final VoiceRecorder recorder;
 
   static CheckScope of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<CheckScope>()!;
@@ -36,7 +39,8 @@ class CheckScope extends InheritedWidget {
       checker != oldWidget.checker ||
       pickScreenshot != oldWidget.pickScreenshot ||
       pickAudio != oldWidget.pickAudio ||
-      callCheck != oldWidget.callCheck;
+      callCheck != oldWidget.callCheck ||
+      recorder != oldWidget.recorder;
 }
 
 Future<Uint8List?> pickScreenshotFromGallery() async {

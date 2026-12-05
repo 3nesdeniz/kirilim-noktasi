@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -5,6 +7,7 @@ import '../theme/kalkan_theme.dart';
 import '../widgets/step_page.dart';
 import 'check_scope.dart';
 import 'message_checker.dart';
+import 'voice_recorder.dart';
 
 enum _Channel { app, whatsApp }
 
@@ -23,6 +26,9 @@ class CheckPage extends StatefulWidget {
 class _CheckPageState extends State<CheckPage> {
   static const _maxFileBytes = 8 * 1024 * 1024;
 
+  /// En uzun anlatım; dolunca kendiliğinden gönderilir.
+  static const _maxSeconds = 180;
+
   final _text = TextEditingController();
   late _Channel _channel = widget.startOnWhatsApp
       ? _Channel.whatsApp
@@ -38,10 +44,93 @@ class _CheckPageState extends State<CheckPage> {
   /// Başarısız olan çağrıyı aynı cevaplarla yineler.
   VoidCallback? _retry;
 
+  /// Kayıt sürerken dolu olur.
+  VoiceRecorder? _recording;
+  Timer? _timer;
+  int _seconds = 0;
+
+  // Uygulama arkaya alınırsa mikrofon açık kalmaz.
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onHide: () {
+      if (_recording != null) {
+        _cancelRecording(message: 'Kayıt durduruldu.');
+      }
+    },
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle;
+  }
+
   @override
   void dispose() {
+    _lifecycle.dispose();
+    _timer?.cancel();
+    _recording?.cancel();
     _text.dispose();
     super.dispose();
+  }
+
+  Future<void> _startRecording() async {
+    final recorder = CheckScope.of(context).recorder;
+    FocusScope.of(context).unfocus();
+    bool started;
+    try {
+      started = await recorder.start();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _inputError = 'Kayıt başlatılamadı. Tekrar deneyin.');
+      }
+      return;
+    }
+    if (!mounted) {
+      if (started) await recorder.cancel();
+      return;
+    }
+    if (!started) {
+      setState(
+        () => _inputError =
+            'Mikrofon izni verilmedi. İzin verirseniz sesle anlatabilirsiniz.',
+      );
+      return;
+    }
+    setState(() {
+      _inputError = null;
+      _recording = recorder;
+      _seconds = 0;
+    });
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      setState(() => _seconds++);
+      if (_seconds >= _maxSeconds) _finishRecording();
+    });
+  }
+
+  Future<void> _finishRecording() async {
+    final recorder = _recording;
+    if (recorder == null) return;
+    _timer?.cancel();
+    _recording = null;
+    final audio = await recorder.stop();
+    if (!mounted) return;
+    if (audio == null) {
+      setState(() => _inputError = 'Ses duyulmadı. Tekrar deneyin.');
+      return;
+    }
+    _message = CheckMessage.voice(audio.bytes, audio.supportedType!);
+    await _send();
+  }
+
+  Future<void> _cancelRecording({String? message}) async {
+    final recorder = _recording;
+    if (recorder == null) return;
+    _timer?.cancel();
+    setState(() {
+      _recording = null;
+      _inputError = message;
+    });
+    await recorder.cancel();
   }
 
   Future<void> _paste() async {
@@ -161,7 +250,8 @@ class _CheckPageState extends State<CheckPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isInput = !_sending && _retry == null && _result == null;
+    final isInput =
+        _recording == null && !_sending && _retry == null && _result == null;
 
     return StepPage(
       title: 'Mesaj kontrolü',
@@ -187,7 +277,9 @@ class _CheckPageState extends State<CheckPage> {
             ..._buildInput(context)
           else
             const _WhatsAppSteps(),
-        ] else if (_sending)
+        ] else if (_recording != null)
+          ..._buildRecording(context)
+        else if (_sending)
           const _Progress()
         else if (_retry != null)
           ..._buildFailure(context)
@@ -209,6 +301,32 @@ class _CheckPageState extends State<CheckPage> {
     );
 
     return [
+      if (_image == null && _audio == null) ...[
+        // Yazmak zor gelen için en kolay yol en üstte.
+        FilledButton.icon(
+          onPressed: _startRecording,
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 72)),
+          icon: const Icon(Icons.mic_rounded, size: 30),
+          label: const Text('Sesle anlat'),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Yazmak zor geliyorsa olanları kendi sesinizle anlatın.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          'ya da mesajı ekleyin',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
       if (_image case final image?) ...[
         ClipRRect(
           borderRadius: BorderRadius.circular(16),
@@ -299,7 +417,7 @@ class _CheckPageState extends State<CheckPage> {
         const SizedBox(height: 8),
         // Arama kaydı istenmez; kullanıcı gelen sesi ya da anlatımını ekler.
         Text(
-          'Gelen sesli mesaj ya da olanları anlattığınız kayıt.',
+          'Size gelen sesli mesaj dosyası.',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: colors.onSurfaceVariant,
           ),
@@ -336,6 +454,64 @@ class _CheckPageState extends State<CheckPage> {
             ),
           ),
         ],
+      ),
+    ];
+  }
+
+  List<Widget> _buildRecording(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final time =
+        '${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}';
+
+    return [
+      const SizedBox(height: 12),
+      Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.errorContainer,
+            shape: BoxShape.circle,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Icon(Icons.mic_rounded, size: 64, color: colors.error),
+          ),
+        ),
+      ),
+      const SizedBox(height: 20),
+      Semantics(
+        liveRegion: true,
+        child: Text(
+          'Dinliyorum',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        'Kim aradı ya da yazdı, sizden ne istedi? Anlatın.',
+        textAlign: TextAlign.center,
+        style: theme.textTheme.bodyLarge,
+      ),
+      const SizedBox(height: 8),
+      Text(
+        time,
+        textAlign: TextAlign.center,
+        style: theme.textTheme.titleLarge,
+      ),
+      const SizedBox(height: 24),
+      FilledButton(
+        onPressed: _finishRecording,
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 72)),
+        child: const Text('Bitir ve kontrol et', textAlign: TextAlign.center),
+      ),
+      const SizedBox(height: 8),
+      TextButton(
+        onPressed: _cancelRecording,
+        style: TextButton.styleFrom(minimumSize: const Size(0, 52)),
+        child: const Text('Vazgeç'),
       ),
     ];
   }

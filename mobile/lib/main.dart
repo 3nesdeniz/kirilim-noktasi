@@ -7,6 +7,7 @@ import 'account/account.dart';
 import 'calls/call_check.dart';
 import 'check/check_scope.dart';
 import 'check/message_checker.dart';
+import 'check/voice_recorder.dart';
 import 'theme/kalkan_theme.dart';
 import 'welcome/welcome_page.dart';
 
@@ -27,6 +28,7 @@ class KalkanApp extends StatefulWidget {
     this.pickScreenshot,
     this.pickAudio,
     this.callCheck,
+    this.recorder,
   });
 
   /// Boşsa gerçek servis, galeri ve dosya seçici kullanılır.
@@ -34,6 +36,7 @@ class KalkanApp extends StatefulWidget {
   final ScreenshotPicker? pickScreenshot;
   final AudioPicker? pickAudio;
   final CallCheck? callCheck;
+  final VoiceRecorder? recorder;
 
   @override
   State<KalkanApp> createState() => _KalkanAppState();
@@ -42,6 +45,7 @@ class KalkanApp extends StatefulWidget {
 class _KalkanAppState extends State<KalkanApp> {
   final _accounts = AccountStore();
   late final _checker = widget.checker ?? HttpMessageChecker();
+  late final _recorder = widget.recorder ?? MicRecorder();
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +67,7 @@ class _KalkanAppState extends State<KalkanApp> {
       pickScreenshot: widget.pickScreenshot ?? pickScreenshotFromGallery,
       pickAudio: widget.pickAudio ?? pickAudioFile,
       callCheck: widget.callCheck ?? const PlatformCallCheck(),
+      recorder: _recorder,
       child: app,
     );
   }

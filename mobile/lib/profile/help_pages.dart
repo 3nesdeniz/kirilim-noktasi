@@ -172,7 +172,7 @@ class ReleaseNotesPage extends StatelessWidget {
   const ReleaseNotesPage({super.key});
 
   static const changes = [
-    'Mesaj, ekran görüntüsü ve ses kontrolü.',
+    'Mesaj, ekran görüntüsü ve ses kontrolü; sesle anlatma.',
     'WhatsApp’tan kontrol adımları.',
     'Koruma grubu: roller, onay beyanı ve uyarı özetleri.',
     'Android’de gelen arama kontrolü ve uyarı ekranı.',

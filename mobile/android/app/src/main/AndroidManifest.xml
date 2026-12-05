@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- İsteğe bağlı: arama sırasında uyarı ekranı açmak için. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <!-- Yalnızca kullanıcı "Sesle anlat"a basınca: kendi anlatımı. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
         android:label="Dolandırıcılık Kalkanı"
         android:name="${applicationName}"
