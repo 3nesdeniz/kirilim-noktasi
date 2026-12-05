@@ -5,6 +5,7 @@ import makeWASocket, {
   DisconnectReason,
   downloadMediaMessage,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   useMultiFileAuthState,
 } from 'baileys'
 import pino from 'pino'
@@ -106,8 +107,11 @@ const handle = createInboundHandler({
 async function connect() {
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR)
   // Paketle gelen sürüm numarası eskiyince WhatsApp bağlantıyı 405 ile reddediyor (ölçüldü). Güncel numara
-  // kütüphanenin GitHub reposundan okunur; ulaşılamazsa paketteki kullanılır.
-  const { version } = await fetchLatestBaileysVersion()
+  // önce WhatsApp Web'den okunur. Kütüphanenin GitHub dosyası 2026-12-06'da 404 veriyordu; o da olmazsa
+  // paketteki numara kullanılır.
+  const { version } = await fetchLatestWaWebVersion().then((web) =>
+    web.isLatest ? web : fetchLatestBaileysVersion(),
+  )
   socket = makeWASocket({
     version,
     auth: state,
