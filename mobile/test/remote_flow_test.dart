@@ -106,15 +106,15 @@ void main() {
     await enterPhone(tester, owner);
     expect(backend.calls, contains('requestCode $ownerPhone'));
 
-    // Sunucuya bağlıyken sabit deneme kodu gösterilmez.
-    expect(find.textContaining('Deneme kodu'), findsNothing);
+    // Sunucuya bağlıyken de deneme kodu gösterilir; SMS gönderilmediği söylenir.
+    expect(find.textContaining('Deneme kodu 123456'), findsOneWidget);
     expect(find.textContaining('SMS gönderilmez'), findsOneWidget);
 
     await enterCode(tester, '000000');
     expect(find.text('Kod yanlış. Tekrar deneyin.'), findsOneWidget);
     expect(backend.token, isNull);
 
-    await enterCode(tester, '654321');
+    await enterCode(tester, '123456');
     expect(find.text('Adınız nedir?'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField), 'Deneme');
@@ -180,7 +180,7 @@ void main() {
 
     await tapVisible(tester, find.widgetWithText(FilledButton, 'Devam et'));
     backend.fail = const ApiException(429, 'too_many_attempts');
-    await enterCode(tester, '654321');
+    await enterCode(tester, '123456');
     expect(
       find.text('Çok fazla deneme yapıldı. Biraz bekleyip yeniden deneyin.'),
       findsOneWidget,
@@ -195,7 +195,7 @@ void main() {
     final callCheck = FakeCallCheck(grant: true);
     await open(tester, backend, callCheck: callCheck);
     await enterPhone(tester, owner);
-    await enterCode(tester, '654321');
+    await enterCode(tester, '123456');
 
     // Arama kontrolü sorgusu için anahtar yerel olarak aktarıldı.
     expect(callCheck.token, 'fake-token');
@@ -216,7 +216,7 @@ void main() {
     final backend = registered(withAlert: false);
     await open(tester, backend);
     await enterPhone(tester, owner);
-    await enterCode(tester, '654321');
+    await enterCode(tester, '123456');
     expect(find.text('Yüksek riskli uyarı'), findsNothing);
 
     backend.events_.insert(
@@ -247,7 +247,7 @@ void main() {
     final callCheck = FakeCallCheck(grant: true);
     await open(tester, backend, callCheck: callCheck);
     await enterPhone(tester, '500 000 00 01');
-    await enterCode(tester, '654321');
+    await enterCode(tester, '123456');
 
     expect(find.textContaining('korunan kişi olarak kayıtlı'), findsOneWidget);
     expect(find.text('Kodu girin'), findsOneWidget);
@@ -263,7 +263,7 @@ void main() {
     final callCheck = FakeCallCheck(grant: true);
     await open(tester, backend, callCheck: callCheck);
     await enterPhone(tester, owner);
-    await enterCode(tester, '654321');
+    await enterCode(tester, '123456');
 
     await tapVisible(
       tester,
@@ -281,7 +281,7 @@ void main() {
     final backend = registered();
     await open(tester, backend);
     await enterPhone(tester, owner);
-    await enterCode(tester, '654321');
+    await enterCode(tester, '123456');
 
     await tapVisible(
       tester,
@@ -301,7 +301,7 @@ void main() {
     final checker = _Checker();
     await open(tester, backend, checker: checker);
     await enterPhone(tester, owner);
-    await enterCode(tester, '654321');
+    await enterCode(tester, '123456');
 
     Future<void> check(CheckResult first, CheckResult second) async {
       checker.responses.addAll([first, second]);

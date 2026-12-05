@@ -5,7 +5,7 @@ import 'package:kalkanmobile/api/backend.dart';
 /// yazar; [fail] doluysa sıradaki çağrı o kodla reddedilir.
 class FakeBackend implements Backend {
   FakeBackend({
-    this.code = '654321',
+    this.code = '123456',
     this.role,
     this.stored,
     List<RemoteEvent>? events,
