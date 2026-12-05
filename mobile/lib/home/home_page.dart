@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../account/account.dart';
+import '../calls/call_check_page.dart';
 import '../check/check_page.dart';
 import '../people/add_people_page.dart';
 import '../people/event_list.dart';
@@ -67,6 +69,16 @@ class _HomePageState extends State<HomePage> {
           onTap: () => _open(const CheckPage(startOnWhatsApp: true)),
         ),
       ],
+      // Arama kontrolü yalnızca Android’de var.
+      if (defaultTargetPlatform == TargetPlatform.android)
+        'Aramalar': [
+          Feature(
+            icon: Icons.phone_in_talk_outlined,
+            title: 'Arama kontrolü',
+            description: 'Şikâyet edilen numara arayınca uyarır',
+            onTap: () => _open(const CallCheckPage()),
+          ),
+        ],
       'Koruma grubu': [
         Feature(
           icon: Icons.people_alt_rounded,

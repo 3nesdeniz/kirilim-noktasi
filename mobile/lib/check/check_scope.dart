@@ -5,6 +5,8 @@ import 'package:file_selector/file_selector.dart' show XTypeGroup, openFile;
 import 'package:flutter/widgets.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../calls/call_check.dart';
+
 import 'message_checker.dart';
 
 typedef ScreenshotPicker = Future<Uint8List?> Function();
@@ -17,12 +19,14 @@ class CheckScope extends InheritedWidget {
     required this.checker,
     required this.pickScreenshot,
     required this.pickAudio,
+    required this.callCheck,
     required super.child,
   });
 
   final MessageChecker checker;
   final ScreenshotPicker pickScreenshot;
   final AudioPicker pickAudio;
+  final CallCheck callCheck;
 
   static CheckScope of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<CheckScope>()!;
@@ -31,7 +35,8 @@ class CheckScope extends InheritedWidget {
   bool updateShouldNotify(CheckScope oldWidget) =>
       checker != oldWidget.checker ||
       pickScreenshot != oldWidget.pickScreenshot ||
-      pickAudio != oldWidget.pickAudio;
+      pickAudio != oldWidget.pickAudio ||
+      callCheck != oldWidget.callCheck;
 }
 
 Future<Uint8List?> pickScreenshotFromGallery() async {

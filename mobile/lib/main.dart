@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'account/account.dart';
+import 'calls/call_check.dart';
 import 'check/check_scope.dart';
 import 'check/message_checker.dart';
 import 'theme/kalkan_theme.dart';
@@ -25,12 +26,14 @@ class KalkanApp extends StatefulWidget {
     this.checker,
     this.pickScreenshot,
     this.pickAudio,
+    this.callCheck,
   });
 
   /// Boşsa gerçek servis, galeri ve dosya seçici kullanılır.
   final MessageChecker? checker;
   final ScreenshotPicker? pickScreenshot;
   final AudioPicker? pickAudio;
+  final CallCheck? callCheck;
 
   @override
   State<KalkanApp> createState() => _KalkanAppState();
@@ -58,6 +61,7 @@ class _KalkanAppState extends State<KalkanApp> {
       checker: _checker,
       pickScreenshot: widget.pickScreenshot ?? pickScreenshotFromGallery,
       pickAudio: widget.pickAudio ?? pickAudioFile,
+      callCheck: widget.callCheck ?? const PlatformCallCheck(),
       child: app,
     );
   }
