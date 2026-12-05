@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Kalkan.Api.Tests/Kalkan.Api.Tests.csproj" />
+  <Project Path="Kalkan.Api/Kalkan.Api.csproj" />
+</Solution>

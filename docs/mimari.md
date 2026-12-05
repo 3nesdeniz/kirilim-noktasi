@@ -31,6 +31,13 @@ POST /analyze  { message, extraction, sender_claim: "known" | "unknown" | "unsur
 
 Para, IBAN, link ya da kod istemeyen mesaj ilk çağrıda `done` döner. Süre dolarsa API `sender_claim: "unsure"` gönderir.
 
+### API'nin demo sürümü (`api/`)
+
+- Veritabanı SQLite'tır. `/health` dışındaki uçlar ortak anahtar ister (`X-Kalkan-Key`). Uygulama bakan kişiyi `X-Kalkan-Phone` başlığıyla bildirir; gerçek giriş yoktur.
+- Bir numara yalnızca bir koruma grubundadır.
+- Uçlar: [`../api/README.md`](../api/README.md).
+- **Uygulama notu:** "Kim gönderdi?" sorusu ve 10 dakikalık süre şimdilik `Whatsapp/src/bot.js` içindedir; API'ye taşınmadı.
+
 ## 1. Servisler
 
 | Servis | Görev | Model |
@@ -314,7 +321,8 @@ Zaman kalırsa: sahte PTT linki ya da zararsız bir mesaj.
 
 ## Açık teknik kararlar
 
-- Veritabanı.
+- Veritabanı: demo için SQLite kararlaştırıldı (5 Aralık); ürün için açık.
+- Yönetici girişi ve API uçlarının korunması: demo ortak anahtar kullanır (5 Aralık); ürün için açık.
 - Mobil uygulama platformu ve demo cihazı.
 - Birlikte karar tablosunun onayı ve yanlış alarm freni eşiği.
 - Kural motoru ayrıntıları: seviye mi puan mı, R11 eşiği.
