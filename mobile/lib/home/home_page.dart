@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../account/account.dart';
 import '../people/add_people_page.dart';
+import '../theme/kalkan_theme.dart';
 import 'home_hero.dart';
+import 'home_status.dart';
 
 enum _Info {
   messageCheck('Mesaj kontrolü', [
@@ -44,6 +46,30 @@ class _HomePageState extends State<HomePage> {
       useSafeArea: true,
       builder: (_) => _InfoSheet(info: info),
     );
+  }
+
+  void _showAlerts() {
+    final alerts = widget.account.alerts;
+    if (alerts.isEmpty) return _show(_Info.alerts);
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _AlertsSheet(alerts: alerts),
+    );
+  }
+
+  void _runStatusAction(StatusAction action) {
+    switch (action) {
+      case StatusAction.howTo:
+        _show(_Info.messageCheck);
+      case StatusAction.addPerson || StatusAction.showPeople:
+        _addPeople();
+      case StatusAction.showAlerts:
+        _showAlerts();
+    }
   }
 
   Future<void> _addPeople() async {
@@ -96,7 +122,10 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildHome() {
     final theme = Theme.of(context);
-    final peopleCount = widget.account.people.length;
+    final account = widget.account;
+    final status = HomeStatus.of(account);
+    final peopleCount = account.people.length;
+    final allApproved = account.people.every((person) => person.approved);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -107,8 +136,13 @@ class _HomePageState extends State<HomePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               HomeHero(
-                onAlerts: () => _show(_Info.alerts),
-                onHowTo: () => _show(_Info.messageCheck),
+                status: status,
+                alertCount: account.alerts.length,
+                hasHighRisk: account.alerts.any(
+                  (alert) => alert.level == AlertLevel.high,
+                ),
+                onAlerts: _showAlerts,
+                onAction: () => _runStatusAction(status.action),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -144,7 +178,7 @@ class _HomePageState extends State<HomePage> {
                       enabled: _alertNotifications,
                       onChanged: (value) =>
                           setState(() => _alertNotifications = value),
-                      onShowAlerts: () => _show(_Info.alerts),
+                      onShowAlerts: _showAlerts,
                     ),
                     const SizedBox(height: 12),
                     _HomeCard(
@@ -156,6 +190,8 @@ class _HomePageState extends State<HomePage> {
                           description: peopleCount == 0
                               ? 'Henüz grup yok. Eklediğiniz kişi onay '
                                     'verirse uyarı özetlerini görürsünüz.'
+                              : allApproved
+                              ? '$peopleCount kişi onay verdi.'
                               : '$peopleCount kişi eklendi. Davet henüz '
                                     'gönderilmedi.',
                         ),
@@ -405,6 +441,92 @@ class _InfoSheet extends StatelessWidget {
             child: const Text('Anladım'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Yalnızca özet gösterir; ham mesaj uygulamaya hiç gelmez.
+class _AlertsSheet extends StatelessWidget {
+  const _AlertsSheet({required this.alerts});
+
+  final List<Alert> alerts;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              'Uyarılar',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          for (final alert in alerts) _AlertTile(alert: alert),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Anladım'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AlertTile extends StatelessWidget {
+  const _AlertTile({required this.alert});
+
+  final Alert alert;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isHigh = alert.level == AlertLevel.high;
+    final tone = isHigh ? KalkanColors.highRisk : KalkanColors.suspicious;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tone.background,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: [
+            Icon(
+              isHigh
+                  ? Icons.warning_amber_rounded
+                  : Icons.priority_high_rounded,
+              color: tone.foreground,
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 4,
+                children: [
+                  Text(
+                    '${alert.level.label}: ${alert.personName}',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: tone.foreground,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(alert.summary, style: theme.textTheme.bodyLarge),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

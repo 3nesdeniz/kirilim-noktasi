@@ -1,0 +1,104 @@
+import '../account/account.dart';
+
+/// Durum alanının rengi. Kırmızı yalnızca yüksek riskli uyarıdadır.
+/// Yeşil yoktur; ürün hiçbir duruma "güvenli" demez.
+enum StatusTone { calm, attention, danger }
+
+enum StatusAction {
+  howTo('Nasıl kontrol edilir?'),
+  addPerson('Kişi ekle'),
+  showPeople('Kişileri gör'),
+  showAlerts('Uyarıyı gör');
+
+  const StatusAction(this.label);
+
+  final String label;
+}
+
+/// Ana sayfanın üstünde gösterilen tek durum.
+class HomeStatus {
+  const HomeStatus({
+    required this.tone,
+    required this.title,
+    required this.detail,
+    required this.action,
+    this.otherCount = 0,
+  });
+
+  /// Hesaptaki en önemli konuyu seçer: yüksek riskli uyarı, şüpheli uyarı,
+  /// paket sınırı. Hiçbiri yoksa sakin durum döner.
+  factory HomeStatus.of(Account account) {
+    final issues = [
+      ?_alertIssue(account, AlertLevel.high),
+      ?_alertIssue(account, AlertLevel.suspicious),
+      ?_limitIssue(account),
+    ];
+    if (issues.isNotEmpty) {
+      final top = issues.first;
+      return HomeStatus(
+        tone: top.tone,
+        title: top.title,
+        detail: top.detail,
+        action: top.action,
+        otherCount: issues.length - 1,
+      );
+    }
+    if (account.people.isEmpty) {
+      return const HomeStatus(
+        tone: StatusTone.calm,
+        title: 'Henüz kimse eklenmedi',
+        detail: 'Yakınınızı ekleyin, uyarı özetleri size gelsin.',
+        action: StatusAction.addPerson,
+      );
+    }
+    return const HomeStatus(
+      tone: StatusTone.calm,
+      title: 'Bekleyen uyarı yok',
+      detail: 'Para, bağlantı veya kod istenirse acele etmeyin.',
+      action: StatusAction.howTo,
+    );
+  }
+
+  final StatusTone tone;
+  final String title;
+  final String detail;
+  final StatusAction action;
+
+  /// Gösterilenden başka ilgilenilmesi gereken konu sayısı.
+  final int otherCount;
+
+  static HomeStatus? _alertIssue(Account account, AlertLevel level) {
+    final alerts = account.alerts.where((a) => a.level == level).toList();
+    if (alerts.isEmpty) return null;
+
+    final isHigh = level == AlertLevel.high;
+    final kind = isHigh ? 'yüksek riskli' : 'şüpheli';
+    final title = alerts.length > 1
+        ? '${alerts.length} $kind uyarı'
+        : isHigh
+        ? 'Yüksek riskli uyarı'
+        : 'Şüpheli uyarı';
+    return HomeStatus(
+      tone: isHigh ? StatusTone.danger : StatusTone.attention,
+      title: title,
+      detail:
+          '${alerts.first.personName}: '
+          '${isHigh ? 'hemen arayın.' : 'arayıp sorun.'}',
+      action: StatusAction.showAlerts,
+    );
+  }
+
+  static HomeStatus? _limitIssue(Account account) {
+    final limit = account.plan.personLimit;
+    if (limit == null) return null;
+
+    final count = account.people.length;
+    if (count < limit - 1) return null;
+    return HomeStatus(
+      tone: StatusTone.attention,
+      title: count < limit ? 'Pakette 1 yer kaldı' : 'Paketiniz doldu',
+      detail: '$count / $limit kişi ekli.',
+      action: StatusAction.showPeople,
+    );
+  }
+}

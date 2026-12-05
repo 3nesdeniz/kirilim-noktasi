@@ -138,6 +138,11 @@ void main() {
       find.text('3 kişi eklendi. Davet henüz gönderilmedi.'),
       findsOneWidget,
     );
+    expect(find.text('Pakette 1 yer kaldı'), findsOneWidget);
+    expect(find.text('3 / 4 kişi ekli.'), findsOneWidget);
+
+    await tapVisible(tester, find.widgetWithText(FilledButton, 'Kişileri gör'));
+    expect(find.text('Yakınınızı ekleyin'), findsOneWidget);
   });
 
   testWidgets('a registered number goes straight to the home actions', (
@@ -183,11 +188,15 @@ void main() {
     }
 
     const firstStep = '1. WhatsApp’ta mesaja basılı tutun ve İlet’e dokunun.';
-    const noAlerts = 'Henüz paylaşılan uyarı yok.';
-    await opensSheet(find.text('Nasıl kontrol edilir?'), firstStep);
+    const summary = 'Tanıdık gibi yazan biri acele para istiyor.';
+    expect(find.text('Yüksek riskli uyarı'), findsOneWidget);
+    expect(find.text('Annem: hemen arayın.'), findsOneWidget);
+    expect(find.text('1 konu daha ilginizi bekliyor.'), findsOneWidget);
+    expect(find.text('2 kişi onay verdi.'), findsOneWidget);
+    await opensSheet(find.text('Uyarıyı gör'), summary);
     await opensSheet(find.text('Mesaj kontrolü'), firstStep);
-    await opensSheet(find.byTooltip('Uyarılar'), noAlerts);
-    await opensSheet(find.text('Uyarıları gör'), noAlerts);
+    await opensSheet(find.byTooltip('Uyarılar'), summary);
+    await opensSheet(find.text('Uyarıları gör'), summary);
 
     for (final trigger in ['Kişi ekle', 'Koruma grubu']) {
       await tester.ensureVisible(find.text(trigger));
@@ -196,7 +205,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Yakınınızı ekleyin'), findsOneWidget);
       expect(find.textContaining('Adım '), findsNothing);
-      await tapVisible(tester, find.widgetWithText(TextButton, 'Vazgeç'));
+      await tapVisible(tester, find.widgetWithText(TextButton, 'Bitir'));
       expect(find.text('Hızlı işlemler'), findsOneWidget);
     }
 
@@ -287,5 +296,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(done.hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('the high risk status fits large text', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 700);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await signIn(tester, '500 000 00 00');
+    final show = find.widgetWithText(FilledButton, 'Uyarıyı gör');
+    await tapVisible(tester, show);
+    expect(tester.takeException(), isNull);
+    final close = find.widgetWithText(FilledButton, 'Anladım');
+    await tester.ensureVisible(close);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(close.hitTestable(), findsOneWidget);
   });
 }
