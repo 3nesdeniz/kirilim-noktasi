@@ -7,15 +7,24 @@ Sözleşme (taslak):
     -> {"flagged": true, "reports": 3}   # reports: şikâyet eden bağımsız aile sayısı
     -> {"flagged": false}
 
-Numaralar sentetiktir. İstekler loglanmaz. Neyin işaretli sayılacağına sunucu karar verir;
+Kendi telefonunuzla denemek için numara dosyaya yazılmadan verilir (izni olan bir numara):
+
+    KALKAN_TEST_NUMBERS="+905XXXXXXXXX" python3 tool/numara_sunucusu.py
+
+Dosyadaki numaralar sentetiktir. İstekler loglanmaz. Neyin işaretli sayılacağına sunucu karar verir;
 uygulama eşik bilmez.
 """
 
 import hashlib
 import json
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 REPORTS = {"+905000000099": 3}  # sentetik örnek
+# Deneme numaraları yalnızca ortam değişkeninden gelir; repoya girmez.
+for number in os.environ.get("KALKAN_TEST_NUMBERS", "").split(","):
+    if number.strip():
+        REPORTS[number.strip()] = 3
 BY_HASH = {hashlib.sha256(number.encode()).hexdigest(): count for number, count in REPORTS.items()}
 
 
