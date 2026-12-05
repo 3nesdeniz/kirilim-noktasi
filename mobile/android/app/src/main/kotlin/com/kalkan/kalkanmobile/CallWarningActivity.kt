@@ -98,6 +98,7 @@ class CallWarningActivity : Activity() {
         setContentView(
             ScrollView(this).apply {
                 isFillViewport = true
+                overScrollMode = View.OVER_SCROLL_NEVER
                 setBackgroundColor(red)
                 addView(column)
             },

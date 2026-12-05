@@ -49,6 +49,7 @@ class _KalkanAppState extends State<KalkanApp> {
       title: 'Dolandırıcılık Kalkanı',
       debugShowCheckedModeBanner: false,
       theme: createKalkanTheme(),
+      scrollBehavior: const _NoStretchScrollBehavior(),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('tr')],
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
@@ -65,4 +66,20 @@ class _KalkanAppState extends State<KalkanApp> {
       child: app,
     );
   }
+}
+
+/// Kaydırma sonunda ekran esnemez ve yaylanmaz.
+class _NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const _NoStretchScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const ClampingScrollPhysics();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
 }

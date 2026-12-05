@@ -175,6 +175,9 @@ void main() {
     expect(home, findsOneWidget);
     expect(find.byType(TextFormField), findsNothing);
     expect(Navigator.of(tester.element(home)).canPop(), isFalse);
+    // Kaydırma sonunda esneme ya da parlama efekti yok.
+    expect(find.byType(StretchingOverscrollIndicator), findsNothing);
+    expect(find.byType(GlowingOverscrollIndicator), findsNothing);
 
     Future<void> opensSheet(Finder trigger, String line) async {
       await tester.ensureVisible(trigger);
