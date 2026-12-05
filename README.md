@@ -23,17 +23,21 @@ Bankalar için ayrıca, para gönderimi anında bankanın kendi veri merkezinde 
 Ürünün Google Play mağaza görselleri. Uygulama ekranları ve Android uyarıları uygulamanın kendisinden alındı; içerik sentetiktir, numara ve site adresleri gerçek değildir. WhatsApp sohbeti, botun gerçek cevap metni ve kartıyla hazırlanmış bir canlandırmadır.
 
 <p>
-  <img src="docs/konsept/1-mesaj-kontrolu.png" width="32%" alt="Yüksek risk sonucu: PTT adına gelen mesajdaki bağlantı resmî site değil; kural ve yapay zeka gerekçeleriyle.">
-  <img src="docs/konsept/2-whatsapp.png" width="32%" alt="WhatsApp sohbeti: iletilen kargo mesajına TruSend kırmızı kart ve kısa açıklamayla yüksek risk cevabı veriyor.">
-  <img src="docs/konsept/3-aile.png" width="32%" alt="Ana ekranda yüksek riskli uyarı: Annem için hemen arayın önerisi ve uyarıyı görme düğmesi.">
+  <img src="docs/konsept/v1/1-mesaj-kontrolu.png" width="32%" alt="Yüksek risk sonucu: PTT adına gelen mesajdaki bağlantı resmî site değil; kural ve yapay zeka gerekçeleriyle.">
+  <img src="docs/konsept/v1/2-whatsapp.png" width="32%" alt="WhatsApp sohbeti: iletilen kargo mesajına TruSend kırmızı kart ve kısa açıklamayla yüksek risk cevabı veriyor.">
+  <img src="docs/konsept/v1/3-aile.png" width="32%" alt="Ana ekranda yüksek riskli uyarı: Annem için hemen arayın önerisi ve uyarıyı görme düğmesi.">
 </p>
 <p>
-  <img src="docs/konsept/4-arama-uyarisi.png" width="32%" alt="Gelen arama sırasında kırmızı uyarı: bu numara 3 ailede şikâyet edildi, para ya da kod vermeyin.">
-  <img src="docs/konsept/5-web-korumasi.png" width="32%" alt="Tarayıcıda kırmızı uyarı: bu, resmî PTT sitesi değil; para, parola ya da kod girmeyin.">
-  <img src="docs/konsept/6-yazi-goruntu-ses.png" width="32%" alt="Mesaj kontrolü ekranı: sesle anlatma, mesaj yapıştırma, ekran görüntüsü ve ses dosyası ekleme seçenekleri.">
+  <img src="docs/konsept/v1/4-arama-uyarisi.png" width="32%" alt="Gelen arama sırasında kırmızı uyarı: bu numara 3 ailede şikâyet edildi, para ya da kod vermeyin.">
+  <img src="docs/konsept/v1/5-web-korumasi.png" width="32%" alt="Tarayıcıda kırmızı uyarı: bu, resmî PTT sitesi değil; para, parola ya da kod girmeyin.">
+  <img src="docs/konsept/v1/6-yazi-goruntu-ses.png" width="32%" alt="Mesaj kontrolü ekranı: sesle anlatma, mesaj yapıştırma, ekran görüntüsü ve ses dosyası ekleme seçenekleri.">
 </p>
 
-Dosyalar [`docs/konsept/`](docs/konsept/) klasöründe: altı mağaza görseli (1080×1920), öne çıkan görsel (1024×500) ve sunum için genel bakış şeridi.
+İkinci sürümde aynı altı görsel, açılı duran 3D bir telefonun içinde:
+
+<img src="docs/konsept/v2/genel-bakis.png" alt="İkinci sürüm: aynı altı mağaza görseli, ekranlar hafif açılı duran 3D bir telefonun içinde, altında yumuşak gölge.">
+
+Dosyalar iki klasörde: [`v1`](docs/konsept/v1/) düz telefon çerçeveli, [`v2`](docs/konsept/v2/) 3D telefonlu. Her birinde altı mağaza görseli (1080×1920), öne çıkan görsel (1024×500) ve sunum için genel bakış şeridi var.
 
 ## Durum
 
