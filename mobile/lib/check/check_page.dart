@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../theme/kalkan_theme.dart';
 import '../widgets/step_page.dart';
 import 'check_scope.dart';
+import 'check_widgets.dart';
 import 'message_checker.dart';
 import 'voice_recorder.dart';
 
@@ -263,32 +264,27 @@ class _CheckPageState extends State<CheckPage> {
 
     return StepPage(
       title: 'Mesaj kontrolü',
+      subtitle: isInput
+          ? 'Şüpheli bir mesajı, görüntüyü ya da sesi kontrol edin.'
+          : null,
       children: [
         if (isInput) ...[
-          SegmentedButton<_Channel>(
-            showSelectedIcon: false,
-            style: const ButtonStyle(
-              minimumSize: WidgetStatePropertyAll(Size(0, 52)),
-            ),
-            segments: const [
-              ButtonSegment(value: _Channel.app, label: Text('Uygulamada')),
-              ButtonSegment(value: _Channel.whatsApp, label: Text('WhatsApp')),
-            ],
-            selected: {_channel},
-            onSelectionChanged: (selection) => setState(() {
+          ChannelSwitch(
+            whatsApp: _channel == _Channel.whatsApp,
+            onChanged: (whatsApp) => setState(() {
               FocusScope.of(context).unfocus();
-              _channel = selection.single;
+              _channel = whatsApp ? _Channel.whatsApp : _Channel.app;
             }),
           ),
           const SizedBox(height: 20),
           if (_channel == _Channel.app)
             ..._buildInput(context)
           else
-            const _WhatsAppSteps(),
+            const WhatsAppGuide(),
         ] else if (_recording != null)
           ..._buildRecording(context)
         else if (_sending)
-          const _Progress()
+          const CheckProgress()
         else if (_retry != null)
           ..._buildFailure(context)
         else
@@ -300,139 +296,88 @@ class _CheckPageState extends State<CheckPage> {
   List<Widget> _buildInput(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final secondary = OutlinedButton.styleFrom(
-      minimumSize: const Size(0, 52),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      textStyle: theme.textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
-    );
+    final hasAttachment = _image != null || _audio != null;
 
     return [
-      if (_image == null && _audio == null) ...[
-        // Yazmak zor gelen için en kolay yol en üstte.
-        FilledButton.icon(
-          onPressed: _startRecording,
-          style: FilledButton.styleFrom(minimumSize: const Size(0, 72)),
-          icon: const Icon(Icons.mic_rounded, size: 30),
-          label: const Text('Sesle anlat'),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Yazmak zor geliyorsa olanları kendi sesinizle anlatın.',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 20),
-        Text(
-          'ya da mesajı ekleyin',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 12),
+      // Yazmak zor gelen için en kolay yol en üstte.
+      if (!hasAttachment) ...[
+        VoiceCard(onTap: _startRecording),
+        const SizedBox(height: 16),
+        const OrDivider('ya da mesajı ekleyin'),
+        const SizedBox(height: 16),
       ],
-      if (_image case final image?) ...[
-        ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: ColoredBox(
-            color: colors.surface,
-            child: Image.memory(
-              image,
-              height: 240,
-              fit: BoxFit.contain,
-              semanticLabel: 'Seçilen ekran görüntüsü',
-              errorBuilder: (_, _, _) => const SizedBox(
+      InputCard(
+        children: [
+          if (_image case final image?)
+            AttachmentPreview(
+              removeLabel: 'Görseli kaldır',
+              onRemove: () => setState(() => _image = null),
+              child: Image.memory(
+                image,
                 height: 240,
-                child: Icon(Icons.image_outlined, size: 48),
+                fit: BoxFit.contain,
+                semanticLabel: 'Seçilen ekran görüntüsü',
+                errorBuilder: (_, _, _) => const SizedBox(
+                  height: 240,
+                  child: Icon(Icons.image_outlined, size: 48),
+                ),
               ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: () => setState(() => _image = null),
-          style: secondary,
-          icon: const Icon(Icons.close_rounded),
-          label: const Text('Görseli kaldır'),
-        ),
-      ] else if (_audio case final audio?) ...[
-        Material(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              spacing: 12,
-              children: [
-                Icon(
-                  Icons.audio_file_outlined,
-                  size: 36,
-                  color: colors.primary,
+            )
+          else if (_audio case final audio?)
+            AttachmentPreview(
+              removeLabel: 'Sesi kaldır',
+              onRemove: () => setState(() => _audio = null),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Icon(
+                      Icons.audio_file_outlined,
+                      size: 36,
+                      color: colors.primary,
+                    ),
+                    Expanded(
+                      child: Text(audio.name, style: theme.textTheme.bodyLarge),
+                    ),
+                  ],
                 ),
-                Expanded(
-                  child: Text(audio.name, style: theme.textTheme.bodyLarge),
-                ),
-              ],
+              ),
+            )
+          else ...[
+            TextField(
+              controller: _text,
+              minLines: 4,
+              maxLines: 10,
+              keyboardType: TextInputType.multiline,
+              enableIMEPersonalizedLearning: false,
+              decoration: messageDecoration(context),
+              style: theme.textTheme.bodyLarge,
             ),
-          ),
-        ),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: () => setState(() => _audio = null),
-          style: secondary,
-          icon: const Icon(Icons.close_rounded),
-          label: const Text('Sesi kaldır'),
-        ),
-      ] else ...[
-        TextField(
-          controller: _text,
-          minLines: 5,
-          maxLines: 10,
-          keyboardType: TextInputType.multiline,
-          enableIMEPersonalizedLearning: false,
-          decoration: InputDecoration(
-            hintText: 'Şüpheli mesajı buraya yapıştırın',
-            filled: true,
-            fillColor: colors.surface,
-          ),
-          style: theme.textTheme.bodyLarge,
-        ),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: _paste,
-          style: secondary,
-          icon: const Icon(Icons.content_paste_rounded),
-          label: const Text('Panodan yapıştır'),
-        ),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: _pickImage,
-          style: secondary,
-          icon: const Icon(Icons.add_photo_alternate_outlined),
-          label: const Text('Ekran görüntüsü ekle'),
-        ),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          onPressed: _pickAudio,
-          style: secondary,
-          icon: const Icon(Icons.mic_none_rounded),
-          label: const Text('Ses dosyası ekle'),
-        ),
-        const SizedBox(height: 8),
-        // Arama kaydı istenmez; kullanıcı gelen sesi ya da anlatımını ekler.
-        Text(
-          'Size gelen sesli mesaj dosyası.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-      ],
+            const SizedBox(height: 6),
+            Divider(height: 1, color: colors.outlineVariant),
+            AttachRow(
+              icon: Icons.content_paste_rounded,
+              label: 'Panodan yapıştır',
+              onTap: _paste,
+            ),
+            AttachRow(
+              icon: Icons.add_photo_alternate_outlined,
+              label: 'Ekran görüntüsü ekle',
+              onTap: _pickImage,
+            ),
+            // Arama kaydı istenmez; kullanıcı gelen sesi ya da anlatımını ekler.
+            AttachRow(
+              icon: Icons.mic_none_rounded,
+              label: 'Ses dosyası ekle',
+              hint: 'Size gelen sesli mesaj',
+              onTap: _pickAudio,
+            ),
+          ],
+        ],
+      ),
       if (_inputError case final error?) ...[
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Semantics(
           liveRegion: true,
           child: Text(
@@ -445,6 +390,7 @@ class _CheckPageState extends State<CheckPage> {
       FilledButton(onPressed: _start, child: const Text('Kontrol et')),
       const SizedBox(height: 14),
       Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 8,
         children: [
@@ -453,7 +399,7 @@ class _CheckPageState extends State<CheckPage> {
             size: 18,
             color: colors.onSurfaceVariant,
           ),
-          Expanded(
+          Flexible(
             child: Text(
               'Mesajınız, görseliniz ve sesiniz saklanmaz.',
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -570,10 +516,15 @@ class _CheckPageState extends State<CheckPage> {
           for (final claim in SenderClaim.values)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: FilledButton(
-                onPressed: () =>
+              child: ChoiceTile(
+                icon: switch (claim) {
+                  SenderClaim.known => Icons.person_rounded,
+                  SenderClaim.unknown => Icons.person_off_rounded,
+                  SenderClaim.unsure => Icons.question_mark_rounded,
+                },
+                label: claim.label,
+                onTap: () =>
                     _send(extraction: result.extraction, sender: claim),
-                child: Text(claim.label, textAlign: TextAlign.center),
               ),
             ),
         ];
@@ -601,59 +552,6 @@ class _CheckPageState extends State<CheckPage> {
           FilledButton(onPressed: _editAgain, child: const Text('Mesaja dön')),
         ];
     }
-  }
-}
-
-class _WhatsAppSteps extends StatelessWidget {
-  const _WhatsAppSteps();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [
-            for (final line in const [
-              '1. WhatsApp’ta mesaja basılı tutun ve İlet’e dokunun.',
-              '2. Kalkan sohbetini seçin. Sonucu aynı sohbette okuyun.',
-              'Para, bağlantı veya kod istenirse acele etmeyin.',
-            ])
-              Text(line, style: theme.textTheme.bodyLarge),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Progress extends StatelessWidget {
-  const _Progress();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40),
-      child: Column(
-        spacing: 20,
-        children: [
-          const CircularProgressIndicator(),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              'Kontrol ediliyor. Bir dakika sürebilir.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 

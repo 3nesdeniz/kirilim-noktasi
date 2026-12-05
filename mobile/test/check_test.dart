@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kalkanmobile/check/message_checker.dart';
 import 'package:kalkanmobile/check/voice_recorder.dart';
 import 'package:kalkanmobile/main.dart';
+import 'package:kalkanmobile/theme/kalkan_theme.dart';
 
 /// Sıradaki hazır cevabı döner; cevap yoksa hata verir.
 class FakeChecker implements MessageChecker {
@@ -219,6 +220,95 @@ void main() {
     );
     expect(find.text('kayit.amr'), findsNothing);
     expect(checker.calls, isEmpty);
+  });
+
+  testWidgets('the WhatsApp tab shows green numbered steps', (tester) async {
+    await openCheckPage(tester, FakeChecker());
+    expect(find.text('Sesle anlat'), findsOneWidget);
+    expect(find.text('WhatsApp’tan kontrol'), findsNothing);
+
+    await tapVisible(tester, find.text('WhatsApp'));
+    expect(find.text('WhatsApp’tan kontrol'), findsOneWidget);
+    for (final step in const [
+      'WhatsApp’ta mesaja basılı tutun ve İlet’e dokunun.',
+      'Kalkan sohbetini seçin.',
+      'Sonucu aynı sohbette okuyun.',
+    ]) {
+      expect(find.text(step), findsOneWidget);
+    }
+    for (final number in ['1', '2', '3']) {
+      expect(find.text(number), findsOneWidget);
+    }
+    // Giriş alanı ve kontrol düğmesi bu sekmede yok.
+    expect(find.byType(TextField), findsNothing);
+    expect(submit, findsNothing);
+
+    // Seçili sekme yeşil, diğeri mavi.
+    Color? segmentColor(String label) => tester
+        .widget<Material>(
+          find
+              .ancestor(of: find.text(label), matching: find.byType(Material))
+              .first,
+        )
+        .color;
+    expect(segmentColor('WhatsApp'), KalkanColors.whatsApp.accent);
+
+    await tapVisible(tester, find.text('Uygulamada'));
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('WhatsApp’tan kontrol'), findsNothing);
+  });
+
+  testWidgets('the message screen is a voice card, a text card and rows', (
+    tester,
+  ) async {
+    await openCheckPage(tester, FakeChecker());
+    for (final label in const [
+      'Sesle anlat',
+      'Panodan yapıştır',
+      'Ekran görüntüsü ekle',
+      'Ses dosyası ekle',
+      'Kontrol et',
+    ]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    expect(
+      find.text('Mesajınız, görseliniz ve sesiniz saklanmaz.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('with an attachment the text field and rows give way', (
+    tester,
+  ) async {
+    await openCheckPage(tester, FakeChecker(), screenshot: tinyPng);
+    await tapVisible(tester, find.text('Ekran görüntüsü ekle'));
+
+    expect(find.text('Görseli kaldır'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('Sesle anlat'), findsNothing);
+    expect(find.text('Panodan yapıştır'), findsNothing);
+
+    await tapVisible(tester, find.text('Görseli kaldır'));
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.text('Sesle anlat'), findsOneWidget);
+  });
+
+  test('result colours are never green', () {
+    for (final tone in [
+      KalkanColors.highRisk,
+      KalkanColors.suspicious,
+      KalkanColors.noKnownThreat,
+    ]) {
+      for (final color in [tone.foreground, tone.background]) {
+        final hue = HSLColor.fromColor(color).hue;
+        final saturation = HSLColor.fromColor(color).saturation;
+        expect(
+          saturation < .2 || hue < 80 || hue > 180,
+          isTrue,
+          reason: 'hue $hue is green',
+        );
+      }
+    }
   });
 
   testWidgets('a spoken account is sent as voice', (tester) async {

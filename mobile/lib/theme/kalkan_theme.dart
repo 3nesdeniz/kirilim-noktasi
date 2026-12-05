@@ -19,6 +19,16 @@ abstract final class KalkanColors {
     foreground: Color(0xFF38516C),
     background: Color(0xFFE9EFF5),
   );
+
+  /// Yalnızca WhatsApp kanalının rengi. Sonuç seviyesi için kullanılmaz:
+  /// ürün hiçbir şeye "güvenli" demez, o yüzden sonuç ekranında yeşil yoktur.
+  /// accent beyaz yazıyla 5,3:1, deep 6,6:1, foreground açık zeminde 9,4:1.
+  static const whatsApp = (
+    accent: Color(0xFF0F7B4A),
+    deep: Color(0xFF0B6B3A),
+    foreground: Color(0xFF0A4527),
+    background: Color(0xFFE4F4EA),
+  );
 }
 
 const _fontFamily = 'Atkinson Hyperlegible Next';
