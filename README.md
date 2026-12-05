@@ -18,6 +18,23 @@ Vaka: **A3: Economy & Productivity**.
 
 Bankalar için ayrıca, para gönderimi anında bankanın kendi veri merkezinde çalışan bir sorgu sistemi tasarlanmıştır.
 
+## Konsept
+
+Ürünün Google Play mağaza görselleri. Uygulama ekranları ve Android uyarıları uygulamanın kendisinden alındı; içerik sentetiktir, numara ve site adresleri gerçek değildir. WhatsApp sohbeti, botun gerçek cevap metni ve kartıyla hazırlanmış bir canlandırmadır.
+
+<p>
+  <img src="docs/konsept/1-mesaj-kontrolu.png" width="32%" alt="Yüksek risk sonucu: PTT adına gelen mesajdaki bağlantı resmî site değil; kural ve yapay zeka gerekçeleriyle.">
+  <img src="docs/konsept/2-whatsapp.png" width="32%" alt="WhatsApp sohbeti: iletilen kargo mesajına TruSend kırmızı kart ve kısa açıklamayla yüksek risk cevabı veriyor.">
+  <img src="docs/konsept/3-aile.png" width="32%" alt="Ana ekranda yüksek riskli uyarı: Annem için hemen arayın önerisi ve uyarıyı görme düğmesi.">
+</p>
+<p>
+  <img src="docs/konsept/4-arama-uyarisi.png" width="32%" alt="Gelen arama sırasında kırmızı uyarı: bu numara 3 ailede şikâyet edildi, para ya da kod vermeyin.">
+  <img src="docs/konsept/5-web-korumasi.png" width="32%" alt="Tarayıcıda kırmızı uyarı: bu, resmî PTT sitesi değil; para, parola ya da kod girmeyin.">
+  <img src="docs/konsept/6-guvenli-demez.png" width="32%" alt="Bilinen tehdit bulunamadı sonucu, yeşil değil gri-mavi; yine de dikkat edilecekleri sıralıyor.">
+</p>
+
+Dosyalar [`docs/konsept/`](docs/konsept/) klasöründe: altı mağaza görseli (1080×1920), öne çıkan görsel (1024×500) ve sunum için genel bakış şeridi.
+
 ## Durum
 
 Geliştirme aşamasında. Karar motorunun iskeleti [`engine/`](engine/) klasöründedir: karar ağacı, kurallar ve OpenRouter model çağrıları yazıldı ve sentetik örneklerle denendi; doğruluk ölçümü henüz yapılmadı. Bankanın sorgu imajı ve temsilî gönderim ekranı [`bank/`](bank/) klasöründedir (sentetik veriyle çalışır). Teknik tanım: [`docs/mimari.md`](docs/mimari.md).
