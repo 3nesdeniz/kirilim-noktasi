@@ -1,3 +1,5 @@
+import '../widgets/trusend_mark.dart';
+
 import 'package:flutter/material.dart';
 
 import '../theme/kalkan_theme.dart';
@@ -131,7 +133,12 @@ class _Avatar extends StatelessWidget {
       ),
       child: SizedBox.square(
         dimension: size,
-        child: Icon(icon, size: size * .6, color: Colors.white),
+        // Kalkan simgesi TruSend'in kendi işaretidir (WhatsApp'taki kişi).
+        child: Center(
+          child: icon == Icons.shield_rounded
+              ? TrusendMark(size: size * .62)
+              : Icon(icon, size: size * .6, color: Colors.white),
+        ),
       ),
     );
   }

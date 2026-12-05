@@ -196,8 +196,24 @@ object WarningScreen {
                     ).apply { topMargin = dp(8) },
                 )
             }
+            // Marka satırı: işaret ve ad.
             addView(
-                text("TruSend", 14f, alpha = 0.7f).apply { gravity = Gravity.CENTER },
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
+                    addView(
+                        ImageView(context).apply {
+                            setImageResource(R.drawable.ic_trusend_mark)
+                            alpha = 0.7f
+                            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                        },
+                        dp(18),
+                        dp(18),
+                    )
+                    addView(
+                        text("TruSend", 14f, alpha = 0.7f).apply { setPadding(dp(8), 0, 0, 0) },
+                    )
+                },
                 match(secondary?.let { 4 } ?: 18),
             )
         }

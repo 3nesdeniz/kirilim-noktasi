@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'trusend_mark.dart';
+
 class KalkanBrand extends StatelessWidget {
   const KalkanBrand({super.key});
 
@@ -15,10 +17,8 @@ class KalkanBrand extends StatelessWidget {
           ),
           child: SizedBox.square(
             dimension: 38,
-            child: Icon(
-              Icons.shield_outlined,
-              color: theme.colorScheme.onPrimary,
-              size: 23,
+            child: Center(
+              child: TrusendMark(size: 26, color: theme.colorScheme.onPrimary),
             ),
           ),
         ),
