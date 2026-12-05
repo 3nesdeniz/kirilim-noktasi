@@ -205,26 +205,6 @@ class _VerificationPageState extends State<VerificationPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text.rich(
-                              TextSpan(
-                                // Sunucuya bağlıyken SMS gönderilmez; deneme
-                                // kodu sunucuda da aynıdır.
-                                text: BackendScope.maybeOf(context) == null
-                                    ? 'Deneme kodu '
-                                    : 'Deneme sürümünde SMS gönderilmez. '
-                                          'Deneme kodu ',
-                                children: const [
-                                  TextSpan(
-                                    text: _previewCode,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              style: theme.textTheme.bodyMedium,
-                            ),
-                            const SizedBox(height: 14),
                             TextFormField(
                               controller: _code,
                               onChanged: (_) {

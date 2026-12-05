@@ -106,9 +106,9 @@ void main() {
     await enterPhone(tester, owner);
     expect(backend.calls, contains('requestCode $ownerPhone'));
 
-    // Sunucuya bağlıyken de deneme kodu gösterilir; SMS gönderilmediği söylenir.
-    expect(find.textContaining('Deneme kodu 123456'), findsOneWidget);
-    expect(find.textContaining('SMS gönderilmez'), findsOneWidget);
+    // Kod ekranda gösterilmez.
+    expect(find.textContaining('Deneme kodu'), findsNothing);
+    expect(find.textContaining('123456'), findsNothing);
 
     await enterCode(tester, '000000');
     expect(find.text('Kod yanlış. Tekrar deneyin.'), findsOneWidget);
