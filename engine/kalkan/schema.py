@@ -51,7 +51,11 @@ class Extraction(BaseModel):
     belirsizlik_notu: str = ""
     bota_soru: bool = Field(
         False,
-        description="Yalnızca metin incelenecek bir mesaj değil de bota yöneltilmiş alakasız bir istekse (ör. yemek tarifi) true",
+        description=(
+            "Yalnızca konusu dolandırıcılık, mesaj, arama ya da para isteğiyle hiç ilgili olmayan bir istekse "
+            "(ör. yemek tarifi) true. Kullanıcı kendisine gelen bir mesaj, arama ya da isteği anlatıp 'doğru mu?', "
+            "'ne yapmalıyım?' diye soruyorsa false"
+        ),
     )
     adres_gorunmuyor: bool = Field(False, description="Ekran görüntüsü okuyucusu doldurur; her zaman false bırak")
 

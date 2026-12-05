@@ -68,6 +68,8 @@ Para, IBAN, link ya da kod istemeyen mesaj ilk çağrıda `done` döner. Süre d
 4. Bot anladığını geri okur ve onay ister.
 5. "Polis/savcı/hâkim + para/altın/teslimat" kalıbı en az yüksek risktir ve yöneticiye anında alarm gider.
 
+**Uygulama notu:** Kullanıcı olayı kendi cümleleriyle ve çoğu zaman soru olarak anlatır ("polis aradı, para istiyor, doğru mu?", "göndermeli miyim?"). Çıkarım bunu kapsam dışı saymaz; anlatılan kişinin istediği şeyi, kendini kim olarak tanıttığını ve baskıyı alanlara yazar. Bunu yapmayan bir çıkarımda eylem boş kalır, "kim gönderdi?" sorusu sorulmaz, hiçbir kural çalışmaz ve model "kullanıcı fikir soruyor" diye "bilinen tehdit bulunamadı" der (ölçüldü, 5 Aralık). Polis/savcı/hâkim kalıbı R15 ile kural olarak kodlanmıştır.
+
 ## 3. Çıkarım şeması
 
 ```
@@ -108,6 +110,7 @@ Link, IBAN ve telefon numarası ayrıca regex ile çıkarılır; modele bağıml
 | (ek) | Kısaltılmış link + aciliyet dili | SARI |
 | R12 | Aynı IBAN ya da alan adı birbirinden bağımsız en az 2 gruptan bildirilmiş (**öneri**; sayaç .NET'ten gelir) | SARI |
 | R13 | Aynı numara için en az 3 şikâyet kaydı (**öneri**) | SARI |
+| R15 | Polis, savcı, hâkim, mahkeme, emniyet ya da jandarma adına para, altın ya da hesaba aktarım isteniyor (hiçbiri telefonda para istemez) | KIRMIZI |
 
 Düğme akışından gelen, planın kural tablosunda yer almayan iki kural daha:
 

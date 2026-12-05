@@ -220,3 +220,53 @@ def test_phone_number_query_is_not_off_topic():
     without = to_response(run(graph, AnalyzeRequest(message=Message(content="Bana bir fıkra anlat"))))
     assert with_number.status != "off_topic"
     assert without.status == "off_topic"
+
+
+# ---- Telefon anlatımı: polis/savcı adına para isteği kural tabanıdır (plan 6.1 madde 10)
+
+@pytest.mark.parametrize("kurum", ["polis", "Savcılık", "SAVCILIK", "Emniyet Müdürlüğü", "hâkim", "Jandarma"])
+def test_r15_justice_asking_money_is_high_risk(kurum):
+    fields = Extraction(iddia_edilen_kurum=kurum, talep_edilen_eylem=["para_gonder"])
+    level, hits = evaluate(fields, {}, None, "no")
+    assert level == "high_risk"
+    assert "R15" in ids(hits)
+
+
+def test_r15_cash_and_gold_too():
+    fields = Extraction(iddia_edilen_kurum="polis", talep_edilen_eylem=["altin_teslim"])
+    assert "R15" in ids(evaluate(fields, {}, None, "no")[1])
+
+
+@pytest.mark.parametrize(
+    "kurum, eylem",
+    [("polis", []), ("polis", ["bilgi_ver"]), ("banka", ["para_gonder"]), (None, ["para_gonder"])],
+)
+def test_r15_needs_justice_and_money(kurum, eylem):
+    fields = Extraction(iddia_edilen_kurum=kurum, talep_edilen_eylem=eylem)
+    assert "R15" not in ids(evaluate(fields, {}, None, "no")[1])
+
+
+def test_r15_cannot_be_lowered_by_the_model():
+    from kalkan.decide import decide
+    from kalkan.schema import Assessment
+
+    fields = Extraction(iddia_edilen_kurum="savcılık", talep_edilen_eylem=["para_gonder"])
+    level, _ = evaluate(fields, {}, None, "no")
+    calm = Assessment(level="no_known_threat", reason="Somut işaret yok.")
+    assert decide(level, calm) == "high_risk"
+
+
+# ---- Kullanıcının anlatımı ("doğru mu?", "ne yapmalıyım?") konu dışı sayılmaz
+
+def test_narration_prompts_treat_questions_as_on_topic():
+    from kalkan.prompts import EXTRACT
+
+    for text in (EXTRACT, ASSESS):
+        assert "doğru mu?" in text
+    assert "talep_edilen_eylem" in EXTRACT
+    assert "bota_soru" not in EXTRACT  # alanın tanımı şemada durur, istemde tekrarlanmaz
+
+
+def test_bota_soru_description_excludes_questions_about_a_request():
+    description = Extraction.model_fields["bota_soru"].description
+    assert "doğru mu?" in description and "false" in description

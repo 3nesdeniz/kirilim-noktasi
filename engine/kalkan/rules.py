@@ -3,6 +3,14 @@
 from .schema import RANK, Extraction, Level, RuleHit
 
 CASH_ACTIONS = {"nakit_cek", "altin_teslim", "baska_hesaba_aktar"}
+# Hiçbir polis, savcı ya da hâkim telefonda para, altın ya da hesaba aktarım istemez (plan 6.1 madde 10).
+JUSTICE_WORDS = ("polis", "savcı", "savci", "hakim", "hâkim", "mahkeme", "emniyet", "jandarma")
+
+
+def _says_justice(name: str | None) -> bool:
+    # Türkçe büyük harfler: "SAVCILIK", "İ" ve "I" küçük harfe doğru dönmeli.
+    lowered = (name or "").replace("İ", "i").replace("I", "ı").lower()
+    return any(word in lowered for word in JUSTICE_WORDS)
 # Bildirim sayacı eşikleri (docs/mimari.md bölüm 10: tek bildirim işaret üretmez).
 CLUSTER_MIN_GROUPS = 2  # aynı IBAN ya da alan adı en az bu kadar ayrı gruptan bildirildi
 PHONE_MIN_COMPLAINTS = 3  # aynı numara için en az bu kadar şikâyet
@@ -54,6 +62,9 @@ def evaluate(
         hit("R04", "high_risk", "Mesaj sizden kod ya da şifre istiyor.")
     if actions & CASH_ACTIONS and (fields.gonderen_iddiasi == "kurum" or fields.iddia_edilen_kurum):
         hit("R05", "high_risk", "Kurum adına nakit, altın ya da para aktarımı isteniyor.")
+    if (money or actions & CASH_ACTIONS) and _says_justice(fields.iddia_edilen_kurum):
+        hit("R15", "high_risk", "Polis, savcı ya da hâkim adına para, altın ya da hesaba aktarım isteniyor. "
+            "Hiçbiri telefonda böyle bir şey istemez.")
     if "hesap_kullandir" in actions:
         hit("R06", "high_risk", "Hesabınızı ya da kartınızı kullandırmanız isteniyor.")
     if not all(tools.get("ibans_valid", [])):
