@@ -11,9 +11,8 @@ import 'check_test.dart' show FakeChecker, tapVisible, tinyPng;
 import 'remote_flow_test.dart' show enterCode, enterPhone, registered;
 
 const title = 'Şüpheli fotoğraf kontrolü';
-const guess = 'Bu görsel yapay zekayla üretilmiş olabilir. Bu bir tahmindir.';
-const noGuess =
-    'Bir tahmin çıkmadı. Bu, fotoğrafın gerçek olduğu anlamına gelmez.';
+const guess = 'Yapay zekayla üretilmiş olabilir';
+const noGuess = 'Yapay zeka belirtisi görülmedi';
 const advice =
     'Fotoğrafla para ya da bilgi isteniyorsa kişiyi bildiğiniz numaradan '
     'arayın.';
@@ -60,15 +59,20 @@ void main() {
     expect(find.text('Mesajı da kontrol et'), findsNothing);
   });
 
-  testWidgets('no guess never means the photo is real or safe', (tester) async {
+  testWidgets('without a guess the result never says real or safe', (
+    tester,
+  ) async {
     final checker = FakeChecker()
       ..responses.add(const CheckResult(status: CheckStatus.unreadable));
     await openPhotoCheck(tester, checker);
     await pickAndCheck(tester);
 
     expect(find.text(noGuess), findsOneWidget);
+    expect(find.text('Yine de dikkatli olun.'), findsOneWidget);
     expect(find.text(advice), findsOneWidget);
     expect(find.text(guess), findsNothing);
+    expect(find.textContaining('tahmin çıkmadı'), findsNothing);
+    expect(find.textContaining('gerçek'), findsNothing);
     expect(find.textContaining('Güvenli'), findsNothing);
     expect(find.textContaining('güvenli'), findsNothing);
 
@@ -140,7 +144,12 @@ void main() {
     expect(checker.calls.last.$1.type, 'image');
     expect(checker.calls.last.$2, {'text': 'x'});
     expect(find.text('Yüksek risk'), findsOneWidget);
-    expect(find.text(guess), findsOneWidget);
+    expect(
+      find.text(
+        'Bu görsel yapay zekayla üretilmiş olabilir. Bu bir tahmindir.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a verdict is never hidden behind the guess, and is saved', (

@@ -481,21 +481,13 @@ class CheckProgress extends StatelessWidget {
   }
 }
 
-/// Bir görsel için yapay zeka tahmini. Bir seviye değildir: seviye renkleri
-/// kullanılmaz, yüzde verilmez. Tahmin çıkmaması fotoğrafın gerçek olduğu
-/// anlamına gelmez ve bu açıkça yazılır.
+/// Görselin yapay zeka üretimi olabileceği tahmini. Bir seviye değildir:
+/// seviye renkleri kullanılmaz, yüzde verilmez, tersi (“gerçek”) söylenmez.
 class ImageGuessNote extends StatelessWidget {
-  const ImageGuessNote({super.key, required this.guessed, this.advice});
+  const ImageGuessNote({super.key});
 
-  final bool guessed;
-
-  /// Altına yazılacak öneri.
-  final String? advice;
-
-  static const guessText =
+  static const text =
       'Bu görsel yapay zekayla üretilmiş olabilir. Bu bir tahmindir.';
-  static const noGuessText =
-      'Bir tahmin çıkmadı. Bu, fotoğrafın gerçek olduğu anlamına gelmez.';
 
   @override
   Widget build(BuildContext context) {
@@ -514,28 +506,15 @@ class ImageGuessNote extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 12,
           children: [
-            Icon(
-              guessed
-                  ? Icons.auto_awesome_outlined
-                  : Icons.info_outline_rounded,
-              color: colors.primary,
-            ),
+            Icon(Icons.auto_awesome_outlined, color: colors.primary),
             Expanded(
               child: Semantics(
                 liveRegion: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 8,
-                  children: [
-                    Text(
-                      guessed ? guessText : noGuessText,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (advice case final advice?)
-                      Text(advice, style: theme.textTheme.bodyLarge),
-                  ],
+                child: Text(
+                  text,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),

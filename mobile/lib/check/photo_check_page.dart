@@ -217,7 +217,9 @@ class _PhotoCheckPageState extends State<PhotoCheckPage> {
         result.status != CheckStatus.offTopic;
 
     return [
-      ImageGuessNote(guessed: result.aiImageGuess, advice: _advice),
+      _PhotoResult(guessed: result.aiImageGuess),
+      const SizedBox(height: 14),
+      Text(_advice, style: theme.textTheme.bodyLarge),
       if (hasMessage) ...[
         const SizedBox(height: 16),
         if (result.level case final level?)
@@ -245,6 +247,60 @@ class _PhotoCheckPageState extends State<PhotoCheckPage> {
         child: const Text('Başka fotoğraf seç'),
       ),
     ];
+  }
+}
+
+/// Kontrolün sonucu. İki durumda da “gerçek” ya da “güvenli” denmez ve seviye
+/// renkleri kullanılmaz.
+class _PhotoResult extends StatelessWidget {
+  const _PhotoResult({required this.guessed});
+
+  final bool guessed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border.all(color: colors.outline, width: 1.5),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Semantics(
+          liveRegion: true,
+          child: Column(
+            spacing: 8,
+            children: [
+              Icon(
+                guessed
+                    ? Icons.auto_awesome_outlined
+                    : Icons.image_search_rounded,
+                size: 48,
+                color: colors.primary,
+              ),
+              Text(
+                guessed
+                    ? 'Yapay zekayla üretilmiş olabilir'
+                    : 'Yapay zeka belirtisi görülmedi',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                guessed ? 'Bu bir tahmindir.' : 'Yine de dikkatli olun.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

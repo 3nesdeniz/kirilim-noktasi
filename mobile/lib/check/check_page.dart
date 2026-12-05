@@ -556,7 +556,7 @@ class _CheckPageState extends State<CheckPage> {
         return [
           // Yazısız bir fotoğraf “okunamadı” döner; tahmin yine de gösterilir.
           if (result.aiImageGuess) ...[
-            const ImageGuessNote(guessed: true),
+            const ImageGuessNote(),
             const SizedBox(height: 16),
           ],
           Semantics(
@@ -659,7 +659,7 @@ class _Verdict extends StatelessWidget {
         if (result.aiImageGuess)
           const Padding(
             padding: EdgeInsets.only(top: 16),
-            child: ImageGuessNote(guessed: true),
+            child: ImageGuessNote(),
           ),
         if (fromVoice && result.level == CheckLevel.noKnownThreat)
           Padding(
