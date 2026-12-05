@@ -50,6 +50,17 @@ POST /events
 - Onaydan önceki kontroller hiç saklanmaz.
 - Hata kodları: `invalid_channel`, `invalid_level`, `invalid_rule_ids` (400), `unknown_member` (404).
 
+### Botun göndereceği mesajlar
+
+| Uç | İstek → cevap |
+|---|---|
+| `GET /whatsapp/outbox` | Gönderilmemiş en fazla 20 iş: `[{id, member_id, kind: "invite", phone, text}]` |
+| `POST /whatsapp/outbox/{id}/sent` | Gönderildi olarak işaretler (`204`); `404 unknown_item` |
+
+`text` içinde seçenek yoktur; düğme ya da numaralı seçenekleri bot ekler. Davet yalnızca rıza beyanıyla eklenen kişi için üretilir. Cevap açık numara taşır.
+
+> Bot bu uca bağlandığında, uygulamada eklenen her numaraya bağlı WhatsApp hesabından mesaj gider. Yalnızca denemeye razı olan numaraları ekleyin.
+
 ## Uygulama uçları
 
 Hepsi `X-Kalkan-Phone` ister (`5XXXXXXXXX`, `05…` ya da `+905…`).

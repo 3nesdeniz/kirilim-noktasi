@@ -56,6 +56,7 @@ app.Use(async (context, next) =>
 app.MapGet("/health", () => new { Status = "ok" });
 app.MapBotMembers();
 app.MapBotEvents();
+app.MapBotOutbox();
 app.MapAppGroup();
 app.MapAppEvents();
 
