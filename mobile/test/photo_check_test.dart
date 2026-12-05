@@ -52,6 +52,8 @@ void main() {
     await pickAndCheck(tester);
 
     expect(checker.calls.single.$1.type, 'image');
+    // Güçlü modelle inceleme yalnızca bu ekrandan istenir.
+    expect(checker.calls.single.$1.imageCheck, isTrue);
     expect(find.text(guess), findsOneWidget);
     expect(find.text(advice), findsOneWidget);
     // Yazısız fotoğrafta “okuyamadım” cevabı hata gibi gösterilmez.
@@ -100,6 +102,35 @@ void main() {
     );
     await tapVisible(tester, find.widgetWithText(FilledButton, 'Yeniden dene'));
     expect(find.text(guess), findsOneWidget);
+  });
+
+  testWidgets('a failed photo examination is never reported as no sign', (
+    tester,
+  ) async {
+    final checker = FakeChecker()
+      ..responses.addAll(const [
+        CheckResult(status: CheckStatus.offTopic, aiImageFailed: true),
+        CheckResult(
+          status: CheckStatus.done,
+          level: CheckLevel.highRisk,
+          aiImageFailed: true,
+        ),
+      ]);
+    await openPhotoCheck(tester, checker);
+    await pickAndCheck(tester);
+
+    expect(find.text('Kontrol yapılamadı'), findsOneWidget);
+    expect(find.text(noGuess), findsNothing);
+
+    // Mesaj sonucu varsa gizlenmez; fotoğraf için bir şey iddia edilmez.
+    await tapVisible(tester, find.widgetWithText(FilledButton, 'Yeniden dene'));
+    expect(find.text('Mesaj sonucu: Yüksek risk'), findsOneWidget);
+    expect(
+      find.text('Fotoğraf yapay zeka açısından incelenemedi.'),
+      findsOneWidget,
+    );
+    expect(find.text(noGuess), findsNothing);
+    expect(find.text(guess), findsNothing);
   });
 
   testWidgets('an unreachable server can be retried', (tester) async {

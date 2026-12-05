@@ -43,14 +43,20 @@ enum SenderClaim {
 }
 
 class CheckMessage {
-  const CheckMessage.text(this.content) : type = 'text', mimeType = null;
+  const CheckMessage.text(this.content)
+    : type = 'text',
+      mimeType = null,
+      imageCheck = false;
 
   /// [mimeType] motorun tanıdığı bir ses türü olmalı; bkz. [AudioFile].
   CheckMessage.voice(Uint8List bytes, String this.mimeType)
     : type = 'voice',
-      content = base64Encode(bytes);
+      content = base64Encode(bytes),
+      imageCheck = false;
 
-  CheckMessage.image(Uint8List bytes)
+  /// [imageCheck]: görsel ayrıca güçlü modelle yapay zeka açısından incelensin.
+  /// Yalnızca fotoğraf kontrolü ekranı ister; ek model çağrısı ve ek maliyettir.
+  CheckMessage.image(Uint8List bytes, {this.imageCheck = false})
     : type = 'image',
       content = base64Encode(bytes),
       mimeType = bytes.length > 1 && bytes[0] == 0x89 && bytes[1] == 0x50
@@ -60,6 +66,7 @@ class CheckMessage {
   final String type;
   final String content;
   final String? mimeType;
+  final bool imageCheck;
 
   Map<String, Object?> toJson() => {
     'type': type,
@@ -114,6 +121,7 @@ class CheckResult {
     this.ruleIds = const [],
     this.indicators = const {},
     this.aiImageGuess = false,
+    this.aiImageFailed = false,
   });
 
   /// Tanınmayan ya da eksik cevap hata sayılır; asla "tehdit yok" varsayılmaz.
@@ -160,6 +168,7 @@ class CheckResult {
       indicators: _indicatorsOf(json['indicators']),
       // Yalnızca açık `true` sayılır; alan yoksa ya da bozuksa tahmin yoktur.
       aiImageGuess: json['ai_image_guess'] == true,
+      aiImageFailed: json['ai_image_failed'] == true,
     );
   }
 
@@ -199,6 +208,9 @@ class CheckResult {
   /// Model görseli yapay zeka üretimi sandı. Bir tahmindir; seviyeyi
   /// değiştirmez. False olması görselin gerçek olduğu anlamına gelmez.
   final bool aiImageGuess;
+
+  /// İstenen görsel incelemesi çalışmadı: görsel hakkında hiçbir şey denmez.
+  final bool aiImageFailed;
 }
 
 class CheckException implements Exception {
@@ -257,6 +269,8 @@ class HttpMessageChecker implements MessageChecker {
         utf8.encode(
           jsonEncode({
             'message': message.toJson(),
+            // İkinci adımda yinelenmez: sonuç `extraction` içinde taşınır.
+            if (message.imageCheck && extraction == null) 'image_check': true,
             'extraction': ?extraction,
             'sender_claim': ?sender?.wire,
           }),

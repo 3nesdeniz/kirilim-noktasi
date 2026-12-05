@@ -59,7 +59,7 @@ class _PhotoCheckPageState extends State<PhotoCheckPage> {
   Future<void> _check() async {
     final image = _image;
     if (image == null || _sending) return;
-    final message = CheckMessage.image(image);
+    final message = CheckMessage.image(image, imageCheck: true);
     final checker = CheckScope.of(context).checker;
     final backend = BackendScope.maybeOf(context);
     setState(() {
@@ -70,11 +70,8 @@ class _PhotoCheckPageState extends State<PhotoCheckPage> {
       final result = await checker.check(message);
       unawaited(saveCheckSummary(backend, result));
       if (!mounted) return;
-      // Model çalışmadıysa “tahmin çıkmadı” denmez: bakılmamıştır.
-      final notChecked =
-          result.status == CheckStatus.unreadable &&
-          result.modelFailed &&
-          !result.aiImageGuess;
+      // İnceleme çalışmadıysa “belirti görülmedi” denmez: bakılmamıştır.
+      final notChecked = !_hasMessage(result) && _photoNotChecked(result);
       setState(() {
         _sending = false;
         if (notChecked) {
@@ -93,6 +90,15 @@ class _PhotoCheckPageState extends State<PhotoCheckPage> {
       });
     }
   }
+
+  static bool _hasMessage(CheckResult result) =>
+      result.status != CheckStatus.unreadable &&
+      result.status != CheckStatus.offTopic;
+
+  static bool _photoNotChecked(CheckResult result) =>
+      !result.aiImageGuess &&
+      (result.aiImageFailed ||
+          result.status == CheckStatus.unreadable && result.modelFailed);
 
   void _reset() => setState(() {
     _image = null;
@@ -212,12 +218,19 @@ class _PhotoCheckPageState extends State<PhotoCheckPage> {
 
   List<Widget> _buildResult(BuildContext context, CheckResult result) {
     final theme = Theme.of(context);
-    final hasMessage =
-        result.status != CheckStatus.unreadable &&
-        result.status != CheckStatus.offTopic;
+    final hasMessage = _hasMessage(result);
 
     return [
-      _PhotoResult(guessed: result.aiImageGuess),
+      // Mesaj sonucu varken fotoğraf incelenemediyse sonuç yine gösterilir.
+      if (_photoNotChecked(result))
+        Text(
+          'Fotoğraf yapay zeka açısından incelenemedi.',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        )
+      else
+        _PhotoResult(guessed: result.aiImageGuess),
       const SizedBox(height: 14),
       Text(_advice, style: theme.textTheme.bodyLarge),
       if (hasMessage) ...[
