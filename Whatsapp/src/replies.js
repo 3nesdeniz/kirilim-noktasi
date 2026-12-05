@@ -118,9 +118,39 @@ export function questionFor(kind, { narration = false, account = '', note = fals
 }
 
 const TITLES = {
-  high_risk: '🔴 *Yüksek risk*',
-  suspicious: '🟡 *Şüpheli*',
-  no_known_threat: '🔵 *Bilinen tehdit bulunamadı*',
+  high_risk: '*Yüksek risk*',
+  suspicious: '*Şüpheli*',
+  no_known_threat: '*Bilinen tehdit bulunamadı*',
+}
+
+/**
+ * Sonucun rengi, mesajın en üstünde tek bakışta görünen bir çubuk. Yeşil yoktur:
+ * "bilinen tehdit bulunamadı" bir güvence gibi okunmasın (AGENTS.md kural 1).
+ */
+const BARS = { high_risk: '🟥', suspicious: '🟨', no_known_threat: '🟦' }
+
+export const WHY_HINT = '_Nedenini görmek için_ *?* _yazın._'
+
+/** Açıklama "ne yapmalı" ile biter; sonuç mesajında yalnızca o cümle görünür. */
+export function summaryOf(result) {
+  if (result.level === 'no_known_threat') return 'Yine de dikkatli olun.'
+  const sentences = (result.explanation ?? '').trim().split(/(?<=[.!?])\s+/).filter(Boolean)
+  return sentences.at(-1) ?? null
+}
+
+/** "?" ya da "neden" yazan kişi uzun açıklamayı ister. */
+export function isWhy(text) {
+  const answer = plain(text).replace(/\?+$/, '?')
+  return ['?', 'neden', 'neden?', 'nedeni', 'neden böyle', 'neden böyle?', 'ayrıntı', 'ayrinti', 'detay'].includes(answer)
+}
+
+/** Kısa mesajda görünmeyen açıklama ve gerekçeler. Gösterilecek bir şey yoksa null. */
+export function formatDetails(result) {
+  const parts = []
+  if (result.explanation) parts.push(result.explanation)
+  if (result.rule_reason) parts.push(`Kural kontrolü: ${result.rule_reason}`)
+  if (result.model_reason) parts.push(`Yapay zeka değerlendirmesi: ${result.model_reason}`)
+  return parts.length ? parts.join('\n\n') : null
 }
 
 /** WhatsApp'ta kişisel numaradan düğme gönderilemediği için seçenekler numarayla sorulur. */
@@ -171,25 +201,18 @@ export function formatResult(result, { voice = false, imageCheck = false } = {})
   const title = result.status === 'done' ? TITLES[result.level] : undefined
   if (!title) throw new Error('tanınmayan cevap')
 
-  const parts = []
-  const explanation = result.explanation ?? ''
-  if (result.level === 'no_known_threat') {
-    // Motorun açıklaması aynı cümleyle başlıyorsa başlık tekrar edilmez.
-    if (explanation.startsWith('Bilinen tehdit bulunamadı')) parts.push(`🔵 ${explanation}`)
-    else parts.push(title, 'Yine de dikkatli olun.', explanation)
-    if (voice) {
-      parts.push(
-        'Ses yanlış anlaşılmış olabilir. Olanları yazarak da kontrol edin. ' +
-          'Para, altın ya da kod isteniyorsa vermeyin.',
-      )
-    }
-  } else {
-    parts.push(title, explanation)
-    if (result.rule_reason) parts.push(`Kural kontrolü: ${result.rule_reason}`)
-    if (result.model_reason) parts.push(`Yapay zeka değerlendirmesi: ${result.model_reason}`)
+  // Üstte renk çubuğu, seviye ve tek cümle; uzun açıklama istenirse ayrı mesajla gelir.
+  const head = [BARS[result.level].repeat(5), title, summaryOf(result)].filter(Boolean).join('\n')
+  const parts = [head]
+  if (result.level === 'no_known_threat' && voice) {
+    parts.push(
+      'Ses yanlış anlaşılmış olabilir. Olanları yazarak da kontrol edin. ' +
+        'Para, altın ya da kod isteniyorsa vermeyin.',
+    )
   }
   if (result.model_failed) {
     parts.push('Eksik kontrol: Yapay zeka değerlendirmesi çalışmadı; sonuç eksik olabilir.')
   }
-  return note(parts.filter(Boolean).join('\n\n'))
+  if (formatDetails(result)) parts.push(WHY_HINT)
+  return note(parts.join('\n\n'))
 }

@@ -72,6 +72,7 @@ API olmadan denemek için `KALKAN_REGISTRY=kayitlar.json` (örnek: `kayitlar.exa
 - **Yüksek risk** özeti yöneticiye kendiliğinden gider ve kişiye söylenir. **Şüpheli** sonuçta önce "paylaşalım mı?" diye sorulur; cevapsız kalırsa paylaşılmaz. Kurucuya sorulmaz.
 - API'ye yalnızca seviye, kural kimlikleri ve göstergeler (alan adı, IBAN, telefon; API özetini saklar) gider. Mesaj ve model gerekçesi gitmez.
 - Motor `ai_image_guess` derse cevaba "Bu görsel yapay zekayla üretilmiş olabilir. Bu bir tahmindir." eklenir; seviyeyi değiştirmez.
+- Sonuç tek bakışta okunur: üstte renk çubuğu (🟥 yüksek risk, 🟨 şüpheli, 🟦 bilinen tehdit bulunamadı), seviye ve "ne yapmalı" cümlesi. Yeşil kullanılmaz. Uzun açıklama ve gerekçeler ilk mesajda yoktur: kişi `?` (ya da `neden`) yazarsa ayrı mesajla gelir. Bu metin yalnızca bellekte, 10 dakika tutulur; başka bir mesaj gelince bırakılır.
 - Motor hata verirse ya da cevap tanınmazsa seviye söylenmez.
 - Cevapta IBAN maskelenir, `.gov.tr` dışındaki adresler tıklanamaz yazılır (`ornek[.]com`).
 

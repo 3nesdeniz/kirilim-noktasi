@@ -2,11 +2,12 @@
 // Ham mesaj yalnızca bellekte, "kim gönderdi?" cevabı beklenirken tutulur; diske ve loga yazılmaz.
 import { errorCode } from './backend.js'
 import {
-  compose, FAILED, formatResult, imageOnlyReply, isStop, NOT_DONE, NOT_SHARED, parseClaim, parseConsent, parseImageChoice,
+  compose, FAILED, formatDetails, formatResult, imageOnlyReply, isStop, isWhy, NOT_DONE, NOT_SHARED, parseClaim, parseConsent, parseImageChoice,
   questionFor, sharedNotice, STOPPED, UNSUPPORTED, WELCOME, WORKING,
 } from './replies.js'
 
 const ANSWER_TIMEOUT_MS = 10 * 60_000
+const DETAILS_TTL_MS = 10 * 60_000 // "?" ile istenebilen açıklama bu kadar süre bellekte kalır
 
 /**
  * members: koruma grubu API'si (backend.js). Dosya kipinde null: davet, KAPAT ve olay kaydı yoktur.
@@ -14,12 +15,29 @@ const ANSWER_TIMEOUT_MS = 10 * 60_000
  * yazılı soru gider. retirePolls(phone): bu kişiye sorulmuş anketleri etkisiz kılar (silmez).
  */
 export function createBot({
-  analyze, send, members = null, poll = null, retirePolls = () => {}, timeoutMs = ANSWER_TIMEOUT_MS, log = () => {},
+  analyze, send, members = null, poll = null, retirePolls = () => {}, timeoutMs = ANSWER_TIMEOUT_MS,
+  detailsTtlMs = DETAILS_TTL_MS, log = () => {},
 }) {
   // telefon -> beklenen cevap: { request } "kim gönderdi?", { request, ask: 'image' } "fotoğrafı nasıl
   // kontrol edeyim?", { report, member } "özet paylaşılsın mı?"
   const pending = new Map()
   const queues = new Map() // telefon -> son iş; aynı kişinin mesajları sırayla işlenir
+  // telefon -> { text, timer }: son sonucun uzun açıklaması. Yalnızca bellekte, kısa süre; "?" ile istenir.
+  const details = new Map()
+
+  function forgetDetails(phone) {
+    clearTimeout(details.get(phone)?.timer)
+    details.delete(phone)
+  }
+
+  function rememberDetails(phone, result) {
+    forgetDetails(phone)
+    const text = result.status === 'done' ? formatDetails(result) : null
+    if (!text) return
+    const timer = setTimeout(() => details.delete(phone), detailsTtlMs)
+    timer.unref?.()
+    details.set(phone, { text, timer })
+  }
 
   const inOrder = (phone, task) => {
     const next = (queues.get(phone) ?? Promise.resolve())
@@ -104,6 +122,7 @@ export function createBot({
       return say(phone, FAILED) // arıza bir karar değildir
     }
     await say(phone, reply)
+    rememberDetails(phone, result)
     await report(phone, request.member, result)
   }
 
@@ -214,6 +233,10 @@ export function createBot({
     const typed = incoming.type === 'text' && incoming.forwarded === 'no' ? incoming.content : null
     if (member?.consent === 'pending') return consent(phone, member, typed)
     if (members && member?.memberId && typed && isStop(typed)) return stop(phone, member)
+
+    // "?" son sonucun uzun açıklamasını ister; başka bir mesaj gelirse eski açıklama bırakılır.
+    if (typed && isWhy(typed) && details.has(phone)) return say(phone, details.get(phone).text)
+    forgetDetails(phone)
 
     const waiting = pending.get(phone)
     if (waiting && typed !== null) {
