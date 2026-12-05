@@ -248,6 +248,8 @@ Explainer çıktısında "güvenli" kelimesi yasaktır (regex + yeniden deneme).
 
 Hash anonimleştirme değildir; IBAN ve numara hash'i kişisel veri gibi korunur.
 
+**Uygulama (demo, `bank/`):** liste her banka için ayrı anahtarla HMAC-SHA256 hash'lenir ve imzalanır; tablo `liste.py` içinde `exportable` olarak kodlanmıştır, bilinmeyen kaynak listeye girmez. İmaj imza bozuksa ya da liste yoksa `503` döner, "bildirim yok" demez. Müşteriye grup sayısı ve eşik gösterilmez, IBAN maskeli döner. Ayrıntı: [`../bank/README.md`](../bank/README.md).
+
 ## 12. Demo senaryosu (yaklaşık 90 sn)
 
 Yönetici uygulaması (telefon ya da emülatör), WhatsApp simülatörü, gerçek arka uç ve temsilî banka ekranı. Gerçek WhatsApp numarası ikincil, 60 sn kayıtlı video yedek.
@@ -295,7 +297,7 @@ Zaman kalırsa: sahte PTT linki ya da zararsız bir mesaj.
 2. Kural motoru, seviye önerisi şeması, birleştirme tablosu (kod olarak).
 3. Yönetici uygulaması: kişi ekle ve rıza, olay listesi, anlık bildirim (olmazsa uygulama içi canlı güncelleme), "ARIYOR".
 4. WhatsApp simülatörü; test numarası ve 5 alıcı.
-5. Temsilî banka gönderim ekranı ve sorgu imajı (konteyner, hash kıyaslaması, sentetik liste).
+5. Temsilî banka gönderim ekranı ve sorgu imajı (konteyner, hash kıyaslaması, sentetik liste). `bank/` içinde yapıldı.
 6. Resmî alan adı beyaz listesi ve senaryo kartları.
 
 ## Açık teknik kararlar
@@ -306,5 +308,6 @@ Zaman kalırsa: sahte PTT linki ya da zararsız bir mesaj.
 - Kural motoru ayrıntıları: seviye mi puan mı, R11 eşiği.
 - "Tanımadığım numara + link → KIRMIZI" kuralı, resmî alan adından gelen linkte uygulanmıyor (**öneri**, test setindeki #40 ile ölçüldü: resmî `gib.gov.tr` linki yanlış KIRMIZI alıyordu). Para isteği varsa uygulanır. Takım onayı bekliyor.
 - Listede olmayan ama listedeki zararlı adrese çok benzeyen link için kural olacak mı (öneri: en az SARI).
+- Sorgu imajı: listenin imzası (demo HMAC; üretimde asimetrik imza **önerilir**), listeyi bankaya ulaştırma yolu (dosya ya da .NET API) ve imajın veritabanı. Demo Python/FastAPI'dir; üretim dili açık.
 - Kurulumda otomatik davet, link/QR ya da ikisi birden.
 - Uygulamadaki "kontrol et" özelliği demoya girecek mi.

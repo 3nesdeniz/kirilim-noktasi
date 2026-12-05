@@ -18,7 +18,7 @@ Bankalar için ayrıca, para gönderimi anında bankanın kendi veri merkezinde 
 
 ## Durum
 
-Geliştirme aşamasında. Karar motorunun iskeleti [`engine/`](engine/) klasöründedir: karar ağacı, kurallar ve OpenRouter model çağrıları yazıldı ve sentetik örneklerle denendi; doğruluk ölçümü henüz yapılmadı. Teknik tanım: [`docs/mimari.md`](docs/mimari.md).
+Geliştirme aşamasında. Karar motorunun iskeleti [`engine/`](engine/) klasöründedir: karar ağacı, kurallar ve OpenRouter model çağrıları yazıldı ve sentetik örneklerle denendi; doğruluk ölçümü henüz yapılmadı. Bankanın sorgu imajı ve temsilî gönderim ekranı [`bank/`](bank/) klasöründedir (sentetik veriyle çalışır). Teknik tanım: [`docs/mimari.md`](docs/mimari.md).
 
 ## Model Usage
 

@@ -1,0 +1,6 @@
+{
+  "alicilar": [
+    {"etiket": "Bildirimli alıcı", "tur": "iban", "deger": "TR36 0000 0000 0000 0000 0001 01", "ad": "Örnek Alıcı A"},
+    {"etiket": "Bildirimsiz alıcı", "tur": "iban", "deger": "TR68 0000 0000 0000 0000 0001 07", "ad": "Örnek Alıcı B"}
+  ]
+}
