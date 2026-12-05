@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../account/account.dart';
+import '../api/group_actions.dart';
 import '../widgets/step_page.dart';
 import 'event_tile.dart';
 
@@ -22,6 +23,20 @@ class EventPage extends StatefulWidget {
 }
 
 class _EventPageState extends State<EventPage> {
+  bool _busy = false;
+
+  Future<void> _markCalling() async {
+    final actions = GroupActions.of(context, widget.account);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await actions.markCalling(widget.event, by: widget.viewer);
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -96,9 +111,7 @@ class _EventPageState extends State<EventPage> {
             )
           else
             FilledButton.icon(
-              onPressed: () => setState(
-                () => widget.account.markCalling(event, by: widget.viewer),
-              ),
+              onPressed: _busy ? null : _markCalling,
               icon: const Icon(Icons.call_rounded),
               label: const Text('ARIYOR'),
             ),

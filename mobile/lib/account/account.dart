@@ -46,8 +46,11 @@ class Person {
     required this.phone,
     this.role = Role.protectedPerson,
     this.approved = false,
+    this.id,
   });
 
+  /// Sunucudaki kimlik; yalnızca sunucuya bağlıyken dolu.
+  final String? id;
   String name;
   final String phone;
   Role role;
@@ -71,6 +74,7 @@ enum AlertLevel {
 /// Ham mesaj hiçbir zaman taşınmaz.
 class GroupEvent {
   GroupEvent({
+    this.id,
     required this.phone,
     required this.who,
     required this.when,
@@ -81,6 +85,9 @@ class GroupEvent {
     this.actorPhone,
     this.actor,
   });
+
+  /// Sunucudaki kimlik; yalnızca sunucuya bağlıyken dolu.
+  final String? id;
 
   /// Olayın ait olduğu kişi.
   final String phone;
@@ -127,13 +134,15 @@ class Declaration {
   const Declaration({
     required this.by,
     required this.name,
-    required this.phone,
+    required this.phoneEnding,
     required this.when,
   });
 
   final String by;
   final String name;
-  final String phone;
+
+  /// Numaranın son iki hanesi; tamamı gösterilmez.
+  final String phoneEnding;
   final DateTime when;
 }
 
@@ -242,7 +251,7 @@ class Account {
       Declaration(
         by: nameOf(by),
         name: person.displayName,
-        phone: person.phone,
+        phoneEnding: person.phone.substring(8),
         when: DateTime.now(),
       ),
     );
@@ -445,8 +454,12 @@ class AccountStore {
     );
 
     final joined = ago(const Duration(days: 4));
-    Declaration declared(String phone, String name) =>
-        Declaration(by: 'Mehmet', name: name, phone: phone, when: joined);
+    Declaration declared(String phone, String name) => Declaration(
+      by: 'Mehmet',
+      name: name,
+      phoneEnding: phone.substring(8),
+      when: joined,
+    );
 
     return Account(phone: previewRegisteredPhone, name: 'Mehmet')
       ..agreements.addAll([

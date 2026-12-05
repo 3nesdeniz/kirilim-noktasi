@@ -111,6 +111,8 @@ class CheckResult {
     this.listedAddresses = const [],
     this.modelFailed = false,
     this.extraction,
+    this.ruleIds = const [],
+    this.indicators = const {},
   });
 
   /// Tanınmayan ya da eksik cevap hata sayılır; asla "tehdit yok" varsayılmaz.
@@ -150,8 +152,24 @@ class CheckResult {
       ],
       modelFailed: json['model_failed'] == true,
       extraction: extraction,
+      ruleIds: [
+        for (final id in (json['rule_ids'] as List? ?? const []))
+          if (id is String) id,
+      ],
+      indicators: _indicatorsOf(json['indicators']),
     );
   }
+
+  /// `{domains, ibans, phones}`; beklenmeyen biçim boş sayılır.
+  static Map<String, List<String>> _indicatorsOf(Object? raw) => {
+    if (raw is Map)
+      for (final entry in raw.entries)
+        if (entry.key is String && entry.value is List)
+          entry.key as String: [
+            for (final value in entry.value as List)
+              if (value is String) value,
+          ],
+  };
 
   final CheckStatus status;
   final CheckLevel? level;
@@ -168,6 +186,12 @@ class CheckResult {
 
   /// İkinci çağrıda olduğu gibi geri gönderilir; ekranda gösterilmez.
   final Map<String, dynamic>? extraction;
+
+  /// Sonucu doğuran kural kimlikleri; olay özetine yazılır, gösterilmez.
+  final List<String> ruleIds;
+
+  /// Mesajda bulunan alan adı, IBAN ve numaralar; yalnızca olay özeti için.
+  final Map<String, List<String>> indicators;
 }
 
 class CheckException implements Exception {
@@ -188,7 +212,7 @@ abstract interface class MessageChecker {
 }
 
 class HttpMessageChecker implements MessageChecker {
-  HttpMessageChecker({Uri? baseUrl})
+  HttpMessageChecker({Uri? baseUrl, this.token})
     : baseUrl =
           baseUrl ??
           Uri.parse(
@@ -200,6 +224,10 @@ class HttpMessageChecker implements MessageChecker {
           );
 
   final Uri baseUrl;
+
+  /// Sunucuya girişten sonraki anahtar; giriş yoksa ya da motora doğrudan
+  /// bağlanılıyorsa null.
+  final String? Function()? token;
 
   /// Model bazen bir dakikayı aşıyor.
   static const _timeout = Duration(seconds: 120);
@@ -215,6 +243,9 @@ class HttpMessageChecker implements MessageChecker {
     try {
       final request = await client.postUrl(baseUrl.resolve('/analyze'));
       request.headers.contentType = ContentType.json;
+      if (token?.call() case final token?) {
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      }
       request.add(
         utf8.encode(
           jsonEncode({

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../account/account.dart';
 import '../account/phone.dart';
+import '../api/group_actions.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/step_page.dart';
 import 'event_list.dart';
@@ -41,13 +42,19 @@ class _PersonPageState extends State<PersonPage> {
       action: toAdmin ? 'Yönetici yap' : 'Korunan kişi yap',
     );
     if (!confirmed || !mounted) return;
-    setState(
-      () => widget.account.setRole(
+    final actions = GroupActions.of(context, widget.account);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await actions.setRole(
         person,
         toAdmin ? Role.admin : Role.protectedPerson,
         by: widget.viewer,
-      ),
-    );
+      );
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+      return;
+    }
+    if (mounted) setState(() {});
   }
 
   Future<void> _remove(Person person) async {
@@ -58,8 +65,15 @@ class _PersonPageState extends State<PersonPage> {
       action: 'Gruptan çıkar',
     );
     if (!confirmed || !mounted) return;
-    widget.account.removePerson(person, by: widget.viewer);
-    Navigator.of(context).pop();
+    final actions = GroupActions.of(context, widget.account);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await actions.removePerson(person, by: widget.viewer);
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+      return;
+    }
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override

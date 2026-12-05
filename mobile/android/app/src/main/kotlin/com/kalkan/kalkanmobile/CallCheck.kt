@@ -23,6 +23,7 @@ object CallCheck {
     private const val ENABLED = "enabled"
     private const val API_URL = "api_url"
     private const val SCREEN = "screen"
+    private const val TOKEN = "token"
     private const val CHANNEL = "call_warnings"
     private const val NOTIFICATION_ID = 4101
     private const val TIMEOUT_MS = 4000
@@ -35,6 +36,13 @@ object CallCheck {
     fun setEnabled(context: Context, enabled: Boolean, apiUrl: String? = null) {
         val editor = prefs(context).edit().putBoolean(ENABLED, enabled)
         if (apiUrl != null) editor.putString(API_URL, apiUrl.trimEnd('/'))
+        editor.apply()
+    }
+
+    /** Sunucuya girişten sonraki anahtar. Çıkışta silinir. */
+    fun setToken(context: Context, token: String?) {
+        val editor = prefs(context).edit()
+        if (token.isNullOrEmpty()) editor.remove(TOKEN) else editor.putString(TOKEN, token)
         editor.apply()
     }
 
@@ -93,6 +101,9 @@ object CallCheck {
                 connection.readTimeout = TIMEOUT_MS
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
+                prefs(context).getString(TOKEN, null)?.let {
+                    connection.setRequestProperty("Authorization", "Bearer $it")
+                }
                 connection.outputStream.use {
                     it.write(JSONObject().put("number_sha256", hash).toString().toByteArray())
                 }

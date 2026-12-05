@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../account/account.dart';
 import '../account/phone.dart';
+import '../api/group_actions.dart';
 import '../widgets/step_page.dart';
 
 /// Koruma grubuna kişi ekleme: hem kayıtta hem ana sayfadan açılır.
@@ -34,6 +35,10 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  bool _busy = false;
+
+  /// Sunucunun reddettiği ekleme ya da çıkarmanın nedeni.
+  String? _error;
 
   List<Person> get _people => widget.account.people;
   int? get _limit => widget.account.plan.personLimit;
@@ -63,26 +68,56 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
     return null;
   }
 
-  bool _add() {
-    if (!_formKey.currentState!.validate()) return false;
+  Future<bool> _add() async {
+    if (_busy || !_formKey.currentState!.validate()) return false;
 
     final person = Person(
       name: _name.text.trim(),
       phone: normalizePhone(_phone.text)!,
     );
     FocusScope.of(context).unfocus();
+    final actions = GroupActions.of(context, widget.account);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await actions.addPerson(person, by: widget.viewer);
+    } catch (error) {
+      // Alanlar dolu kalır; kullanıcı düzeltip yeniden dener.
+      if (!mounted) return false;
+      setState(() {
+        _busy = false;
+        _error = errorMessage(error);
+      });
+      return false;
+    }
+    if (!mounted) return true;
     // Alanlar ve rıza kutusu sıradaki kişi için boşalır.
     _formKey.currentState!.reset();
     _name.clear();
     _phone.clear();
-    setState(() => widget.account.addPerson(person, by: widget.viewer));
+    setState(() => _busy = false);
     return true;
   }
 
-  void _finish() {
+  Future<void> _removePerson(Person person) async {
+    final actions = GroupActions.of(context, widget.account);
+    setState(() => _error = null);
+    try {
+      await actions.removePerson(person, by: widget.viewer);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = errorMessage(error));
+      return;
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _finish() async {
     // Numara yazılıp eklenmeden bitirilirse sessizce kaybolmasın.
-    if (!_isFull && _phone.text.trim().isNotEmpty && !_add()) return;
-    widget.onDone(context);
+    if (!_isFull && _phone.text.trim().isNotEmpty && !await _add()) return;
+    if (mounted) widget.onDone(context);
   }
 
   @override
@@ -126,10 +161,7 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
                 trailing: IconButton(
                   tooltip: 'Listeden çıkar',
                   icon: const Icon(Icons.close_rounded),
-                  onPressed: () => setState(
-                    () =>
-                        widget.account.removePerson(person, by: widget.viewer),
-                  ),
+                  onPressed: () => _removePerson(person),
                 ),
               ),
             ),
@@ -220,14 +252,30 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
                         ],
                       ),
                     ),
+                    if (_error case final error?) ...[
+                      const SizedBox(height: 4),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          error,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: colors.error,
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     FilledButton(
-                      onPressed: () {
-                        if (_add() && widget.step == null) {
-                          widget.onDone(context);
-                        }
-                      },
-                      child: const Text('Kişiyi ekle'),
+                      onPressed: _busy
+                          ? null
+                          : () async {
+                              if (await _add() &&
+                                  widget.step == null &&
+                                  context.mounted) {
+                                widget.onDone(context);
+                              }
+                            },
+                      child: Text(_busy ? 'Ekleniyor…' : 'Kişiyi ekle'),
                     ),
                   ],
                 ),
@@ -237,7 +285,7 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
         const SizedBox(height: 12),
         if (widget.step != null)
           TextButton(
-            onPressed: _isOverLimit ? null : _finish,
+            onPressed: _isOverLimit || _busy ? null : _finish,
             style: TextButton.styleFrom(
               minimumSize: const Size(0, 52),
               textStyle: theme.textTheme.titleMedium?.copyWith(

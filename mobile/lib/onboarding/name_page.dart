@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../account/account.dart';
 import '../account/documents.dart';
+import '../api/backend.dart';
+import '../api/group_actions.dart';
 import '../profile/document_page.dart';
 import '../widgets/step_page.dart';
 import 'plan_page.dart';
@@ -34,10 +36,28 @@ class _NamePageState extends State<NamePage> {
     Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page));
   }
 
-  void _continue() {
+  bool _busy = false;
+
+  Future<void> _continue() async {
+    if (_busy) return;
     final nameValid = _formKey.currentState!.validate();
     setState(() => _askAccept = !_accepted);
     if (!nameValid || !_accepted) return;
+
+    // Sunucuya bağlıyken kabul edilen metinler orada da kaydedilir.
+    final actions = GroupActions.of(context, widget.account);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await actions.recordTerms();
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
 
     widget.account.name = _name.text.trim();
     final now = DateTime.now();
@@ -133,7 +153,10 @@ class _NamePageState extends State<NamePage> {
             ),
           ),
         const SizedBox(height: 12),
-        FilledButton(onPressed: _continue, child: const Text('Devam et')),
+        FilledButton(
+          onPressed: _busy ? null : _continue,
+          child: Text(_busy ? 'Kaydediliyor…' : 'Devam et'),
+        ),
       ],
     );
   }

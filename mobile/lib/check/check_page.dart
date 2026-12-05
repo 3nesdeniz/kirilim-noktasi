@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../account/account.dart';
+import '../api/backend.dart';
+import '../api/backend_scope.dart';
 import '../theme/kalkan_theme.dart';
 import '../widgets/step_page.dart';
 import 'check_scope.dart';
@@ -219,6 +222,7 @@ class _CheckPageState extends State<CheckPage> {
   }) async {
     final message = _message!;
     final checker = CheckScope.of(context).checker;
+    final backend = BackendScope.maybeOf(context);
     setState(() {
       _sending = true;
       _retry = null;
@@ -230,6 +234,7 @@ class _CheckPageState extends State<CheckPage> {
         extraction: extraction,
         sender: sender,
       );
+      unawaited(_saveSummary(backend, result));
       if (!mounted) return;
       setState(() {
         _sending = false;
@@ -242,6 +247,29 @@ class _CheckPageState extends State<CheckPage> {
         _sending = false;
         _retry = () => _send(extraction: extraction, sender: sender);
       });
+    }
+  }
+
+  /// Sunucuya bağlıyken yüksek riskli ve şüpheli sonuçların özeti gruba
+  /// yazılır: seviye, kural kimlikleri ve göstergeler. Mesaj gönderilmez;
+  /// “bilinen tehdit bulunamadı” hiç yazılmaz. Yazılamazsa sonuç yine gösterilir.
+  Future<void> _saveSummary(Backend? backend, CheckResult result) async {
+    final level = switch (result.level) {
+      CheckLevel.highRisk => AlertLevel.high,
+      CheckLevel.suspicious => AlertLevel.suspicious,
+      _ => null,
+    };
+    if (backend == null || result.status != CheckStatus.done || level == null) {
+      return;
+    }
+    try {
+      await backend.saveEvent(
+        level: level,
+        ruleIds: result.ruleIds,
+        indicators: result.indicators,
+      );
+    } on ApiException {
+      // Özet kaydı kontrolün sonucunu etkilemez.
     }
   }
 

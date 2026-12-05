@@ -87,7 +87,7 @@ class ConsentsPage extends StatelessWidget {
           Text('Henüz beyan yok.', style: theme.textTheme.bodyLarge),
         for (final declaration in account.declarations.reversed)
           row('${declaration.name} için beyan', [
-            '+90 ••• ••• •• ${declaration.phone.substring(8)}',
+            '+90 ••• ••• •• ${declaration.phoneEnding}',
             '${declaration.by}, ${eventTime(declaration.when)}',
           ]),
       ],

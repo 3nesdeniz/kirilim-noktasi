@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../account/account.dart';
 import '../account/phone.dart';
+import '../api/backend.dart';
+import '../api/backend_scope.dart';
 import '../theme/kalkan_theme.dart';
 import '../widgets/kalkan_brand.dart';
 import 'verification_page.dart';
@@ -18,6 +20,7 @@ class WelcomePage extends StatefulWidget {
 class _WelcomePageState extends State<WelcomePage> {
   final _formKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
+  bool _sending = false;
 
   @override
   void dispose() {
@@ -33,11 +36,26 @@ class _WelcomePageState extends State<WelcomePage> {
     return null;
   }
 
-  void _continue() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _continue() async {
+    if (_sending || !_formKey.currentState!.validate()) return;
 
     final phone = normalizePhone(_phoneController.text)!;
     FocusScope.of(context).unfocus();
+    final backend = BackendScope.maybeOf(context);
+    if (backend != null) {
+      setState(() => _sending = true);
+      try {
+        await backend.requestCode(phone);
+      } on ApiException catch (error) {
+        if (!mounted) return;
+        setState(() => _sending = false);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _sending = false);
+    }
     Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) =>
@@ -153,8 +171,10 @@ class _WelcomePageState extends State<WelcomePage> {
                             ),
                             const SizedBox(height: 14),
                             FilledButton(
-                              onPressed: _continue,
-                              child: const Text('Devam et'),
+                              onPressed: _sending ? null : _continue,
+                              child: Text(
+                                _sending ? 'Kod isteniyor…' : 'Devam et',
+                              ),
                             ),
                           ],
                         ),

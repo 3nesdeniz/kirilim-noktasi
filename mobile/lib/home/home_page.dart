@@ -1,7 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../account/account.dart';
+import '../api/backend.dart';
+import '../api/backend_scope.dart';
+import '../api/group_actions.dart';
+import '../api/session.dart';
 import '../calls/call_check_page.dart';
 import '../check/check_page.dart';
 import '../people/add_people_page.dart';
@@ -39,16 +45,50 @@ class _HomePageState extends State<HomePage> {
   // Şimdilik yalnızca ekranda tutulur; anlık bildirim henüz bağlı değil.
   bool _alertNotifications = false;
 
+  /// Sunucuya bağlıyken yeni uyarılar için yoklama. Anlık bildirim yok.
+  Timer? _poll;
+  static const _pollEvery = Duration(seconds: 15);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_poll == null && BackendScope.maybeOf(context) != null) {
+      _poll = Timer.periodic(_pollEvery, (_) => _refreshEvents());
+    }
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refreshEvents() async {
+    if (!mounted) return;
+    try {
+      if (await GroupActions.of(context, widget.account).pollEvents() &&
+          mounted) {
+        setState(() {});
+      }
+    } on ApiException catch (error) {
+      // Ağ kesintisi sessiz geçer; oturum bittiyse yeniden girişe dönülür.
+      if (error.isUnauthorized && mounted) _signOut();
+    }
+  }
+
   Future<void> _open(Widget page) async {
     await Navigator.of(context)
         .push<void>(MaterialPageRoute(builder: (_) => page));
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    _refreshEvents();
   }
 
   void _openCheck() => _open(const CheckPage());
 
   void _signOut() {
     final accounts = widget.accounts;
+    unawaited(endSession(context));
     Navigator.of(context).pushAndRemoveUntil<void>(
       MaterialPageRoute(builder: (_) => WelcomePage(accounts: accounts)),
       (_) => false,
@@ -56,13 +96,26 @@ class _HomePageState extends State<HomePage> {
   }
 
   /// Kurucu hesabını siler; yönetici yalnızca gruptan ayrılır.
-  void _delete() {
-    if (widget.viewer == widget.account.phone) {
-      widget.accounts.delete(widget.account.phone);
-    } else {
-      widget.account.leave(widget.viewer);
+  Future<void> _delete() async {
+    if (BackendScope.maybeOf(context) == null) {
+      if (widget.viewer == widget.account.phone) {
+        widget.accounts.delete(widget.account.phone);
+      } else {
+        widget.account.leave(widget.viewer);
+      }
+      _signOut();
+      return;
     }
-    _signOut();
+
+    final actions = GroupActions.of(context, widget.account);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await actions.leaveOrDelete(widget.viewer);
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+      return;
+    }
+    if (mounted) _signOut();
   }
 
   void _openPeople() =>

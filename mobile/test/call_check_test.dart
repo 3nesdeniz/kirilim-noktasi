@@ -26,6 +26,11 @@ class FakeCallCheck implements CallCheck {
   @override
   Future<bool> setShowsScreen(bool value) async =>
       screen = value && grantScreen;
+
+  String? token;
+
+  @override
+  Future<void> setToken(String? token) async => this.token = token;
 }
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {

@@ -32,6 +32,10 @@ class MainActivity : FlutterActivity() {
                         CallCheck.setEnabled(this, false)
                         result.success(null)
                     }
+                    "setToken" -> {
+                        CallCheck.setToken(this, call.argument<String>("token"))
+                        result.success(null)
+                    }
                     "showsScreen" -> result.success(CallCheck.showsScreen(this))
                     "setShowsScreen" ->
                         setShowsScreen(call.argument<Boolean>("value") == true, result)

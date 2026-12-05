@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../account/account.dart';
+import '../api/backend.dart';
+import '../api/backend_scope.dart';
+import '../api/remote_account.dart';
+import '../check/check_scope.dart';
 import '../corporate/corporate_home.dart';
 import '../home/home_page.dart';
 import '../onboarding/name_page.dart';
@@ -21,41 +25,105 @@ class VerificationPage extends StatefulWidget {
 }
 
 class _VerificationPageState extends State<VerificationPage> {
+  /// Sunucu yokken (önizleme kipi) geçerli olan deneme kodu.
   static const _previewCode = '123456';
   final _formKey = GlobalKey<FormState>();
+  final _code = TextEditingController();
+  bool _busy = false;
+
+  /// Sunucunun reddettiği kodun nedeni; kullanıcı yazınca silinir.
+  String? _serverError;
+
+  /// Korunan kişi numarasıyla girilirse uygulama görünümü yoktur.
+  String? _notice;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
 
   String? _validateCode(String? input) {
     if (input?.length != _previewCode.length) return '6 haneli kodu girin.';
-    if (input != _previewCode) return 'Kod yanlış. Tekrar deneyin.';
+    if (_serverError != null) return _serverError;
+    if (BackendScope.maybeOf(context) == null && input != _previewCode) {
+      return 'Kod yanlış. Tekrar deneyin.';
+    }
     return null;
   }
 
-  void _verify() {
-    if (!_formKey.currentState!.validate()) return;
+  Widget _homeFor(Account account, String viewer) =>
+      account.isCorporate && account.organization != null
+      ? CorporateHome(accounts: widget.accounts, account: account)
+      : HomePage(accounts: widget.accounts, account: account, viewer: viewer);
+
+  void _open(Widget page) => Navigator.of(context).pushAndRemoveUntil<void>(
+    MaterialPageRoute(builder: (_) => page),
+    (_) => false,
+  );
+
+  Future<void> _verify() async {
+    if (_busy || !_formKey.currentState!.validate()) return;
 
     FocusScope.of(context).unfocus();
-    // Kayıtlı numara ana sayfaya, yeni numara kayıt adımlarına gider.
-    final session = widget.accounts.find(widget.phone);
-    Navigator.of(context).pushAndRemoveUntil<void>(
-      MaterialPageRoute(
-        builder: (_) => session != null
-            ? (session.account.isCorporate
-                  ? CorporateHome(
-                      accounts: widget.accounts,
-                      account: session.account,
-                    )
-                  : HomePage(
-                      accounts: widget.accounts,
-                      account: session.account,
-                      viewer: session.viewer,
-                    ))
+    final backend = BackendScope.maybeOf(context);
+    if (backend == null) {
+      // Kayıtlı numara ana sayfaya, yeni numara kayıt adımlarına gider.
+      final session = widget.accounts.find(widget.phone);
+      _open(
+        session != null
+            ? _homeFor(session.account, session.viewer)
             : NamePage(
                 accounts: widget.accounts,
                 account: Account(phone: widget.phone),
               ),
-      ),
-      (_) => false,
-    );
+      );
+      return;
+    }
+
+    final callCheck = CheckScope.of(context).callCheck;
+    setState(() {
+      _busy = true;
+      _notice = null;
+    });
+    try {
+      final login = await backend.verify(widget.phone, _code.text);
+      // Arama sırasında numara sorgusu da bu anahtarla gider.
+      await callCheck.setToken(login.token);
+
+      if (login.role == 'protected') {
+        await backend.logout();
+        await callCheck.setToken(null);
+        if (!mounted) return;
+        setState(() {
+          _busy = false;
+          _notice =
+              'Bu numara korunan kişi olarak kayıtlı. Uygulama kurmanız '
+              'gerekmez; şüpheli mesajı WhatsApp’tan kontrol ettirebilirsiniz.';
+        });
+        return;
+      }
+
+      final account = login.role == null
+          ? null
+          : await RemoteAccount(backend).load();
+      if (!mounted) return;
+      _open(
+        account == null
+            ? NamePage(
+                accounts: widget.accounts,
+                account: Account(phone: widget.phone),
+              )
+            : _homeFor(account, widget.phone),
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _serverError = error.message;
+      });
+      _formKey.currentState!.validate();
+    }
   }
 
   @override
@@ -137,22 +205,35 @@ class _VerificationPageState extends State<VerificationPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text.rich(
-                              const TextSpan(
-                                text: 'Deneme kodu ',
-                                children: [
-                                  TextSpan(
-                                    text: _previewCode,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
+                            if (BackendScope.maybeOf(context) == null)
+                              Text.rich(
+                                const TextSpan(
+                                  text: 'Deneme kodu ',
+                                  children: [
+                                    TextSpan(
+                                      text: _previewCode,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
+                                style: theme.textTheme.bodyMedium,
+                              )
+                            else
+                              Text(
+                                'Deneme sürümünde SMS gönderilmez. Kodu '
+                                'demoyu hazırlayan kişiden alın.',
+                                style: theme.textTheme.bodyMedium,
                               ),
-                              style: theme.textTheme.bodyMedium,
-                            ),
                             const SizedBox(height: 14),
                             TextFormField(
+                              controller: _code,
+                              onChanged: (_) {
+                                if (_serverError != null) {
+                                  setState(() => _serverError = null);
+                                }
+                              },
                               keyboardType: TextInputType.number,
                               textInputAction: TextInputAction.done,
                               inputFormatters: [
@@ -171,9 +252,19 @@ class _VerificationPageState extends State<VerificationPage> {
                             ),
                             const SizedBox(height: 14),
                             FilledButton(
-                              onPressed: _verify,
-                              child: const Text('Doğrula'),
+                              onPressed: _busy ? null : _verify,
+                              child: Text(_busy ? 'Doğrulanıyor…' : 'Doğrula'),
                             ),
+                            if (_notice case final notice?) ...[
+                              const SizedBox(height: 14),
+                              Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  notice,
+                                  style: theme.textTheme.bodyLarge,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

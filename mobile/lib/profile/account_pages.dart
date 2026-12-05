@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../account/account.dart';
+import '../api/group_actions.dart';
 import '../onboarding/plan_choices.dart';
 import '../widgets/step_page.dart';
 
@@ -27,10 +28,17 @@ class _EditNamePageState extends State<EditNamePage> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    widget.account.rename(widget.viewer, _name.text.trim());
-    Navigator.of(context).pop();
+    final actions = GroupActions.of(context, widget.account);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await actions.rename(widget.viewer, _name.text.trim());
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+      return;
+    }
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -79,6 +87,18 @@ class ChangePlanPage extends StatefulWidget {
 class _ChangePlanPageState extends State<ChangePlanPage> {
   late Plan _selected = widget.account.plan;
 
+  Future<void> _save() async {
+    final actions = GroupActions.of(context, widget.account);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await actions.setPlan(_selected, by: widget.viewer);
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(errorMessage(error))));
+      return;
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -112,12 +132,7 @@ class _ChangePlanPageState extends State<ChangePlanPage> {
         ],
         const SizedBox(height: 20),
         FilledButton(
-          onPressed: fits
-              ? () {
-                  widget.account.setPlan(_selected, by: widget.viewer);
-                  Navigator.of(context).pop();
-                }
-              : null,
+          onPressed: fits ? _save : null,
           child: const Text('Kaydet'),
         ),
       ],

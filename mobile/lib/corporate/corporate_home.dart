@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../account/account.dart';
+import '../api/session.dart';
 import '../check/check_page.dart';
 import '../home/all_features.dart';
 import '../home/home_hero.dart';
@@ -49,6 +52,7 @@ class _CorporateHomeState extends State<CorporateHome> {
 
   void _signOut() {
     final accounts = widget.accounts;
+    unawaited(endSession(context));
     Navigator.of(context).pushAndRemoveUntil<void>(
       MaterialPageRoute(builder: (_) => WelcomePage(accounts: accounts)),
       (_) => false,

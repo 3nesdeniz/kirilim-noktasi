@@ -4,12 +4,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'account/account.dart';
+import 'api/backend.dart';
+import 'api/backend_scope.dart';
 import 'calls/call_check.dart';
 import 'check/check_scope.dart';
 import 'check/message_checker.dart';
 import 'check/voice_recorder.dart';
 import 'theme/kalkan_theme.dart';
 import 'welcome/welcome_page.dart';
+
+/// Boş değilse uygulama bu API’ye bağlanır (ör. http://127.0.0.1:5080).
+const _backendUrl = String.fromEnvironment('KALKAN_BACKEND_URL');
 
 void main() {
   LicenseRegistry.addLicense(() async* {
@@ -24,12 +29,17 @@ void main() {
 class KalkanApp extends StatefulWidget {
   const KalkanApp({
     super.key,
+    this.backend,
     this.checker,
     this.pickScreenshot,
     this.pickAudio,
     this.callCheck,
     this.recorder,
   });
+
+  /// Boşsa `KALKAN_BACKEND_URL` tanımlıysa o adres kullanılır; o da yoksa
+  /// uygulama önizleme kipindedir ve kayıtlar yalnızca bellekte durur.
+  final Backend? backend;
 
   /// Boşsa gerçek servis, galeri ve dosya seçici kullanılır.
   final MessageChecker? checker;
@@ -44,7 +54,19 @@ class KalkanApp extends StatefulWidget {
 
 class _KalkanAppState extends State<KalkanApp> {
   final _accounts = AccountStore();
-  late final _checker = widget.checker ?? HttpMessageChecker();
+  late final Backend? _backend =
+      widget.backend ??
+      (_backendUrl.isEmpty
+          ? null
+          : HttpBackend(baseUrl: Uri.parse(_backendUrl)));
+  late final _checker =
+      widget.checker ??
+      (_backend == null
+          ? HttpMessageChecker()
+          : HttpMessageChecker(
+              baseUrl: _backend.baseUrl,
+              token: () => _backend.token,
+            ));
   late final _recorder = widget.recorder ?? MicRecorder();
 
   @override
@@ -62,13 +84,18 @@ class _KalkanAppState extends State<KalkanApp> {
       ),
       home: WelcomePage(accounts: _accounts),
     );
-    return CheckScope(
-      checker: _checker,
-      pickScreenshot: widget.pickScreenshot ?? pickScreenshotFromGallery,
-      pickAudio: widget.pickAudio ?? pickAudioFile,
-      callCheck: widget.callCheck ?? const PlatformCallCheck(),
-      recorder: _recorder,
-      child: app,
+    return BackendScope(
+      backend: _backend,
+      child: CheckScope(
+        checker: _checker,
+        pickScreenshot: widget.pickScreenshot ?? pickScreenshotFromGallery,
+        pickAudio: widget.pickAudio ?? pickAudioFile,
+        callCheck:
+            widget.callCheck ??
+            PlatformCallCheck(apiUrl: _backend?.baseUrl.toString()),
+        recorder: _recorder,
+        child: app,
+      ),
     );
   }
 }

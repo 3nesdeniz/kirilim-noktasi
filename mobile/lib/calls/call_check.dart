@@ -18,10 +18,14 @@ abstract interface class CallCheck {
 
   /// Açarken gerekirse Android’den izin ister; son durumu döner.
   Future<bool> setShowsScreen(bool value);
+
+  /// Sunucuya girişten sonraki anahtar; arama sırasında numara sorgusuna
+  /// eklenir. Çıkışta null verilir ve silinir.
+  Future<void> setToken(String? token);
 }
 
 class PlatformCallCheck implements CallCheck {
-  const PlatformCallCheck();
+  const PlatformCallCheck({this.apiUrl});
 
   static const _channel = MethodChannel('kalkan/call_check');
 
@@ -30,6 +34,9 @@ class PlatformCallCheck implements CallCheck {
     'KALKAN_NUMBERS_URL',
     defaultValue: 'http://10.0.2.2:8001',
   );
+
+  /// Numara sorgusunun gideceği API; boşsa geliştirme sunucusu.
+  final String? apiUrl;
 
   @override
   Future<CallCheckState> state() async {
@@ -48,7 +55,7 @@ class PlatformCallCheck implements CallCheck {
   Future<bool> enable() async {
     try {
       final granted = await _channel.invokeMethod<bool>('enable', {
-        'apiUrl': _numbersUrl,
+        'apiUrl': apiUrl ?? _numbersUrl,
       });
       return granted ?? false;
     } on PlatformException {
@@ -58,6 +65,17 @@ class PlatformCallCheck implements CallCheck {
 
   @override
   Future<void> disable() => _channel.invokeMethod<void>('disable');
+
+  @override
+  Future<void> setToken(String? token) async {
+    try {
+      await _channel.invokeMethod<void>('setToken', {'token': token});
+    } on MissingPluginException {
+      // Android dışında arama kontrolü yok.
+    } on PlatformException {
+      // Anahtar yazılamazsa sorgu anahtarsız gider, sunucu reddeder.
+    }
+  }
 
   @override
   Future<bool> showsScreen() async =>
