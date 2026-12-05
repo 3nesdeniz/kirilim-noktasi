@@ -33,6 +33,19 @@ response = engine.analyze(AnalyzeRequest(message=Message(content="...")))
 `model_failed: true`: model çıkarımı ya da değerlendirmesi çalışmadı, sonuç yalnızca kurallara dayanıyor.
 Anahtar, kredi ya da model ayarı hatalıysa sonuç dönmez, `ModelConfigError` fırlatılır.
 
+## HTTP ucu
+
+```
+uv run uvicorn kalkan.server:app --port 8000
+```
+
+| Uç | Görev |
+|---|---|
+| `POST /analyze` | `AnalyzeRequest` alır, `AnalyzeResponse` döner. İki aşamalı akış yukarıdaki gibi: önce `needs_sender`, sonra `extraction` ve `sender_claim` ile `done` |
+| `GET /health` | `{"status": "ok"}` |
+
+Anahtar, kredi ya da model ayarı hatalıysa `503` ve `{"error": "model_config"}` döner; bu bir karar değildir, .NET API hata olarak ele almalıdır. Geçersiz istek `422` döner. Mesaj içeriği loglanmaz.
+
 ## Testler
 
 ```
@@ -48,6 +61,7 @@ uv run pytest -m live    # gerçek model ve kaynaklar, kredi harcar, yaklaşık 
 |---|---|
 | `kalkan/engine.py` | Gerçek model ve kaynaklarla motoru kurar |
 | `kalkan/graph.py` | Karar ağacı: düğümler ve yol seçimleri |
+| `kalkan/server.py` | FastAPI: `POST /analyze`, `GET /health` |
 | `kalkan/openrouter_models.py` | Muse Glimmer ve sesten yazıya çağrıları |
 | `kalkan/prompts.py` | Sistem istemleri |
 | `kalkan/privacy.py` | Modele gitmeden önce maskeleme |
@@ -74,5 +88,4 @@ POST {SIGNALS_API_URL}/internal/signals
 
 ## Motorun kapsamında olmayanlar
 
-- FastAPI `POST /analyze` ucu
 - Telefon anlatımının çok adımlı soru ve geri okuma akışı

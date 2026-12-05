@@ -5,11 +5,13 @@ description = "Dolandırıcılık Kalkanı karar motoru"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "fastapi>=0.165.1",
     "httpx>=0.29.0",
     "langchain-openai>=1.8.7",
     "langgraph>=1.0",
     "pydantic>=2",
     "python-dotenv>=1.2.4",
+    "uvicorn>=0.30",
 ]
 
 [dependency-groups]
