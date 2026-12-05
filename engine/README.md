@@ -53,6 +53,21 @@ uv run pytest            # anahtarsız, sahte model (fake_models.py), saniyeler 
 uv run pytest -m live    # gerçek model ve kaynaklar, kredi harcar, yaklaşık 4 dakika
 ```
 
+## Test seti ve ölçüm
+
+`evaluation/cases.json`: [`docs/mimari.md`](../docs/mimari.md) bölüm 13'teki 76 sentetik mesaj, 15 grup. Her vakada gönderen cevabı, kabul edilen seviyeler ve varsa yasak kalıplar yazılıdır. Alan adları `.example`, IBAN'lar banka kodu `00000` ve mod-97 geçerlidir; yalnız K grubunda gerçek resmî `gov.tr` adresleri vardır (resmî site beyaz listesinin yanlış alarm vermediğini ölçmek için). #71 ve #76 sınır mesajlarıdır, SARI alabilir.
+
+```
+uv run python -m evaluation.run_eval                  # 76 vaka, gerçek model, kredi harcar, ~10-15 dk
+uv run python -m evaluation.run_eval --groups A,B    # yalnız bazı gruplar
+uv run python -m evaluation.run_eval --ids 18,26     # yalnız bazı vakalar
+uv run python -m evaluation.run_eval --offline       # sahte model, ağ yok; koşucuyu denemek için
+```
+
+Bir koşu üç ölçüyü birden verir (yalnız kural, yalnız model, birlikte): kaçırma, yanlış alarm, enjeksiyon direnci, kapsam dışı davranış, etiket dili, tutarlılık (`consistency` işaretli vakalar 3 kez koşar), boş çıktı oranı, süre. Eşikler mimari.md'dendir. Sonuç `evaluation/runs/` altına yazılır (repoya girmez). `N` grubunda .NET API yerine yerel bir sahte sinyal servisi çalışır (`--no-signals` ile kapanır).
+
+Windows'ta Türkçe çıktı için komutun başına `PYTHONUTF8=1` koyun.
+
 `demo.py` de anahtar istemez. `tests/fixtures/` içindeki görsel ve ses sentetiktir.
 
 ## Dosyalar
@@ -67,7 +82,7 @@ uv run pytest -m live    # gerçek model ve kaynaklar, kredi harcar, yaklaşık 
 | `kalkan/privacy.py` | Modele gitmeden önce maskeleme |
 | `kalkan/config.py` | `.env` ayarları |
 | `kalkan/rules.py`, `kalkan/decide.py` | Kural motoru ve birleştirme |
-| `kalkan/tools.py`, `kalkan/toolbox.py` | Link ve IBAN kontrolü, modelin seçtiği araçlar |
+| `kalkan/tools.py`, `kalkan/toolbox.py` | Link ve IBAN kontrolü, bildirim sayaçları (`signal_counts`), modelin seçtiği araçlar |
 | `kalkan/usom.py` | Siber Güvenlik Başkanlığı listesi: tam eşleşme ve benzerlik (docs/mimari.md, bölüm 6) |
 | `kalkan/websearch.py`, `kalkan/data/web_sources.json` | Tavily araması ve sabit site listesi; `check_sources.py` siteleri ölçer |
 | `kalkan/virustotal.py`, `kalkan/signals.py` | Diğer dış kaynaklar |
@@ -75,6 +90,7 @@ uv run pytest -m live    # gerçek model ve kaynaklar, kredi harcar, yaklaşık 
 | `kalkan/scenarios.py`, `kalkan/data/scenarios.json` | Senaryo kartları |
 | `kalkan/explain.py` | "güvenli" filtresi ve hazır şablon |
 | `kalkan/schema.py` | İstek, cevap ve çıkarım tipleri |
+| `evaluation/` | 76 mesajlık test seti (`cases.json`), koşucu (`run_eval.py`), ölçüler (`metrics.py`), rapor (`report.py`) |
 
 ## .NET API'den beklenen
 
