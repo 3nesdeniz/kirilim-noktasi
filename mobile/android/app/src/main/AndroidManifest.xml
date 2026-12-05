@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Arama kontrolü uyarısı. Arama kaydı ya da rehber izni istenmez. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- İsteğe bağlı: arama sırasında uyarı ekranı açmak için. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <application
         android:label="Dolandırıcılık Kalkanı"
         android:name="${applicationName}"
@@ -38,6 +40,13 @@
                 <action android:name="android.telecom.CallScreeningService"/>
             </intent-filter>
         </service>
+        <activity
+            android:name=".CallWarningActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.NoActionBar"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

@@ -12,6 +12,12 @@ abstract interface class CallCheck {
   Future<bool> enable();
 
   Future<void> disable();
+
+  /// Arama sırasında uyarı ekranı da açılıyor mu.
+  Future<bool> showsScreen();
+
+  /// Açarken gerekirse Android’den izin ister; son durumu döner.
+  Future<bool> setShowsScreen(bool value);
 }
 
 class PlatformCallCheck implements CallCheck {
@@ -52,4 +58,20 @@ class PlatformCallCheck implements CallCheck {
 
   @override
   Future<void> disable() => _channel.invokeMethod<void>('disable');
+
+  @override
+  Future<bool> showsScreen() async =>
+      await _channel.invokeMethod<bool>('showsScreen') ?? false;
+
+  @override
+  Future<bool> setShowsScreen(bool value) async {
+    try {
+      final result = await _channel.invokeMethod<bool>('setShowsScreen', {
+        'value': value,
+      });
+      return result ?? false;
+    } on PlatformException {
+      return false;
+    }
+  }
 }

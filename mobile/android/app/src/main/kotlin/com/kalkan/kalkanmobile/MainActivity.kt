@@ -5,13 +5,16 @@ import android.app.NotificationManager
 import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 private const val ROLE_REQUEST = 4102
 private const val NOTIFICATION_REQUEST = 4103
+private const val OVERLAY_REQUEST = 4104
 
 /** Arama kontrolünü açıp kapatan köprü (lib/calls/call_check.dart). */
 class MainActivity : FlutterActivity() {
@@ -29,6 +32,9 @@ class MainActivity : FlutterActivity() {
                         CallCheck.setEnabled(this, false)
                         result.success(null)
                     }
+                    "showsScreen" -> result.success(CallCheck.showsScreen(this))
+                    "setShowsScreen" ->
+                        setShowsScreen(call.argument<Boolean>("value") == true, result)
                     else -> result.notImplemented()
                 }
             }
@@ -51,6 +57,24 @@ class MainActivity : FlutterActivity() {
         roleManager() == null -> "unsupported"
         CallCheck.isEnabled(this) && holdsRole() && canNotify() -> "on"
         else -> "off"
+    }
+
+    /** Uyarı ekranı için gerekirse Android ayarlarında izin istenir. */
+    private fun setShowsScreen(value: Boolean, result: MethodChannel.Result) {
+        if (!value || Settings.canDrawOverlays(this)) {
+            CallCheck.setShowsScreen(this, value)
+            result.success(value)
+            return
+        }
+        if (pending != null) {
+            result.success(false)
+            return
+        }
+        pending = result
+        startActivityForResult(
+            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")),
+            OVERLAY_REQUEST,
+        )
     }
 
     private fun enable(apiUrl: String?, result: MethodChannel.Result) {
@@ -101,5 +125,12 @@ class MainActivity : FlutterActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == ROLE_REQUEST) finishEnable()
+        if (requestCode == OVERLAY_REQUEST) {
+            // Ayar ekranı sonuç döndürmez; iznin kendisine bakılır.
+            val granted = Settings.canDrawOverlays(this)
+            CallCheck.setShowsScreen(this, granted)
+            pending?.success(granted)
+            pending = null
+        }
     }
 }

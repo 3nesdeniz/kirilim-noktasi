@@ -7,6 +7,8 @@ class FakeCallCheck implements CallCheck {
   FakeCallCheck({required this.grant});
 
   bool grant;
+  bool grantScreen = false;
+  bool screen = false;
   bool disabled = false;
 
   @override
@@ -17,6 +19,13 @@ class FakeCallCheck implements CallCheck {
 
   @override
   Future<void> disable() async => disabled = true;
+
+  @override
+  Future<bool> showsScreen() async => screen;
+
+  @override
+  Future<bool> setShowsScreen(bool value) async =>
+      screen = value && grantScreen;
 }
 
 Future<void> tapVisible(WidgetTester tester, Finder finder) async {
@@ -65,6 +74,34 @@ void main() {
     expect(isOn(tester), isFalse);
   });
 
+  testWidgets('the warning screen is offered once call check is on', (
+    tester,
+  ) async {
+    final callCheck = FakeCallCheck(grant: true);
+    await openCallCheck(tester, callCheck);
+    expect(find.text('Uyarı nasıl gelsin?'), findsNothing);
+
+    await tapVisible(tester, find.byType(Switch));
+    final withScreen = find.text('Bildirim ve uyarı ekranı');
+    bool? chosen() => tester
+        .widget<RadioGroup<bool>>(find.byType(RadioGroup<bool>))
+        .groupValue;
+    expect(chosen(), isFalse);
+
+    await tapVisible(tester, withScreen);
+    expect(chosen(), isFalse);
+    expect(
+      find.text('İzin verilmedi. Yalnızca bildirim gelecek.'),
+      findsOneWidget,
+    );
+
+    callCheck.grantScreen = true;
+    await tapVisible(tester, withScreen);
+    expect(chosen(), isTrue);
+    await tapVisible(tester, find.text('Bildirim'));
+    expect(callCheck.screen, isFalse);
+  });
+
   testWidgets('the call check page fits large text', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(360, 700);
@@ -74,6 +111,10 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
     await openCallCheck(tester, FakeCallCheck(grant: true));
+    expect(tester.takeException(), isNull);
+    await tapVisible(tester, find.byType(Switch));
+    await tester.ensureVisible(find.text('Bildirim ve uyarı ekranı'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 }

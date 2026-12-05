@@ -13,6 +13,7 @@ class CallCheckPage extends StatefulWidget {
 
 class _CallCheckPageState extends State<CallCheckPage> {
   CallCheckState? _state;
+  bool _showsScreen = false;
   bool _busy = false;
   String? _message;
 
@@ -25,8 +26,33 @@ class _CallCheckPageState extends State<CallCheckPage> {
   }
 
   Future<void> _load() async {
-    final state = await _callCheck.state();
-    if (mounted) setState(() => _state = state);
+    final callCheck = _callCheck;
+    final state = await callCheck.state();
+    final showsScreen =
+        state == CallCheckState.on && await callCheck.showsScreen();
+    if (mounted) {
+      setState(() {
+        _state = state;
+        _showsScreen = showsScreen;
+      });
+    }
+  }
+
+  Future<void> _chooseScreen(bool? value) async {
+    if (value == null || _busy) return;
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    final result = await _callCheck.setShowsScreen(value);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _showsScreen = result;
+      if (value && !result) {
+        _message = 'İzin verilmedi. Yalnızca bildirim gelecek.';
+      }
+    });
   }
 
   Future<void> _toggle(bool on) async {
@@ -34,15 +60,19 @@ class _CallCheckPageState extends State<CallCheckPage> {
       _busy = true;
       _message = null;
     });
+    final callCheck = _callCheck;
     var enabled = false;
+    var showsScreen = false;
     if (on) {
-      enabled = await _callCheck.enable();
+      enabled = await callCheck.enable();
+      if (enabled) showsScreen = await callCheck.showsScreen();
     } else {
-      await _callCheck.disable();
+      await callCheck.disable();
     }
     if (!mounted) return;
     setState(() {
       _busy = false;
+      _showsScreen = showsScreen;
       _state = enabled ? CallCheckState.on : CallCheckState.off;
       if (on && !enabled) {
         _message = 'İzin verilmedi. Arama kontrolü kapalı.';
@@ -92,6 +122,40 @@ class _CallCheckPageState extends State<CallCheckPage> {
               onChanged: _busy ? null : _toggle,
             ),
           ),
+          if (state == CallCheckState.on) ...[
+            const SizedBox(height: 20),
+            Semantics(
+              header: true,
+              child: Text(
+                'Uyarı nasıl gelsin?',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            RadioGroup<bool>(
+              groupValue: _showsScreen,
+              onChanged: _chooseScreen,
+              child: const Column(
+                spacing: 10,
+                children: [
+                  _Choice(
+                    value: false,
+                    title: 'Bildirim',
+                    description: 'Telefonun bildirim alanında görünür.',
+                  ),
+                  _Choice(
+                    value: true,
+                    title: 'Bildirim ve uyarı ekranı',
+                    description:
+                        'Arama gelince büyük bir uyarı ekranı açılır. '
+                        'Bildirimi kaçırabilecek kişiler için.',
+                  ),
+                ],
+              ),
+            ),
+          ],
           if (_message case final message?) ...[
             const SizedBox(height: 12),
             Semantics(
@@ -108,6 +172,7 @@ class _CallCheckPageState extends State<CallCheckPage> {
             'Arama kaydedilmez ve engellenmez.',
             'Arayan numara kontrol için sunucuya sorulur.',
             'Açarken Android bildirim ve arayan numara izni ister.',
+            'Uyarı ekranı için Android ek bir izin isteyebilir.',
           ])
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -120,6 +185,46 @@ class _CallCheckPageState extends State<CallCheckPage> {
             ),
         ],
       ],
+    );
+  }
+}
+
+class _Choice extends StatelessWidget {
+  const _Choice({
+    required this.value,
+    required this.title,
+    required this.description,
+  });
+
+  final bool value;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: RadioListTile<bool>(
+        value: value,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        title: Text(
+          title,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+          ),
+        ),
+        subtitle: Text(
+          description,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontSize: 15,
+          ),
+        ),
+      ),
     );
   }
 }

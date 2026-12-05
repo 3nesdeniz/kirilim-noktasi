@@ -22,7 +22,7 @@ class CallCheckService : CallScreeningService() {
         val number = details.handle?.schemeSpecificPart?.let(CallCheck::normalize) ?: return
         val context = applicationContext
         thread {
-            CallCheck.reportsFor(context, number)?.let { CallCheck.warn(context, it) }
+            CallCheck.reportsFor(context, number)?.let { CallCheck.alert(context, it) }
         }
     }
 }

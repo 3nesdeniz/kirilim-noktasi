@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -21,6 +22,7 @@ object CallCheck {
     private const val PREFS = "call_check"
     private const val ENABLED = "enabled"
     private const val API_URL = "api_url"
+    private const val SCREEN = "screen"
     private const val CHANNEL = "call_warnings"
     private const val NOTIFICATION_ID = 4101
     private const val TIMEOUT_MS = 4000
@@ -34,6 +36,30 @@ object CallCheck {
         val editor = prefs(context).edit().putBoolean(ENABLED, enabled)
         if (apiUrl != null) editor.putString(API_URL, apiUrl.trimEnd('/'))
         editor.apply()
+    }
+
+    /** Uyarı ekranı seçili mi ve Android buna izin veriyor mu. */
+    fun showsScreen(context: Context) =
+        prefs(context).getBoolean(SCREEN, false) && Settings.canDrawOverlays(context)
+
+    fun setShowsScreen(context: Context, value: Boolean) =
+        prefs(context).edit().putBoolean(SCREEN, value).apply()
+
+    /** Dil olgusaldır: numaraya "dolandırıcı" denmez. */
+    fun reportText(reports: Int) = "Bu numara $reports ailede şikâyet edildi."
+
+    /** Bildirim her zaman gider; seçiliyse uyarı ekranı da açılır. */
+    @TargetApi(Build.VERSION_CODES.O)
+    fun alert(context: Context, reports: Int) {
+        warn(context, reports)
+        // Arka plandan ekran açmaya "üstte göster" izni olanlar yetkilidir.
+        if (showsScreen(context)) {
+            context.startActivity(
+                Intent(context, CallWarningActivity::class.java)
+                    .putExtra(CallWarningActivity.EXTRA_REPORTS, reports)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            )
+        }
     }
 
     /** Numarayı "+905XXXXXXXXX" biçimine getirir; rakam yoksa null. */
@@ -81,9 +107,8 @@ object CallCheck {
         }
     }
 
-    /** Dil olgusaldır: numaraya "dolandırıcı" denmez. */
     @TargetApi(Build.VERSION_CODES.O)
-    fun warn(context: Context, reports: Int) {
+    private fun warn(context: Context, reports: Int) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, "Arama uyarıları", NotificationManager.IMPORTANCE_HIGH),
@@ -94,7 +119,7 @@ object CallCheck {
             Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        val text = "Bu numara $reports ailede şikâyet edildi. Para, altın ya da kod vermeyin."
+        val text = "${reportText(reports)} Para, altın ya da kod vermeyin."
         manager.notify(
             NOTIFICATION_ID,
             Notification.Builder(context, CHANNEL)
