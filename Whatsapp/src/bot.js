@@ -11,10 +11,10 @@ const ANSWER_TIMEOUT_MS = 10 * 60_000
 /**
  * members: koruma grubu API'si (backend.js). Dosya kipinde null: davet, KAPAT ve olay kaydı yoktur.
  * poll(phone, {kind, title, options}): soruyu anket olarak gönderir; verilmezse ya da hata verirse numaralı
- * yazılı soru gider. closePolls(phone): bu kişiye açık anketleri siler.
+ * yazılı soru gider. retirePolls(phone): bu kişiye sorulmuş anketleri etkisiz kılar (silmez).
  */
 export function createBot({
-  analyze, send, members = null, poll = null, closePolls = () => {}, timeoutMs = ANSWER_TIMEOUT_MS, log = () => {},
+  analyze, send, members = null, poll = null, retirePolls = () => {}, timeoutMs = ANSWER_TIMEOUT_MS, log = () => {},
 }) {
   // telefon -> beklenen cevap: { request } "kim gönderdi?", { request, ask: 'image' } "fotoğrafı nasıl
   // kontrol edeyim?", { report, member } "özet paylaşılsın mı?"
@@ -31,14 +31,11 @@ export function createBot({
 
   const say = (phone, text) => send(phone, compose(text))
 
-  const closeFor = (phone) =>
-    Promise.resolve(closePolls(phone)).catch((error) => log(`anket silinemedi: ${errorCode(error)}`))
-
   /** Çoktan seçmeli soru: anket olarak sorulur; anket gönderilemezse numaralı yazılı soru gider. */
   async function ask(phone, kind, context) {
     const question = questionFor(kind, context)
     if (poll) {
-      await closeFor(phone) // aynı kişide iki açık anket kalmasın
+      retirePolls(phone) // önceki anketin oyu yeni sorunun cevabı sayılmasın
       try {
         for (const text of question.intro) await say(phone, text)
         await poll(phone, { kind, title: question.title, options: question.options })
@@ -67,7 +64,7 @@ export function createBot({
     const entry = pending.get(phone)
     clearTimeout(entry.timer)
     pending.delete(phone)
-    closeFor(phone) // soru başka yoldan cevaplandıysa anketi kalmasın
+    retirePolls(phone) // soru cevaplandı: anketi etkisiz, mesajı yerinde
     return entry
   }
 
@@ -188,7 +185,7 @@ export function createBot({
       log(`davet cevabı kaydedilemedi: ${errorCode(error)}`)
       return say(phone, NOT_DONE)
     }
-    closeFor(phone)
+    retirePolls(phone)
     log(`davet cevabı: ${answer === 'yes' ? 'evet' : 'hayır, numara silindi'}`)
     // "Hayır"da numara silinir ve başka mesaj gönderilmez.
     if (answer === 'yes') await say(phone, WELCOME)

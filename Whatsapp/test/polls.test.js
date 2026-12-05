@@ -97,20 +97,21 @@ test('geri çekilen ya da birden fazla seçili oy cevap sayılmaz', async () => 
   assert.equal((await polls.read(upsert('POLL1', { options: ['Seçeneklerde olmayan'] }))).option, null)
 })
 
-test('oyu yalnızca bir kez alınır; anket herkesten silinir; kişiye ait açık anketler topluca kapanır', async () => {
-  const { polls, sentContents } = world()
+test('oy yalnızca bir kez alınır; kişinin eski anketleri etkisiz kılınır ama hiçbir anket silinmez', async () => {
+  const { polls, sentContents, upsert } = world()
   await polls.open(PHONE, PN, SENDER)
   assert.equal(polls.claim('POLL1'), true)
   assert.equal(polls.claim('POLL1'), false)
-  await polls.discard('POLL1')
-  assert.deepEqual(sentContents.at(-1), [PN, { delete: { id: 'POLL1', remoteJid: PN, fromMe: true } }])
+  // Değiştirilen oy da artık sayılmaz.
+  assert.equal(await polls.read(upsert('POLL1', { options: ['Emin değilim'] })), null)
 
   await polls.open(PHONE, PN, SENDER)
-  await polls.open(PHONE, PN, SENDER)
-  const before = sentContents.length
-  await polls.closeFor(PHONE)
-  assert.equal(sentContents.length - before, 2)
+  await polls.open('+905000000002', PN, SENDER)
+  polls.retire(PHONE)
   assert.equal(polls.claim('POLL2'), false)
+  assert.equal(await polls.read(upsert('POLL2', { options: ['Emin değilim'] })), null)
+  assert.equal(polls.claim('POLL3'), true) // başka kişinin anketine dokunulmaz
+  assert.ok(sentContents.every(([, content]) => !content.delete))
 })
 
 test('gizli anahtarı dönmeyen anket silinir ve hata verir', async () => {
@@ -126,7 +127,7 @@ test('gizli anahtarı dönmeyen anket silinir ve hata verir', async () => {
 // ---- bot: soru anket olarak sorulur
 
 function pollBot(answers, { failPoll = false, members = {} } = {}) {
-  const calls = { analyze: [], sent: [], polls: [], closed: [], consent: [], events: [] }
+  const calls = { analyze: [], sent: [], polls: [], retired: [], consent: [], events: [] }
   const bot = createBot({
     analyze: async (request) => (calls.analyze.push(request), answers.shift()),
     send: async (_, message) => calls.sent.push(message),
@@ -134,7 +135,7 @@ function pollBot(answers, { failPoll = false, members = {} } = {}) {
       if (failPoll) throw new Error('anket anahtarı yok')
       calls.polls.push([phone, question])
     },
-    closePolls: (phone) => calls.closed.push(phone),
+    retirePolls: (phone) => calls.retired.push(phone),
     log: () => {},
     members: {
       consent: async (...args) => calls.consent.push(args),
@@ -160,7 +161,7 @@ test('kim gönderdi? anketle sorulur, yazılı numaralı metin gitmez; oy cevap 
   assert.equal(await bot.vote(PHONE, 'sender', 'Tanıdığım biri', member()), true)
   assert.equal(calls.analyze[1].senderClaim, 'known')
   assert.deepEqual(calls.analyze[1].extraction, ASK.extraction)
-  assert.ok(calls.closed.length > 0)
+  assert.ok(calls.retired.length > 0) // cevaplanan sorunun anketi etkisiz kılındı
 })
 
 test('sesli anlatımda başlık değişir; yapay zeka satırı ankete sığmadığı için önce yazılır', async () => {
@@ -220,12 +221,11 @@ test('anket gönderilemezse numaralı yazılı soruya dönülür', async () => {
   assert.equal(photo.calls.sent.at(-1), compose(IMAGE_QUESTION))
 })
 
-test('oy işleyicisi: kayıt yoksa ya da sorgu başarısızsa anket silinmez; oy bir kez işlenir', async () => {
+test('oy işleyicisi: kayıt yoksa ya da sorgu başarısızsa oy alınmaz; oy bir kez işlenir', async () => {
   const log = []
-  const calls = { votes: [], discarded: [] }
+  const calls = { votes: [] }
   const polls = {
     claim: (() => { const used = new Set(); return (id) => !used.has(id) && used.add(id) })(),
-    discard: async (id) => calls.discarded.push(id),
   }
   const bot = { vote: async (...args) => (calls.votes.push(args), true) }
   const vote = { id: 'P1', phone: PHONE, kind: 'sender', option: 'Emin değilim' }
@@ -233,12 +233,11 @@ test('oy işleyicisi: kayıt yoksa ya da sorgu başarısızsa anket silinmez; oy
   await createVoteHandler({ polls, registry: { find: async () => null }, bot, log: (l) => log.push(l) })(vote)
   await createVoteHandler({ polls, registry: { find: async () => { throw new Error('HTTP 500') } }, bot, log: (l) => log.push(l) })(vote)
   await createVoteHandler({ polls, registry: { find: async () => member() }, bot, log: (l) => log.push(l) })({ ...vote, option: null })
-  assert.deepEqual([calls.votes.length, calls.discarded.length], [0, 0])
+  assert.equal(calls.votes.length, 0)
 
   const handler = createVoteHandler({ polls, registry: { find: async () => member() }, bot, log: (l) => log.push(l) })
   await handler(vote)
   await handler(vote)
-  assert.deepEqual(calls.discarded, ['P1'])
   assert.deepEqual(calls.votes.map((v) => v.slice(0, 3)), [[PHONE, 'sender', 'Emin değilim']])
   assert.ok(log.every((line) => !line.includes(PHONE) && !line.includes('Emin değilim')))
 })

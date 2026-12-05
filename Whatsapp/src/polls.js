@@ -1,5 +1,6 @@
-// WhatsApp anketleri: çoktan seçmeli sorular tek seçimli anket olarak sorulur; oy gelince anket
-// herkesten silinir ve oy, yazılı cevapla aynı yoldan işlenir.
+// WhatsApp anketleri: çoktan seçmeli sorular tek seçimli anket olarak sorulur; oy gelince oy, yazılı
+// cevapla aynı yoldan işlenir. Anketler sohbette kalır, silinmez; cevaplanmış ya da yenilenmiş sorunun
+// eski anketi etkisiz kılınır (oyu yok sayılır), böylece eski bir ankete dokunmak yeni sorunun cevabı olmaz.
 //
 // Baileys bu sürümde gelen oyları kendiliğinden çözmüyor. Çözmek için anketin gizli anahtarı gerekir:
 // anahtar anket gönderilirken yalnızca bellekte tutulur, diske ve loga yazılmaz. Bot yeniden başlarsa
@@ -85,29 +86,20 @@ export function createPolls({ send, meJids, voterJids, log = () => {} }) {
     return true
   }
 
-  /** Anketi herkesten siler. */
-  async function discard(id) {
-    const entry = book.get(id)
-    book.delete(id)
-    if (entry) await send(entry.jid, { delete: entry.key })
+  /**
+   * Bu kişiye sorulmuş bütün anketleri etkisiz kılar (soru cevaplandı ya da yenilendi). Mesajlar silinmez;
+   * bunlara verilen oy artık yok sayılır.
+   */
+  function retire(phone) {
+    for (const entry of book.values()) if (entry.phone === phone) entry.used = true
   }
 
-  /** Bu kişiye sorulmuş, hâlâ açık bütün anketleri siler (soru başka yoldan cevaplandı ya da yenilendi). */
-  async function closeFor(phone) {
-    const open = [...book].filter(([, entry]) => entry.phone === phone)
-    for (const [id, entry] of open) {
-      entry.used = true
-      book.delete(id)
-    }
-    for (const [, entry] of open) await send(entry.jid, { delete: entry.key })
-  }
-
-  return { open, read, claim, discard, closeFor }
+  return { open, read, claim, retire }
 }
 
 /**
- * Oy gelince: kayıt hâlâ var mı, oyu bir kez al, anketi sil, cevabı işle.
- * Kayıt kontrol edilemezse anket silinmez; kişi yeniden oy verebilir.
+ * Oy gelince: kayıt hâlâ var mı, oyu bir kez al, cevabı işle.
+ * Kayıt kontrol edilemezse oy alınmış sayılmaz; kişi yeniden oy verebilir.
  */
 export function createVoteHandler({ polls, registry, bot, log }) {
   return async function onVote(vote) {
@@ -120,7 +112,6 @@ export function createVoteHandler({ polls, registry, bot, log }) {
     }
     if (!member) return log('kaydı olmayan kişinin anket oyu: yok sayıldı')
     if (!polls.claim(vote.id)) return
-    await polls.discard(vote.id).catch((error) => log(`anket silinemedi: ${errorCode(error)}`))
     const handled = await bot.vote(vote.phone, vote.kind, vote.option, member)
     log(handled === true ? `anket oyu işlendi (${vote.kind})` : `eski anketin oyu yok sayıldı (${vote.kind})`)
   }

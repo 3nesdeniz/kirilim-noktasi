@@ -54,7 +54,7 @@ const bot = createBot({
   log,
   send: (phone, text) => sendText(chats.get(phone), text),
   poll: (phone, question) => polls.open(phone, chats.get(phone), question),
-  closePolls: (phone) => polls.closeFor(phone),
+  retirePolls: (phone) => polls.retire(phone),
 })
 
 const onVote = createVoteHandler({ polls, registry, bot, log })
