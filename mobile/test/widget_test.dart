@@ -42,7 +42,7 @@ void main() {
     expect(find.text('500 000 00 42'), findsOneWidget);
   });
 
-  testWidgets('preview code opens services that expand on the home screen', (
+  testWidgets('preview code opens the home screen with its actions', (
     tester,
   ) async {
     await tester.pumpWidget(const KalkanApp());
@@ -68,40 +68,56 @@ void main() {
     await tester.enterText(codeField, '123456');
     await tester.tap(verifyButton);
     await tester.pumpAndSettle();
-    final home = find.text('Hizmetler');
+    final home = find.text('Hızlı işlemler');
     expect(home, findsOneWidget);
     expect(find.byType(TextFormField), findsNothing);
     expect(Navigator.of(tester.element(home)).canPop(), isFalse);
-    expect(find.text('Henüz grup yok'), findsOneWidget);
-    expect(find.text('Henüz paylaşılan uyarı yok'), findsOneWidget);
+
+    Future<void> opensSheet(Finder trigger, String line) async {
+      await tester.ensureVisible(trigger);
+      await tester.pumpAndSettle();
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+      expect(find.text(line), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Anladım'));
+      await tester.pumpAndSettle();
+      expect(find.text(line), findsNothing);
+    }
 
     const firstStep = '1. WhatsApp’ta mesaja basılı tutun ve İlet’e dokunun.';
-    expect(find.text(firstStep), findsNothing);
-    await tester.tap(find.text('Mesaj kontrolü'));
-    await tester.pumpAndSettle();
-    expect(find.text(firstStep), findsOneWidget);
+    const addPerson = 'Kişi ekleme henüz hazır değil.';
+    const noAlerts = 'Henüz paylaşılan uyarı yok.';
+    await opensSheet(find.text('Nasıl kontrol edilir?'), firstStep);
+    await opensSheet(find.text('Mesaj kontrolü'), firstStep);
+    await opensSheet(find.byTooltip('Uyarılar'), noAlerts);
+    await opensSheet(find.text('Kişi ekle'), addPerson);
+    await opensSheet(find.text('Uyarıları gör'), noAlerts);
+    await opensSheet(find.text('Koruma grubu'), addPerson);
 
-    const groupDetail =
-        'Grubunuzdaki kişiler, onay verdikten sonra uyarı özetlerini paylaşabilir.';
-    final group = find.text('Koruma grubu');
-    await tester.tap(group);
+    bool notificationsOn() => tester.widget<Switch>(find.byType(Switch)).value;
+    expect(notificationsOn(), isFalse);
+    await tester.ensureVisible(find.byType(Switch));
     await tester.pumpAndSettle();
-    expect(find.text(firstStep), findsNothing);
-    expect(find.text(groupDetail), findsOneWidget);
-    await tester.tap(group);
+    await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
-    expect(find.text(groupDetail), findsNothing);
+    expect(notificationsOn(), isTrue);
 
-    const alertDetail =
-        'Sizinle bir uyarı paylaşıldığında özetini burada görürsünüz.';
-    final alerts = find.text('Uyarılar');
-    await tester.ensureVisible(alerts);
-    await tester.tap(alerts);
+    Finder tab(String label) =>
+        find.widgetWithText(NavigationDestination, label);
+    await tester.tap(tab('Profil'));
     await tester.pumpAndSettle();
-    expect(find.text(alertDetail), findsOneWidget);
-    await tester.tap(alerts);
+    expect(find.text('Bu sayfa henüz hazır değil.'), findsOneWidget);
+
+    await tester.tap(tab('Ana sayfa'));
     await tester.pumpAndSettle();
-    expect(find.text(alertDetail), findsNothing);
+    expect(notificationsOn(), isTrue);
+
+    final allFeatures = find.widgetWithText(TextButton, 'Tüm özellikler');
+    await tester.ensureVisible(allFeatures);
+    await tester.pumpAndSettle();
+    await tester.tap(allFeatures);
+    await tester.pumpAndSettle();
+    expect(find.text('Bu sayfa henüz hazır değil.'), findsOneWidget);
   });
 
   testWidgets('the flow fits a narrow viewport with large text', (
@@ -137,9 +153,20 @@ void main() {
     await tester.tap(verifyButton);
     await tester.pumpAndSettle();
 
-    final messageService = find.text('Mesaj kontrolü');
-    await tester.ensureVisible(messageService);
+    for (final label in ['Mesaj kontrolü', 'Kişi ekle', 'Koruma grubu']) {
+      final item = find.text(label);
+      await tester.ensureVisible(item);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(item.hitTestable(), findsOneWidget);
+    }
+
+    await tester.tap(find.text('Koruma grubu'));
+    await tester.pumpAndSettle();
+    final close = find.widgetWithText(FilledButton, 'Anladım');
+    await tester.ensureVisible(close);
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(messageService.hitTestable(), findsOneWidget);
+    expect(close.hitTestable(), findsOneWidget);
   });
 }

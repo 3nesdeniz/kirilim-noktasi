@@ -1,22 +1,26 @@
 import 'package:flutter/material.dart';
 
-import '../theme/kalkan_theme.dart';
-import '../widgets/kalkan_brand.dart';
+import 'home_hero.dart';
 
-enum _Service {
-  messageCheck('Mesaj kontrolü', 'WhatsApp', Icons.chat_bubble_outline_rounded),
-  protectionGroup('Koruma grubu', 'Henüz grup yok', Icons.group_outlined),
-  alerts(
-    'Uyarılar',
-    'Henüz paylaşılan uyarı yok',
-    Icons.notifications_none_rounded,
-  );
+enum _Info {
+  messageCheck('Mesaj kontrolü', [
+    '1. WhatsApp’ta mesaja basılı tutun ve İlet’e dokunun.',
+    '2. Kalkan sohbetini seçin. Sonucu aynı sohbette okuyun.',
+    'Para, bağlantı veya kod istenirse acele etmeyin.',
+  ]),
+  addPerson('Kişi ekle', [
+    'Kişi ekleme henüz hazır değil.',
+    'Eklediğiniz kişi WhatsApp’tan onay verirse uyarı özetleri size gelir.',
+  ]),
+  alerts('Uyarılar', [
+    'Henüz paylaşılan uyarı yok.',
+    'Sizinle bir uyarı paylaşıldığında özetini burada görürsünüz.',
+  ]);
 
-  const _Service(this.label, this.description, this.icon);
+  const _Info(this.title, this.lines);
 
-  final String label;
-  final String description;
-  final IconData icon;
+  final String title;
+  final List<String> lines;
 }
 
 class HomePage extends StatefulWidget {
@@ -27,319 +31,402 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  static const _quickServices = [
-    _Service.messageCheck,
-    _Service.protectionGroup,
-  ];
-  _Service? _selectedService;
+  int _tab = 0;
 
-  Widget _tile(_Service service, {bool stacked = false}) {
-    return _ServiceTile(
-      service: service,
-      isOpen: _selectedService == service,
-      stacked: stacked,
-      onTap: () => setState(() {
-        _selectedService = _selectedService == service ? null : service;
-      }),
+  // Şimdilik yalnızca ekranda tutulur; anlık bildirim henüz bağlı değil.
+  bool _alertNotifications = false;
+
+  void _show(_Info info) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _InfoSheet(info: info),
     );
   }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 432),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const KalkanBrand(),
-                  const SizedBox(height: 24),
-                  const _HomeBanner(),
-                  const SizedBox(height: 26),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      'Hizmetler',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final twoColumns =
-                          constraints.maxWidth >= 332 &&
-                          MediaQuery.textScalerOf(context).scale(16) <= 21;
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: 10,
-                        children: [
-                          if (twoColumns) ...[
-                            IntrinsicHeight(
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                spacing: 10,
-                                children: [
-                                  for (final service in _quickServices)
-                                    Expanded(
-                                      child: _tile(service, stacked: true),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            if (_quickServices.contains(_selectedService))
-                              _ServiceDetails(service: _selectedService!),
-                          ] else
-                            for (final service in _quickServices) ...[
-                              _tile(service),
-                              if (_selectedService == service)
-                                _ServiceDetails(service: service),
-                            ],
-                          _tile(_Service.alerts),
-                          if (_selectedService == _Service.alerts)
-                            const _ServiceDetails(service: _Service.alerts),
-                        ],
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HomeBanner extends StatelessWidget {
-  const _HomeBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: KalkanColors.navy,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(21),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final showEmblem =
-                constraints.maxWidth >= 257 &&
-                MediaQuery.textScalerOf(context).scale(16) <= 21;
-            return Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          'Önce kontrol edin',
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            color: colors.onPrimary,
-                            fontWeight: FontWeight.w700,
-                            height: 1.06,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Para, bağlantı veya kod istenirse acele etmeyin.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.surfaceContainer,
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (showEmblem) ...[
-                  const SizedBox(width: 14),
-                  const _ShieldEmblem(),
-                ],
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _ShieldEmblem extends StatelessWidget {
-  const _ShieldEmblem();
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: colors.surface.withValues(alpha: .3)),
+
+    return Scaffold(
+      body: switch (_tab) {
+        0 => _buildHome(),
+        1 => const _ComingNext(title: 'Tüm özellikler'),
+        _ => const _ComingNext(title: 'Profil'),
+      },
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        backgroundColor: colors.surface,
+        indicatorColor: colors.surfaceContainer,
+        onDestinationSelected: (index) => setState(() => _tab = index),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.shield_outlined),
+            selectedIcon: Icon(Icons.shield_rounded),
+            label: 'Ana sayfa',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.grid_view_outlined),
+            selectedIcon: Icon(Icons.grid_view_rounded),
+            label: 'Tüm özellikler',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.account_circle_outlined),
+            selectedIcon: Icon(Icons.account_circle_rounded),
+            label: 'Profil',
+          ),
+        ],
       ),
-      child: SizedBox.square(
-        dimension: 82,
-        child: Center(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: colors.surface.withValues(alpha: .12),
-            ),
-            child: SizedBox.square(
-              dimension: 62,
-              child: Icon(
-                Icons.shield_outlined,
-                color: colors.onPrimary,
-                size: 36,
+    );
+  }
+
+  Widget _buildHome() {
+    final theme = Theme.of(context);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 432),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              HomeHero(
+                onAlerts: () => _show(_Info.alerts),
+                onHowTo: () => _show(_Info.messageCheck),
               ),
-            ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              'Hızlı işlemler',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => setState(() => _tab = 1),
+                            child: const Text('Tüm özellikler'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _buildQuickActions(),
+                    const SizedBox(height: 12),
+                    _NotificationCard(
+                      enabled: _alertNotifications,
+                      onChanged: (value) =>
+                          setState(() => _alertNotifications = value),
+                      onShowAlerts: () => _show(_Info.alerts),
+                    ),
+                    const SizedBox(height: 12),
+                    _HomeCard(
+                      onTap: () => _show(_Info.addPerson),
+                      child: const Padding(
+                        padding: EdgeInsets.all(18),
+                        child: _CardText(
+                          title: 'Koruma grubu',
+                          description:
+                              'Henüz grup yok. Eklediğiniz kişi onay verirse '
+                              'uyarı özetlerini görürsünüz.',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+
+  Widget _buildQuickActions() {
+    final messageCheck = _ActionCard(
+      icon: Icons.manage_search_rounded,
+      label: 'Mesaj kontrolü',
+      onTap: () => _show(_Info.messageCheck),
+    );
+    final addPerson = _ActionCard(
+      icon: Icons.person_add_alt_rounded,
+      label: 'Kişi ekle',
+      onTap: () => _show(_Info.addPerson),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final twoColumns =
+            constraints.maxWidth >= 300 &&
+            MediaQuery.textScalerOf(context).scale(16) <= 21;
+        if (!twoColumns) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [messageCheck, addPerson],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              Expanded(child: messageCheck),
+              Expanded(child: addPerson),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
-class _ServiceTile extends StatelessWidget {
-  const _ServiceTile({
-    required this.service,
-    required this.isOpen,
-    required this.stacked,
+class _HomeCard extends StatelessWidget {
+  const _HomeCard({required this.child, this.onTap});
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? child
+          : Semantics(
+              button: true,
+              child: InkWell(onTap: onTap, child: child),
+            ),
+    );
+  }
+}
+
+class _ActionCard extends StatelessWidget {
+  const _ActionCard({
+    required this.icon,
+    required this.label,
     required this.onTap,
   });
 
-  final _Service service;
-  final bool isOpen;
-  final bool stacked;
+  final IconData icon;
+  final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final icon = DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surfaceContainer,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: SizedBox.square(
-        dimension: 40,
-        child: Icon(service.icon, size: 22, color: colors.primary),
-      ),
-    );
-    final chevron = Icon(
-      isOpen ? Icons.expand_less_rounded : Icons.expand_more_rounded,
-      color: colors.primary,
-    );
-    final caption = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          service.label,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          service.description,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-
-    return Material(
-      color: isOpen ? colors.surfaceContainerLow : colors.surface,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(
-          color: isOpen ? colors.primary : colors.outlineVariant,
-        ),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Semantics(
-        button: true,
-        expanded: isOpen,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: stacked
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [icon, const Spacer(), chevron]),
-                      const SizedBox(height: 10),
-                      caption,
-                    ],
-                  )
-                : Row(
-                    spacing: 12,
-                    children: [
-                      icon,
-                      Expanded(child: caption),
-                      chevron,
-                    ],
-                  ),
-          ),
+    return _HomeCard(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 36, color: theme.colorScheme.primary),
+            const SizedBox(height: 18),
+            Text(
+              label,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                fontSize: 17,
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _ServiceDetails extends StatelessWidget {
-  const _ServiceDetails({required this.service});
+class _CardText extends StatelessWidget {
+  const _CardText({required this.title, required this.description});
 
-  final _Service service;
+  final String title;
+  final String description;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final lines = switch (service) {
-      _Service.messageCheck => const [
-        '1. WhatsApp’ta mesaja basılı tutun ve İlet’e dokunun.',
-        '2. Kalkan sohbetini seçin. Sonucu aynı sohbette okuyun.',
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          description,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontSize: 15,
+          ),
+        ),
       ],
-      _Service.protectionGroup => const [
-        'Grubunuzdaki kişiler, onay verdikten sonra uyarı özetlerini paylaşabilir.',
-      ],
-      _Service.alerts => const [
-        'Sizinle bir uyarı paylaşıldığında özetini burada görürsünüz.',
-      ],
-    };
+    );
+  }
+}
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(16),
+class _NotificationCard extends StatelessWidget {
+  const _NotificationCard({
+    required this.enabled,
+    required this.onChanged,
+    required this.onShowAlerts,
+  });
+
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+  final VoidCallback onShowAlerts;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return _HomeCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MergeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 14, 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 12,
+                children: [
+                  const Expanded(
+                    child: _CardText(
+                      title: 'Uyarı bildirimleri',
+                      description:
+                          'Onay veren kişiden uyarı gelince haber verir.',
+                    ),
+                  ),
+                  Switch(value: enabled, onChanged: onChanged),
+                ],
+              ),
+            ),
+          ),
+          Divider(
+            height: 1,
+            indent: 18,
+            endIndent: 18,
+            color: colors.outlineVariant,
+          ),
+          Semantics(
+            button: true,
+            child: InkWell(
+              onTap: onShowAlerts,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Uyarıları gör',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: colors.primary),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [
-            for (final line in lines)
-              Text(line, style: theme.textTheme.bodyLarge),
-          ],
+    );
+  }
+}
+
+class _InfoSheet extends StatelessWidget {
+  const _InfoSheet({required this.info});
+
+  final _Info info;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              info.title,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          for (final line in info.lines)
+            Text(line, style: theme.textTheme.bodyLarge),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Anladım'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ComingNext extends StatelessWidget {
+  const _ComingNext({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            spacing: 8,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Text(
+                'Bu sayfa henüz hazır değil.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge,
+              ),
+            ],
+          ),
         ),
       ),
     );

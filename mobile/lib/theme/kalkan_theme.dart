@@ -21,6 +21,8 @@ abstract final class KalkanColors {
   );
 }
 
+const _fontFamily = 'Atkinson Hyperlegible Next';
+
 ThemeData createKalkanTheme() {
   final colors = ColorScheme.fromSeed(seedColor: KalkanColors.blue).copyWith(
     primary: KalkanColors.blue,
@@ -40,7 +42,7 @@ ThemeData createKalkanTheme() {
   );
   final theme = ThemeData(
     colorScheme: colors,
-    fontFamily: 'Atkinson Hyperlegible Next',
+    fontFamily: _fontFamily,
     scaffoldBackgroundColor: KalkanColors.background,
     inputDecorationTheme: InputDecorationThemeData(
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -51,7 +53,11 @@ ThemeData createKalkanTheme() {
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 54),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(
+          fontFamily: _fontFamily,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ),
   );
