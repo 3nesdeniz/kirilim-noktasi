@@ -12,7 +12,9 @@ enum _Channel { app, whatsApp }
 ///
 /// Gönderilen mesaj sonuç ekranında geri yazılmaz ve sonuç gelince silinir.
 class CheckPage extends StatefulWidget {
-  const CheckPage({super.key});
+  const CheckPage({super.key, this.startOnWhatsApp = false});
+
+  final bool startOnWhatsApp;
 
   @override
   State<CheckPage> createState() => _CheckPageState();
@@ -22,7 +24,9 @@ class _CheckPageState extends State<CheckPage> {
   static const _maxFileBytes = 8 * 1024 * 1024;
 
   final _text = TextEditingController();
-  _Channel _channel = _Channel.app;
+  late _Channel _channel = widget.startOnWhatsApp
+      ? _Channel.whatsApp
+      : _Channel.app;
   Uint8List? _image;
   AudioFile? _audio;
   String? _inputError;

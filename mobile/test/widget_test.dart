@@ -237,7 +237,21 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(allFeatures);
     await tester.pumpAndSettle();
-    expect(find.text('Bu sayfa henüz hazır değil.'), findsOneWidget);
+
+    // Her satır bir yere açılır ve geri dönülür.
+    expect(find.text('2 açık uyarı'), findsOneWidget);
+    for (final (feature, arrival) in const [
+      ('Uygulamada kontrol et', 'Kontrol et'),
+      ('WhatsApp’tan kontrol et', firstStep),
+      ('Kişilerim', 'Mehmet (siz)'),
+      ('Kişi ekle', 'Kişiyi ekle'),
+      ('Tüm olaylar', 'Daveti kabul etti'),
+    ]) {
+      await tapVisible(tester, find.text(feature));
+      expect(find.text(arrival), findsWidgets, reason: feature);
+      await tapVisible(tester, find.widgetWithText(TextButton, 'Geri'));
+    }
+    await opensSheet(find.text('Uyarılar'), summary);
   });
 
   testWidgets('the flow fits a narrow viewport with large text', (
@@ -320,5 +334,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(close.hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('all features fit large text', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 700);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await signIn(tester, '500 000 00 00');
+    await tapVisible(
+      tester,
+      find.widgetWithText(NavigationDestination, 'Tüm özellikler'),
+    );
+    final last = find.text('Tüm olaylar');
+    await tester.ensureVisible(last);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(last.hitTestable(), findsOneWidget);
   });
 }

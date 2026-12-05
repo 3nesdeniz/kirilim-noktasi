@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../account/account.dart';
 import '../check/check_page.dart';
 import '../people/add_people_page.dart';
+import '../people/event_list.dart';
 import '../people/event_page.dart';
 import '../people/event_tile.dart';
 import '../people/people_page.dart';
+import 'all_features.dart';
 import 'home_hero.dart';
 import 'home_status.dart';
 
@@ -37,6 +39,68 @@ class _HomePageState extends State<HomePage> {
 
   void _openPeople() =>
       _open(PeoplePage(account: widget.account, viewer: widget.viewer));
+
+  void _openAddPerson() => _open(
+    AddPeoplePage(
+      account: widget.account,
+      viewer: widget.viewer,
+      onDone: (context) => Navigator.of(context).pop(),
+    ),
+  );
+
+  Map<String, List<Feature>> _features() {
+    final account = widget.account;
+    final openCount = account.openAlerts.length;
+
+    return {
+      'Mesaj kontrolü': [
+        Feature(
+          icon: Icons.manage_search_rounded,
+          title: 'Uygulamada kontrol et',
+          description: 'Mesaj, ekran görüntüsü ya da ses',
+          onTap: _openCheck,
+        ),
+        Feature(
+          icon: Icons.chat_bubble_outline_rounded,
+          title: 'WhatsApp’tan kontrol et',
+          description: 'Mesajı Kalkan sohbetine iletin',
+          onTap: () => _open(const CheckPage(startOnWhatsApp: true)),
+        ),
+      ],
+      'Koruma grubu': [
+        Feature(
+          icon: Icons.people_alt_rounded,
+          title: 'Kişilerim',
+          description: 'Roller, onaylar ve kişi olayları',
+          onTap: _openPeople,
+        ),
+        if (account.canManagePeople(widget.viewer))
+          Feature(
+            icon: Icons.person_add_alt_rounded,
+            title: 'Kişi ekle',
+            description: 'Yakınınızı gruba ekleyin',
+            onTap: _openAddPerson,
+          ),
+      ],
+      'Uyarılar ve kayıtlar': [
+        Feature(
+          icon: Icons.notifications_none_rounded,
+          title: 'Uyarılar',
+          description: openCount == 0
+              ? 'Açık uyarı yok'
+              : '$openCount açık uyarı',
+          onTap: _showAlerts,
+        ),
+        Feature(
+          icon: Icons.history_rounded,
+          title: 'Tüm olaylar',
+          description: 'Uyarılar ve grup kayıtları',
+          onTap: () =>
+              _open(EventsPage(account: account, viewer: widget.viewer)),
+        ),
+      ],
+    };
+  }
 
   void _showAlerts() {
     // Açık uyarılar önde, arananlar arkada.
@@ -70,13 +134,7 @@ class _HomePageState extends State<HomePage> {
       case StatusAction.howTo:
         _openCheck();
       case StatusAction.addPerson:
-        _open(
-          AddPeoplePage(
-            account: widget.account,
-            viewer: widget.viewer,
-            onDone: (context) => Navigator.of(context).pop(),
-          ),
-        );
+        _openAddPerson();
       case StatusAction.showPeople:
         _openPeople();
       case StatusAction.showAlerts:
@@ -91,7 +149,7 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       body: switch (_tab) {
         0 => _buildHome(),
-        1 => const _ComingNext(title: 'Tüm özellikler'),
+        1 => AllFeatures(sections: _features()),
         _ => const _ComingNext(title: 'Profil'),
       },
       bottomNavigationBar: NavigationBar(
