@@ -11,9 +11,15 @@ Account account({
     for (var i = 0; i < people; i++)
       Person(name: 'Kişi $i', phone: '500000001$i'),
   ])
-  ..alerts.addAll([
+  ..events.addAll([
     for (final level in alerts)
-      Alert(level: level, personName: 'Annem', summary: 'Örnek özet.'),
+      GroupEvent(
+        level: level,
+        phone: '5000000010',
+        who: 'Annem',
+        when: DateTime(2026, 12, 5),
+        title: 'Örnek özet.',
+      ),
   ]);
 
 void main() {

@@ -210,7 +210,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Kişilerim'), findsOneWidget);
       expect(find.textContaining('Adım '), findsNothing);
-      await tapVisible(tester, find.widgetWithText(TextButton, 'Bitir'));
+      await tapVisible(tester, find.widgetWithText(TextButton, 'Geri'));
       expect(find.text('Hızlı işlemler'), findsOneWidget);
     }
 
@@ -296,7 +296,7 @@ void main() {
 
     await tester.tap(find.text('Koruma grubu'));
     await tester.pumpAndSettle();
-    final done = find.widgetWithText(TextButton, 'Bitir');
+    final done = find.text('Tüm olaylar');
     await tester.ensureVisible(done);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

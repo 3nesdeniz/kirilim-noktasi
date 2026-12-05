@@ -23,11 +23,15 @@ class _PlanPageState extends State<PlanPage> {
       MaterialPageRoute(
         builder: (_) => AddPeoplePage(
           account: account,
+          viewer: account.phone,
           step: 3,
           onDone: (context) {
             accounts.save(account);
             Navigator.of(context).pushAndRemoveUntil<void>(
-              MaterialPageRoute(builder: (_) => HomePage(account: account)),
+              MaterialPageRoute(
+                builder: (_) =>
+                    HomePage(account: account, viewer: account.phone),
+              ),
               (_) => false,
             );
           },

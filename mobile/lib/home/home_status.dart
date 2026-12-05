@@ -68,7 +68,7 @@ class HomeStatus {
   final int otherCount;
 
   static HomeStatus? _alertIssue(Account account, AlertLevel level) {
-    final alerts = account.alerts.where((a) => a.level == level).toList();
+    final alerts = account.openAlerts.where((a) => a.level == level).toList();
     if (alerts.isEmpty) return null;
 
     final isHigh = level == AlertLevel.high;
@@ -82,7 +82,7 @@ class HomeStatus {
       tone: isHigh ? StatusTone.danger : StatusTone.attention,
       title: title,
       detail:
-          '${alerts.first.personName}: '
+          '${alerts.first.who}: '
           '${isHigh ? 'hemen arayın.' : 'arayıp sorun.'}',
       action: StatusAction.showAlerts,
     );
@@ -92,7 +92,7 @@ class HomeStatus {
     final limit = account.plan.personLimit;
     if (limit == null) return null;
 
-    final count = account.people.length;
+    final count = account.protectedCount;
     if (count < limit - 1) return null;
     return HomeStatus(
       tone: StatusTone.attention,

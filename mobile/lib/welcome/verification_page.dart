@@ -34,11 +34,11 @@ class _VerificationPageState extends State<VerificationPage> {
 
     FocusScope.of(context).unfocus();
     // Kayıtlı numara ana sayfaya, yeni numara kayıt adımlarına gider.
-    final account = widget.accounts.find(widget.phone);
+    final session = widget.accounts.find(widget.phone);
     Navigator.of(context).pushAndRemoveUntil<void>(
       MaterialPageRoute(
-        builder: (_) => account != null
-            ? HomePage(account: account)
+        builder: (_) => session != null
+            ? HomePage(account: session.account, viewer: session.viewer)
             : NamePage(
                 accounts: widget.accounts,
                 account: Account(phone: widget.phone),

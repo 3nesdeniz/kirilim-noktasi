@@ -3,14 +3,19 @@ import 'package:flutter/material.dart';
 import '../account/account.dart';
 import '../check/check_page.dart';
 import '../people/add_people_page.dart';
-import '../theme/kalkan_theme.dart';
+import '../people/event_page.dart';
+import '../people/event_tile.dart';
+import '../people/people_page.dart';
 import 'home_hero.dart';
 import 'home_status.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.account});
+  const HomePage({super.key, required this.account, required this.viewer});
 
   final Account account;
+
+  /// Gruba hangi numarayla bakılıyor: kurucu ya da yönetici.
+  final String viewer;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -22,18 +27,41 @@ class _HomePageState extends State<HomePage> {
   // Şimdilik yalnızca ekranda tutulur; anlık bildirim henüz bağlı değil.
   bool _alertNotifications = false;
 
-  void _openCheck() {
-    Navigator.of(context)
-        .push<void>(MaterialPageRoute(builder: (_) => const CheckPage()));
+  Future<void> _open(Widget page) async {
+    await Navigator.of(context)
+        .push<void>(MaterialPageRoute(builder: (_) => page));
+    if (mounted) setState(() {});
   }
 
+  void _openCheck() => _open(const CheckPage());
+
+  void _openPeople() =>
+      _open(PeoplePage(account: widget.account, viewer: widget.viewer));
+
   void _showAlerts() {
+    // Açık uyarılar önde, arananlar arkada.
+    final alerts = [
+      ...widget.account.openAlerts,
+      ...widget.account.events.where((e) => e.level != null && !e.isOpenAlert),
+    ];
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _AlertsSheet(alerts: widget.account.alerts),
+      builder: (sheet) => _AlertsSheet(
+        alerts: alerts,
+        onOpen: (event) {
+          Navigator.of(sheet).pop();
+          _open(
+            EventPage(
+              account: widget.account,
+              viewer: widget.viewer,
+              event: event,
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -41,23 +69,19 @@ class _HomePageState extends State<HomePage> {
     switch (action) {
       case StatusAction.howTo:
         _openCheck();
-      case StatusAction.addPerson || StatusAction.showPeople:
-        _addPeople();
+      case StatusAction.addPerson:
+        _open(
+          AddPeoplePage(
+            account: widget.account,
+            viewer: widget.viewer,
+            onDone: (context) => Navigator.of(context).pop(),
+          ),
+        );
+      case StatusAction.showPeople:
+        _openPeople();
       case StatusAction.showAlerts:
         _showAlerts();
     }
-  }
-
-  Future<void> _addPeople() async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => AddPeoplePage(
-          account: widget.account,
-          onDone: (context) => Navigator.of(context).pop(),
-        ),
-      ),
-    );
-    if (mounted) setState(() {});
   }
 
   @override
@@ -101,7 +125,11 @@ class _HomePageState extends State<HomePage> {
     final account = widget.account;
     final status = HomeStatus.of(account);
     final peopleCount = account.people.length;
-    final allApproved = account.people.every((person) => person.approved);
+    final protected = account.people.where(
+      (person) => person.role == Role.protectedPerson,
+    );
+    final allApproved = protected.every((person) => person.approved);
+    final openAlerts = account.openAlerts;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -113,8 +141,8 @@ class _HomePageState extends State<HomePage> {
             children: [
               HomeHero(
                 status: status,
-                alertCount: account.alerts.length,
-                hasHighRisk: account.alerts.any(
+                alertCount: openAlerts.length,
+                hasHighRisk: openAlerts.any(
                   (alert) => alert.level == AlertLevel.high,
                 ),
                 onAlerts: _showAlerts,
@@ -158,7 +186,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(height: 12),
                     _HomeCard(
-                      onTap: _addPeople,
+                      onTap: _openPeople,
                       child: Padding(
                         padding: const EdgeInsets.all(18),
                         child: _CardText(
@@ -167,7 +195,7 @@ class _HomePageState extends State<HomePage> {
                               ? 'Henüz grup yok. Eklediğiniz kişi onay '
                                     'verirse uyarı özetlerini görürsünüz.'
                               : allApproved
-                              ? '$peopleCount kişi onay verdi.'
+                              ? '${protected.length} kişi onay verdi.'
                               : '$peopleCount kişi eklendi. Davet henüz '
                                     'gönderilmedi.',
                         ),
@@ -192,7 +220,7 @@ class _HomePageState extends State<HomePage> {
     final addPerson = _ActionCard(
       icon: Icons.people_alt_rounded,
       label: 'Kişilerim',
-      onTap: _addPeople,
+      onTap: _openPeople,
     );
 
     return LayoutBuilder(
@@ -389,9 +417,10 @@ class _NotificationCard extends StatelessWidget {
 
 /// Yalnızca özet gösterir; ham mesaj uygulamaya hiç gelmez.
 class _AlertsSheet extends StatelessWidget {
-  const _AlertsSheet({required this.alerts});
+  const _AlertsSheet({required this.alerts, required this.onOpen});
 
-  final List<Alert> alerts;
+  final List<GroupEvent> alerts;
+  final ValueChanged<GroupEvent> onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -421,63 +450,13 @@ class _AlertsSheet extends StatelessWidget {
               style: theme.textTheme.bodyLarge,
             ),
           ],
-          for (final alert in alerts) _AlertTile(alert: alert),
+          for (final alert in alerts)
+            EventTile(event: alert, onTap: () => onOpen(alert)),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Anladım'),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _AlertTile extends StatelessWidget {
-  const _AlertTile({required this.alert});
-
-  final Alert alert;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isHigh = alert.level == AlertLevel.high;
-    final tone = isHigh ? KalkanColors.highRisk : KalkanColors.suspicious;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: tone.background,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
-          children: [
-            Icon(
-              isHigh
-                  ? Icons.warning_amber_rounded
-                  : Icons.priority_high_rounded,
-              color: tone.foreground,
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 4,
-                children: [
-                  Text(
-                    '${alert.level.label}: ${alert.personName}',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: tone.foreground,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(alert.summary, style: theme.textTheme.bodyLarge),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

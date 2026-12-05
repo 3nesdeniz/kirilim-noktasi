@@ -1,3 +1,5 @@
+import 'phone.dart';
+
 /// Kayıtta seçilen paket. Fiyat ve ödeme uygulamada yoktur.
 enum Plan {
   free('Ücretsiz', '4 kişiye kadar. Tüm özellikler.', 4),
@@ -9,23 +11,45 @@ enum Plan {
   final String label;
   final String description;
 
-  /// Eklenebilecek en fazla kişi; sınır yoksa null.
+  /// En fazla korunan kişi sayısı; sınır yoksa null.
   final int? personLimit;
 }
 
-/// Koruma grubuna eklenen kişi. Kendi onayı gelmeden uyarı paylaşılmaz.
+/// Grup içindeki rol. Rolleri yalnızca kurucu değiştirir.
+enum Role {
+  founder('Kurucu', 'Grubu kuran kişi. Kişi ekler, çıkarır ve rol verir.'),
+  admin(
+    'Yönetici',
+    'Kişi ekler, çıkarır ve uyarı özetlerini görür. Rol veremez.',
+  ),
+  protectedPerson(
+    'Korunan kişi',
+    'Mesajlarını kontrol ettirir. Uygulama kurması gerekmez.',
+  );
+
+  const Role(this.label, this.description);
+
+  final String label;
+  final String description;
+}
+
+/// Kurucunun gruba eklediği kişi. Kendi onayı gelmeden uyarı paylaşılmaz.
 class Person {
-  const Person({
+  Person({
     required this.name,
     required this.phone,
+    this.role = Role.protectedPerson,
     this.approved = false,
   });
 
   final String name;
   final String phone;
+  Role role;
 
   /// Kişi WhatsApp’taki davete “Evet” dedi mi.
-  final bool approved;
+  bool approved;
+
+  String get displayName => name.isEmpty ? formatPhone(phone) : name;
 }
 
 enum AlertLevel {
@@ -37,60 +61,210 @@ enum AlertLevel {
   final String label;
 }
 
-/// Gruptan gelen uyarının özeti. Ham mesaj hiçbir zaman taşınmaz.
-class Alert {
-  const Alert({
-    required this.level,
-    required this.personName,
-    required this.summary,
+/// Grupta olan bir şey: bir uyarının özeti ya da bir grup kaydı.
+/// Ham mesaj hiçbir zaman taşınmaz.
+class GroupEvent {
+  GroupEvent({
+    required this.phone,
+    required this.who,
+    required this.when,
+    required this.title,
+    this.detail,
+    this.advice,
+    this.level,
+    this.actorPhone,
+    this.actor,
   });
 
-  final AlertLevel level;
-  final String personName;
-  final String summary;
+  /// Olayın ait olduğu kişi.
+  final String phone;
+  final String who;
+  final DateTime when;
+  final String title;
+  final String? detail;
+  final String? advice;
+
+  /// Uyarı seviyesi; grup kayıtlarında null.
+  final AlertLevel? level;
+
+  /// Grup kaydında işlemi yapan kişi.
+  final String? actorPhone;
+  final String? actor;
+
+  /// “ARIYOR” diyen kişi.
+  String? calledBy;
+  DateTime? calledAt;
+
+  bool get isOpenAlert => level != null && calledBy == null;
 }
 
 class Account {
   Account({required this.phone, this.name = '', this.plan = Plan.free});
 
-  /// 5 ile başlayan 10 haneli numara.
+  /// Kurucunun 5 ile başlayan 10 haneli numarası.
   final String phone;
   String name;
   Plan plan;
+
+  /// Kurucu dışındaki kişiler.
   final List<Person> people = [];
-  final List<Alert> alerts = [];
+
+  /// Yeniden eskiye.
+  final List<GroupEvent> events = [];
+
+  List<GroupEvent> get openAlerts =>
+      events.where((event) => event.isOpenAlert).toList();
+
+  int get protectedCount =>
+      people.where((person) => person.role == Role.protectedPerson).length;
+
+  Person? personWith(String phone) =>
+      people.where((person) => person.phone == phone).firstOrNull;
+
+  Role roleOf(String phone) => phone == this.phone
+      ? Role.founder
+      : personWith(phone)?.role ?? Role.protectedPerson;
+
+  String nameOf(String phone) {
+    if (phone == this.phone) return name.isEmpty ? formatPhone(phone) : name;
+    return personWith(phone)?.displayName ?? formatPhone(phone);
+  }
+
+  bool canManagePeople(String viewer) => roleOf(viewer) != Role.protectedPerson;
+
+  bool canChangeRoles(String viewer) => roleOf(viewer) == Role.founder;
+
+  bool canRemove(String viewer, Person person) => switch (roleOf(viewer)) {
+    Role.founder => true,
+    Role.admin => person.role == Role.protectedPerson,
+    Role.protectedPerson => false,
+  };
+
+  void addPerson(Person person, {required String by}) {
+    if (!canManagePeople(by)) throw StateError('Kişi ekleme yetkisi yok.');
+    people.add(person);
+    _log(person, 'Gruba eklendi', by: by);
+  }
+
+  /// Çıkarılan kişinin uyarı özetleri de silinir.
+  void removePerson(Person person, {required String by}) {
+    if (!canRemove(by, person)) throw StateError('Çıkarma yetkisi yok.');
+    _log(person, 'Gruptan çıkarıldı', by: by);
+    people.remove(person);
+    events.removeWhere(
+      (event) => event.phone == person.phone && event.level != null,
+    );
+  }
+
+  void setRole(Person person, Role role, {required String by}) {
+    if (!canChangeRoles(by) || role == Role.founder) {
+      throw StateError('Rol verme yetkisi yok.');
+    }
+    person.role = role;
+    // Yöneticilik, uyarılarının paylaşılmasına onay sayılmaz.
+    if (role == Role.protectedPerson) person.approved = false;
+    _log(person, '${role.label} yapıldı', by: by);
+  }
+
+  void markCalling(GroupEvent event, {required String by}) {
+    event.calledBy = nameOf(by);
+    event.calledAt = DateTime.now();
+  }
+
+  void _log(Person person, String title, {required String by}) {
+    events.insert(
+      0,
+      GroupEvent(
+        phone: person.phone,
+        who: person.displayName,
+        when: DateTime.now(),
+        title: title,
+        actorPhone: by,
+        actor: nameOf(by),
+      ),
+    );
+  }
 }
+
+/// Bir numaranın gördüğü grup ve gruba hangi numarayla baktığı.
+typedef Session = ({Account account, String viewer});
 
 /// Arka uç bağlanana kadar kayıtlar yalnızca uygulama açıkken bellekte durur.
 class AccountStore {
-  /// Önizleme için baştan kayıtlı sayılan örnek (sentetik) numara.
+  /// Önizleme için baştan kayıtlı sayılan örnek (sentetik) numaralar.
   static const previewRegisteredPhone = '5000000000';
+  static const previewAdminPhone = '5000000003';
 
   final Map<String, Account> _accounts = {
     previewRegisteredPhone: _previewAccount(),
   };
 
-  /// Arka uç yokken uyarılı durumu denemek için tamamen sentetik hesap.
-  static Account _previewAccount() =>
-      Account(phone: previewRegisteredPhone, name: 'Mehmet')
-        ..people.addAll(const [
-          Person(name: 'Annem', phone: '5000000001', approved: true),
-          Person(name: 'Babam', phone: '5000000002', approved: true),
-        ])
-        ..alerts.addAll(const [
-          Alert(
-            level: AlertLevel.high,
-            personName: 'Annem',
-            summary: 'Tanıdık gibi yazan biri acele para istiyor.',
-          ),
-          Alert(
-            level: AlertLevel.suspicious,
-            personName: 'Babam',
-            summary: 'Mesajdaki bağlantı, resmî kurum sitesi değil.',
-          ),
-        ]);
-
-  Account? find(String phone) => _accounts[phone];
+  /// Numaranın kendi grubu ya da yönetici olduğu grup.
+  Session? find(String phone) {
+    final own = _accounts[phone];
+    if (own != null) return (account: own, viewer: phone);
+    for (final account in _accounts.values) {
+      if (account.roleOf(phone) == Role.admin) {
+        return (account: account, viewer: phone);
+      }
+    }
+    return null;
+  }
 
   void save(Account account) => _accounts[account.phone] = account;
+
+  /// Arka uç yokken ekranları denemek için tamamen sentetik grup.
+  static Account _previewAccount() {
+    const mother = '5000000001';
+    const father = '5000000002';
+    final now = DateTime.now();
+    DateTime ago(Duration duration) => now.subtract(duration);
+    GroupEvent accepted(String phone, String who) => GroupEvent(
+      phone: phone,
+      who: who,
+      when: ago(const Duration(days: 3)),
+      title: 'Daveti kabul etti',
+      detail: 'Uyarı özetlerinin paylaşılmasını onayladı.',
+    );
+
+    return Account(phone: previewRegisteredPhone, name: 'Mehmet')
+      ..people.addAll([
+        Person(name: 'Annem', phone: mother, approved: true),
+        Person(name: 'Babam', phone: father, approved: true),
+        Person(name: 'Ayşe', phone: previewAdminPhone, role: Role.admin),
+      ])
+      ..events.addAll([
+        GroupEvent(
+          phone: mother,
+          who: 'Annem',
+          when: ago(const Duration(minutes: 20)),
+          level: AlertLevel.high,
+          title: 'Tanıdık gibi yazan biri acele para istiyor.',
+          detail:
+              'WhatsApp’ta kontrol etti. Mesajda acele baskısı ve IBAN var.',
+          advice: 'Annem’i sesli arayın. Para göndermeden önce konuşun.',
+        ),
+        GroupEvent(
+          phone: father,
+          who: 'Babam',
+          when: ago(const Duration(days: 1)),
+          level: AlertLevel.suspicious,
+          title: 'Mesajdaki bağlantı, resmî kurum sitesi değil.',
+          detail:
+              'Kargo bildirimi gibi yazılmış. Babam bu özeti paylaşmayı '
+              'onayladı.',
+          advice: 'Bağlantıya dokunmamasını söyleyin.',
+        ),
+        GroupEvent(
+          phone: previewAdminPhone,
+          who: 'Ayşe',
+          when: ago(const Duration(days: 2)),
+          title: 'Yönetici yapıldı',
+          actorPhone: previewRegisteredPhone,
+          actor: 'Mehmet',
+        ),
+        accepted(mother, 'Annem'),
+        accepted(father, 'Babam'),
+      ]);
+  }
 }

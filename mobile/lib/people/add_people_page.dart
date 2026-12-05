@@ -12,11 +12,15 @@ class AddPeoplePage extends StatefulWidget {
   const AddPeoplePage({
     super.key,
     required this.account,
+    required this.viewer,
     required this.onDone,
     this.step,
   });
 
   final Account account;
+
+  /// Ekleyen kişinin numarası.
+  final String viewer;
   final void Function(BuildContext context) onDone;
 
   /// Kayıt sırasındaysa adım numarası.
@@ -33,8 +37,10 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
 
   List<Person> get _people => widget.account.people;
   int? get _limit => widget.account.plan.personLimit;
-  bool get _isFull => _limit != null && _people.length >= _limit!;
-  bool get _isOverLimit => _limit != null && _people.length > _limit!;
+  bool get _isFull =>
+      _limit != null && widget.account.protectedCount >= _limit!;
+  bool get _isOverLimit =>
+      _limit != null && widget.account.protectedCount > _limit!;
 
   @override
   void dispose() {
@@ -49,10 +55,9 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
     if (phone == null) {
       return '5 ile başlayan 10 haneli cep telefonu numarasını girin.';
     }
-    if (phone == widget.account.phone) {
-      return 'Kendi numaranızı ekleyemezsiniz.';
-    }
-    if (_people.any((person) => person.phone == phone)) {
+    if (phone == widget.viewer) return 'Kendi numaranızı ekleyemezsiniz.';
+    if (phone == widget.account.phone ||
+        _people.any((person) => person.phone == phone)) {
       return 'Bu numara zaten eklendi.';
     }
     return null;
@@ -70,7 +75,7 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
     _formKey.currentState!.reset();
     _name.clear();
     _phone.clear();
-    setState(() => _people.add(person));
+    setState(() => widget.account.addPerson(person, by: widget.viewer));
     return true;
   }
 
@@ -91,13 +96,13 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
 
     return StepPage(
       step: widget.step,
-      // Kayıtta bir adım, ana sayfadan açılınca kişi listesi.
-      title: widget.step == null ? 'Kişilerim' : 'Yakınınızı ekleyin',
+      title: widget.step == null ? 'Kişi ekle' : 'Yakınınızı ekleyin',
       subtitle:
           'Kişi WhatsApp’tan “Evet” derse uyarı özetleri size gelir. '
           '“KAPAT” yazarak durdurabilir.',
       children: [
-        for (final person in _people)
+        // Kayıtta eklenenler burada görünür; sonrasında liste Kişilerim’dedir.
+        for (final person in widget.step == null ? const <Person>[] : _people)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Material(
@@ -121,7 +126,10 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
                 trailing: IconButton(
                   tooltip: 'Listeden çıkar',
                   icon: const Icon(Icons.close_rounded),
-                  onPressed: () => setState(() => _people.remove(person)),
+                  onPressed: () => setState(
+                    () =>
+                        widget.account.removePerson(person, by: widget.viewer),
+                  ),
                 ),
               ),
             ),
@@ -214,7 +222,11 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
                     ),
                     const SizedBox(height: 12),
                     FilledButton(
-                      onPressed: _add,
+                      onPressed: () {
+                        if (_add() && widget.step == null) {
+                          widget.onDone(context);
+                        }
+                      },
                       child: const Text('Kişiyi ekle'),
                     ),
                   ],
@@ -223,22 +235,17 @@ class _AddPeoplePageState extends State<AddPeoplePage> {
             ),
           ),
         const SizedBox(height: 12),
-        TextButton(
-          onPressed: _isOverLimit ? null : _finish,
-          style: TextButton.styleFrom(
-            minimumSize: const Size(0, 52),
-            textStyle: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+        if (widget.step != null)
+          TextButton(
+            onPressed: _isOverLimit ? null : _finish,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 52),
+              textStyle: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
+            child: Text(_people.isNotEmpty ? 'Bitir' : 'Şimdilik geç'),
           ),
-          child: Text(
-            _people.isNotEmpty
-                ? 'Bitir'
-                : widget.step != null
-                ? 'Şimdilik geç'
-                : 'Vazgeç',
-          ),
-        ),
       ],
     );
   }
