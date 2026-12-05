@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from typing import Protocol
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from .engine import Engine
@@ -40,6 +41,11 @@ def create_app(engine: Analyzer | None = None) -> FastAPI:
     async def config_error(_: Request, exc: ModelConfigError):
         # Yanlış ayar "bilinen tehdit yok" gibi görünmesin; API bunu hata olarak görür.
         return JSONResponse(status_code=503, content={"error": "model_config", "detail": str(exc)})
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(_: Request, __: RequestValidationError):
+        # Varsayılan cevap gönderilen içeriği geri yazar; ham mesaj hata gövdesine girmesin.
+        return JSONResponse(status_code=422, content={"error": "invalid_request"})
 
     @app.get("/health")
     def health():

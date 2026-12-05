@@ -133,7 +133,7 @@ Düğme akışından gelen, planın kural tablosunda yer almayan iki kural daha:
 
 ### Alan adı kontrolü
 
-- Beyaz liste örneği: `turkiye.gov.tr`, `ptt.gov.tr`, `gib.gov.tr`, `sgk.gov.tr`, `usom.gov.tr`. Liste kurumların resmî sitelerinden doğrulanır.
+- Beyaz liste: `engine/kalkan/data/official_domains.json` (kamu, banka, kargo, operatör). `*.gov.tr` kodda ayrıca resmîdir. Listeye yalnızca doğrulanan adres eklenir. Listedeki adres taklit sayılmaz; zararlı liste denetimi yine çalışır.
 - Birebir eşleşme: `ptt.gov.tr` ve `*.ptt.gov.tr` resmîdir; `ptt-gov-tr.com` ya da `gov-tr.xyz` taklit sinyalidir.
 - Türkçe harf hileleri (ı/i, o/0) ve kısaltılmış linkin gerçek adresi ele alınır.
 - SMS gönderen başlığı tek başına zayıf sinyaldir.
@@ -326,7 +326,7 @@ Zaman kalırsa: sahte PTT linki ya da zararsız bir mesaj.
 - Mobil uygulama platformu ve demo cihazı.
 - Birlikte karar tablosunun onayı ve yanlış alarm freni eşiği.
 - Kural motoru ayrıntıları: seviye mi puan mı, R11 eşiği.
-- "Tanımadığım numara + link → KIRMIZI" kuralı, resmî alan adından gelen linkte uygulanmıyor (**öneri**, test setindeki #40 ile ölçüldü: resmî `gib.gov.tr` linki yanlış KIRMIZI alıyordu). Para isteği varsa uygulanır. Takım onayı bekliyor.
+- "Tanımadığım numara + link → KIRMIZI" kuralı, resmî alan adından gelen linkte uygulanmıyor (**öneri**, test setindeki #40 ile ölçüldü: resmî `gib.gov.tr` linki yanlış KIRMIZI alıyordu). Para isteği varsa uygulanır. "Resmî" artık beyaz listedeki banka, kargo ve operatör adreslerini de kapsıyor. Takım onayı bekliyor.
 - Listede olmayan ama listedeki zararlı adrese çok benzeyen link için kural olacak mı (öneri: en az SARI).
 - Sorgu imajı: listenin imzası (demo HMAC; üretimde asimetrik imza **önerilir**), listeyi bankaya ulaştırma yolu (dosya ya da .NET API) ve imajın veritabanı. Demo Python/FastAPI'dir; üretim dili açık.
 - Kurulumda otomatik davet, link/QR ya da ikisi birden.

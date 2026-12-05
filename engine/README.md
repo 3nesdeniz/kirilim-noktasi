@@ -44,7 +44,9 @@ uv run uvicorn kalkan.server:app --port 8000
 | `POST /analyze` | `AnalyzeRequest` alır, `AnalyzeResponse` döner. İki aşamalı akış yukarıdaki gibi: önce `needs_sender`, sonra `extraction` ve `sender_claim` ile `done` |
 | `GET /health` | `{"status": "ok"}` |
 
-Anahtar, kredi ya da model ayarı hatalıysa `503` ve `{"error": "model_config"}` döner; bu bir karar değildir, .NET API hata olarak ele almalıdır. Geçersiz istek `422` döner. Mesaj içeriği loglanmaz.
+Anahtar, kredi ya da model ayarı hatalıysa `503` ve `{"error": "model_config"}` döner; bu bir karar değildir, .NET API hata olarak ele almalıdır. Geçersiz istek `422` ve `{"error": "invalid_request"}` döner; gönderilen içerik geri yazılmaz. Mesaj içeriği loglanmaz.
+
+Sınırlar: yazı en fazla 70.000 karakter, görsel ve ses (base64) en fazla 15 MiB. Aşan istek kısaltılmaz, `422` ile reddedilir.
 
 ## Testler
 
@@ -87,6 +89,7 @@ Windows'ta Türkçe çıktı için komutun başına `PYTHONUTF8=1` koyun.
 | `kalkan/websearch.py`, `kalkan/data/web_sources.json` | Tavily araması ve sabit site listesi; `check_sources.py` siteleri ölçer |
 | `kalkan/virustotal.py`, `kalkan/signals.py` | Diğer dış kaynaklar |
 | `kalkan/data/tlds.txt` | IANA uzantı listesi (link bulma) |
+| `kalkan/data/official_domains.json` | Resmî alan adı listesi; yalnızca doğrulanan eklenir |
 | `kalkan/scenarios.py`, `kalkan/data/scenarios.json` | Senaryo kartları |
 | `kalkan/explain.py` | "güvenli" filtresi ve hazır şablon |
 | `kalkan/schema.py` | İstek, cevap ve çıkarım tipleri |

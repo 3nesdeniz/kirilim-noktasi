@@ -79,7 +79,7 @@ def evaluate(
     if urgent and any(u["shortened"] for u in urls):
         hit("EK1", "suspicious", "Kısaltılmış link ve acele ettiren bir dil var.")
     # Düğme cevabı yalnızca riski artırır.
-    # D1, docs/mimari.md'deki hâliyle uygulanır: resmî linkte de tetiklenir.
+    # D1 resmî adrese giden linkte tetiklenmez (yukarıdaki "link"; docs/mimari.md'de takım onayı bekliyor).
     if sender_claim == "unknown" and (money or link):
         hit("D1", "high_risk", "Tanımadığınız bir numara para ya da link gönderiyor.")
     if sender_claim == "unsure":

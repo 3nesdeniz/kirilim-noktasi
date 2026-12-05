@@ -13,8 +13,11 @@ _TLDS = {
 # Türkçe kelimeyle çakışan uzantılar: boşluksuz "geldim.De ki" link sayılmasın diye küçük harf istenir.
 _TURKISH_WORDS = {"al", "at", "biz", "de", "ki", "kim", "mu", "ne", "su", "ve"}
 _EMAIL = re.compile(r"(?<![/\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_LABEL = r"[a-z0-9çğıöşü-]"
+# Süre metnin uzunluğuyla doğrusal kalmalı: arama kelimenin ortasından başlatılmaz ve tekrarlar DNS
+# sınırlarıyla kapalıdır. Sınırsız hâlinde boşluksuz 32 bin karakter motoru 2,7 sn kilitliyordu (ölçüldü).
 _URL = re.compile(
-    r"https?://\S+|(?:[a-z0-9çğıöşü-]+\.)+(?P<tld>[a-z][a-z0-9-]{1,62})(?![a-z0-9çğıöşü-])(?:/\S*)?",
+    rf"https?://\S+|(?<!{_LABEL})(?:{_LABEL}{{1,63}}\.){{1,127}}(?P<tld>[a-z][a-z0-9-]{{1,62}})(?!{_LABEL})(?:/\S*)?",
     re.IGNORECASE,
 )
 _IBAN = re.compile(r"\bTR(?:[ ]?\d){10,24}", re.IGNORECASE)

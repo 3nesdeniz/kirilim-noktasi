@@ -5,7 +5,11 @@ Field açıklamaları modele şema ile birlikte gider.
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+# Sınırı aşan istek reddedilir, kısaltılmaz: sondaki link atılırsa "tehdit yok" çıkabilirdi.
+MAX_TEXT_CHARS = 70_000  # WhatsApp en fazla 65.536 karakter gönderir
+MAX_MEDIA_CHARS = 15 * 1024 * 1024  # base64; 10 MiB'lik dosya yaklaşık 14 milyon karakterdir
 
 Level = Literal["high_risk", "suspicious", "no_known_threat"]
 RANK: dict[str | None, int] = {None: 0, "no_known_threat": 0, "suspicious": 1, "high_risk": 2}
@@ -87,6 +91,13 @@ class Message(BaseModel):
     type: Literal["text", "image", "voice"] = "text"
     content: str  # yazı ya da base64 medya
     mime_type: str | None = None  # ör. image/png, audio/ogg
+
+    @model_validator(mode="after")
+    def _within_limit(self):
+        limit = MAX_TEXT_CHARS if self.type == "text" else MAX_MEDIA_CHARS
+        if len(self.content) > limit:
+            raise ValueError("içerik çok uzun")
+        return self
 
 
 class AnalyzeRequest(BaseModel):

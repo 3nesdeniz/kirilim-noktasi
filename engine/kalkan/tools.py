@@ -1,6 +1,8 @@
 """Kodun her zaman çalıştırdığı araçlar: check_url, validate_iban."""
 
+import json
 import re
+from pathlib import Path
 
 import httpx
 
@@ -8,7 +10,13 @@ from .hosts import host_of
 from .usom import UsomClient
 from .virustotal import VirusTotalClient
 
-OFFICIAL = ("turkiye.gov.tr", "ptt.gov.tr", "gib.gov.tr", "sgk.gov.tr", "usom.gov.tr")
+_OFFICIAL_FILE = Path(__file__).parent / "data" / "official_domains.json"
+OFFICIAL = tuple(
+    domain
+    for group, domains in json.loads(_OFFICIAL_FILE.read_text(encoding="utf-8")).items()
+    if not group.startswith("_")
+    for domain in domains
+)
 SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "cutt.ly", "is.gd", "goo.gl"}
 BRANDS = ("ptt", "turkiye", "edevlet", "hgs")
 MAX_HOPS = 5

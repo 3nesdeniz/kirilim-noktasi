@@ -1,0 +1,14 @@
+{
+  "_not": "Kurumların kendi alan adları; alt alan adları da resmî sayılır. Yalnızca doğrulanan eklenir. *.gov.tr kodda ayrıca resmîdir. Resmî sayılmak güvenli demek değildir: zararlı liste denetimi yine çalışır.",
+  "_dogrulama": "5 Aralık 2026: alan adının TLS sertifikasındaki kurum adı. Sertifikasında kurum adı olmayan turkiyesigorta.com.tr, yurticikargo.com ve suratkargo.com.tr kamuya açık kaynaklardan doğrulandı.",
+  "kamu": ["turkiye.gov.tr", "ptt.gov.tr", "gib.gov.tr", "sgk.gov.tr", "usom.gov.tr"],
+  "banka": [
+    "ziraatbank.com.tr", "ziraatkatilim.com.tr", "vakifbank.com.tr", "vakifkatilim.com.tr", "halkbank.com.tr",
+    "isbank.com.tr", "garantibbva.com.tr", "yapikredi.com.tr", "akbank.com", "qnb.com.tr", "denizbank.com",
+    "teb.com.tr", "ing.com.tr", "kuveytturk.com.tr", "turkiyefinans.com.tr", "albaraka.com.tr",
+    "emlakkatilim.com.tr", "enpara.com"
+  ],
+  "kargo": ["yurticikargo.com", "araskargo.com.tr", "suratkargo.com.tr", "mngkargo.com.tr"],
+  "operator": ["turkcell.com.tr", "vodafone.com.tr", "turktelekom.com.tr"],
+  "diger": ["pttavm.com", "turkiyesigorta.com.tr"]
+}
