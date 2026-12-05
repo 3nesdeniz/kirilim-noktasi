@@ -250,6 +250,15 @@ Hash anonimleştirme değildir; IBAN ve numara hash'i kişisel veri gibi korunur
 
 **Uygulama (demo, `bank/`):** liste her banka için ayrı anahtarla HMAC-SHA256 hash'lenir ve imzalanır; tablo `liste.py` içinde `exportable` olarak kodlanmıştır, bilinmeyen kaynak listeye girmez. İmaj imza bozuksa ya da liste yoksa `503` döner, "bildirim yok" demez. Müşteriye grup sayısı ve eşik gösterilmez, IBAN maskeli döner. Ayrıntı: [`../bank/README.md`](../bank/README.md).
 
+### Tasarım kararı: liste bankaya iner (**öneri**)
+
+- **A yolu:** imzalı hash listesi bankanın konteynerine iner, karşılaştırma bankanın içinde yapılır. Bankanın müşteri IBAN'ları imajdan dışarı çıkmaz, biz de müşteri IBAN'ı görmeyiz.
+- **B yolu (şimdilik yok):** banka şüpheli gördüğü IBAN'ların hash'ini bize gönderir, karşılaştırmayı biz yaparız. Bankadan dışarı müşteri verisi çıkardığı için ilk sürümde yer almaz; ileride ayrı bir seçenek olarak değerlendirilir.
+- **Bankaya özel anahtar:** her banka için ayrı hash anahtarı; bir bankanın listesi başka bankada eşleşmez. Liste yalnızca o anahtarı bilen bankaya gider.
+- **Listeye yalnızca uyarı sinyali girer:** resmî alan adı beyaz listesi ya da "temiz" bilgisi girmez; eşleşmeme "güvenli" anlamına gelmez, metin buna göre yazılır.
+- **Teknik riskler:** IBAN uzayı küçüktür; anahtarı bilen taraf tüm IBAN'ları deneyerek listeyi çözebilir. Bu yüzden anahtar paylaşımı bankayla sınırlıdır, anahtar sızarsa liste yeni anahtarla yeniden üretilir. Liste imzası bozuksa imaj sorgu cevaplamaz (`503`). Üretimde asimetrik imza ve anahtar saklama kasası gerekir.
+- Hukuki değerlendirme (hangi kaynağın listeye girebileceği, aydınlatma, müşteri sırrı) bu repoda tutulmaz; sonucu yalnızca yukarıdaki veri sınırı tablosuna yansır.
+
 ## 12. Demo senaryosu (yaklaşık 90 sn)
 
 Yönetici uygulaması (telefon ya da emülatör), WhatsApp simülatörü, gerçek arka uç ve temsilî banka ekranı. Gerçek WhatsApp numarası ikincil, 60 sn kayıtlı video yedek.
