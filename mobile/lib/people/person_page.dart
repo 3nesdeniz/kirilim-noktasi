@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../account/account.dart';
 import '../account/phone.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/step_page.dart';
 import 'event_list.dart';
 
@@ -23,36 +24,11 @@ class PersonPage extends StatefulWidget {
 }
 
 class _PersonPageState extends State<PersonPage> {
-  Future<bool> _confirm({
-    required String title,
-    required String body,
-    required String action,
-  }) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(title),
-        content: Text(body, style: Theme.of(context).textTheme.bodyLarge),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Vazgeç'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(action),
-          ),
-        ],
-      ),
-    );
-    return confirmed == true;
-  }
-
   Future<void> _changeRole(Person person) async {
     final toAdmin = person.role != Role.admin;
     final name = person.displayName;
-    final confirmed = await _confirm(
+    final confirmed = await confirm(
+      context,
       title: toAdmin
           ? '$name yönetici yapılsın mı?'
           : '$name korunan kişi olsun mu?',
@@ -75,7 +51,8 @@ class _PersonPageState extends State<PersonPage> {
   }
 
   Future<void> _remove(Person person) async {
-    final confirmed = await _confirm(
+    final confirmed = await confirm(
+      context,
       title: '${person.displayName} gruptan çıkarılsın mı?',
       body: 'Uyarı özetleri silinir ve ondan artık uyarı gelmez.',
       action: 'Gruptan çıkar',

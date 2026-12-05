@@ -83,6 +83,14 @@ void main() {
     expect(find.text('Adınızı girin.'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), 'Deneme');
     await tapVisible(tester, next);
+    // Kullanım koşulları kabul edilmeden ilerlenmez.
+    expect(
+      find.text('Devam etmek için kullanım koşullarını kabul edin.'),
+      findsOneWidget,
+    );
+    expect(find.text('Paketinizi seçin'), findsNothing);
+    await tapVisible(tester, find.byType(Checkbox));
+    await tapVisible(tester, next);
 
     expect(find.text('Paketinizi seçin'), findsOneWidget);
     for (final label in ['Ücretsiz', 'Büyük aile', 'Kurumsal']) {
@@ -229,7 +237,7 @@ void main() {
         find.widgetWithText(NavigationDestination, label);
     await tester.tap(tab('Profil'));
     await tester.pumpAndSettle();
-    expect(find.text('Bu sayfa henüz hazır değil.'), findsOneWidget);
+    expect(find.text('Paketiniz: Ücretsiz'), findsOneWidget);
 
     await tester.tap(tab('Ana sayfa'));
     await tester.pumpAndSettle();
@@ -292,6 +300,8 @@ void main() {
 
     final next = find.widgetWithText(FilledButton, 'Devam et');
     await tester.enterText(find.byType(TextFormField), 'Deneme');
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byType(Checkbox));
     await tapVisible(tester, next);
     expect(tester.takeException(), isNull);
 

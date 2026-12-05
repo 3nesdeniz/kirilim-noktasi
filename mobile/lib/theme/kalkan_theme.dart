@@ -49,6 +49,24 @@ ThemeData createKalkanTheme() {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       hintStyle: TextStyle(color: colors.onSurfaceVariant),
     ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        textStyle: const TextStyle(
+          fontFamily: _fontFamily,
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        textStyle: const TextStyle(
+          fontFamily: _fontFamily,
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 54),

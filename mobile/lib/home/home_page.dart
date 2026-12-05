@@ -9,13 +9,21 @@ import '../people/event_list.dart';
 import '../people/event_page.dart';
 import '../people/event_tile.dart';
 import '../people/people_page.dart';
+import '../profile/profile_tab.dart';
+import '../welcome/welcome_page.dart';
 import 'all_features.dart';
 import 'home_hero.dart';
 import 'home_status.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.account, required this.viewer});
+  const HomePage({
+    super.key,
+    required this.accounts,
+    required this.account,
+    required this.viewer,
+  });
 
+  final AccountStore accounts;
   final Account account;
 
   /// Gruba hangi numarayla bakılıyor: kurucu ya da yönetici.
@@ -38,6 +46,24 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _openCheck() => _open(const CheckPage());
+
+  void _signOut() {
+    final accounts = widget.accounts;
+    Navigator.of(context).pushAndRemoveUntil<void>(
+      MaterialPageRoute(builder: (_) => WelcomePage(accounts: accounts)),
+      (_) => false,
+    );
+  }
+
+  /// Kurucu hesabını siler; yönetici yalnızca gruptan ayrılır.
+  void _delete() {
+    if (widget.viewer == widget.account.phone) {
+      widget.accounts.delete(widget.account.phone);
+    } else {
+      widget.account.leave(widget.viewer);
+    }
+    _signOut();
+  }
 
   void _openPeople() =>
       _open(PeoplePage(account: widget.account, viewer: widget.viewer));
@@ -162,7 +188,13 @@ class _HomePageState extends State<HomePage> {
       body: switch (_tab) {
         0 => _buildHome(),
         1 => AllFeatures(sections: _features()),
-        _ => const _ComingNext(title: 'Profil'),
+        _ => ProfileTab(
+          account: widget.account,
+          viewer: widget.viewer,
+          onOpen: _open,
+          onSignOut: _signOut,
+          onDelete: _delete,
+        ),
       },
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
@@ -527,44 +559,6 @@ class _AlertsSheet extends StatelessWidget {
             child: const Text('Anladım'),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ComingNext extends StatelessWidget {
-  const _ComingNext({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            spacing: 8,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Text(
-                'Bu sayfa henüz hazır değil.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge,
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

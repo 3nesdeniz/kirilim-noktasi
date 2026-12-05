@@ -45,18 +45,9 @@ class AllFeatures extends StatelessWidget {
                 for (final MapEntry(key: title, value: features)
                     in sections.entries) ...[
                   const SizedBox(height: 24),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+                  SectionTitle(title),
                   const SizedBox(height: 10),
-                  _Section(features: features),
+                  FeatureCard(features: features),
                 ],
               ],
             ),
@@ -67,8 +58,30 @@ class AllFeatures extends StatelessWidget {
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section({required this.features});
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: theme.textTheme.titleMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+/// Dokununca bir yere açılan satırlardan oluşan beyaz kart.
+class FeatureCard extends StatelessWidget {
+  const FeatureCard({super.key, required this.features});
 
   final List<Feature> features;
 

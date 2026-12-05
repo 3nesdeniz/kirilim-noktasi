@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../account/account.dart';
+import '../account/documents.dart';
+import '../profile/document_page.dart';
 import '../widgets/step_page.dart';
 import 'plan_page.dart';
 
@@ -18,6 +20,8 @@ class NamePage extends StatefulWidget {
 class _NamePageState extends State<NamePage> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
+  bool _accepted = false;
+  bool _askAccept = false;
 
   @override
   void dispose() {
@@ -25,10 +29,36 @@ class _NamePageState extends State<NamePage> {
     super.dispose();
   }
 
+  void _open(Widget page) {
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page));
+  }
+
   void _continue() {
-    if (!_formKey.currentState!.validate()) return;
+    final nameValid = _formKey.currentState!.validate();
+    setState(() => _askAccept = !_accepted);
+    if (!nameValid || !_accepted) return;
 
     widget.account.name = _name.text.trim();
+    final now = DateTime.now();
+    // Aydınlatma bilgilendirmedir, onay değildir; ayrı kaydedilir.
+    widget.account
+      ..recordAgreement(
+        Agreement(
+          title: termsTitle,
+          version: documentsVersion,
+          when: now,
+          action: 'Kabul edildi',
+        ),
+      )
+      ..recordAgreement(
+        Agreement(
+          title: noticeTitle,
+          version: documentsVersion,
+          when: now,
+          action: 'Gösterildi',
+        ),
+      );
     FocusScope.of(context).unfocus();
     Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -62,6 +92,47 @@ class _NamePageState extends State<NamePage> {
           ),
         ),
         const SizedBox(height: 16),
+        Text(
+          'Verilerinizin nasıl işlendiğini aydınlatma metninde okuyabilirsiniz.',
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => _open(const DocumentPage.notice()),
+            child: const Text('Aydınlatma metni'),
+          ),
+        ),
+        CheckboxListTile(
+          value: _accepted,
+          onChanged: (value) => setState(() {
+            _accepted = value!;
+            if (_accepted) _askAccept = false;
+          }),
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text(
+            'Kullanım koşullarını kabul ediyorum.',
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => _open(const DocumentPage.terms()),
+            child: const Text('Kullanım koşulları'),
+          ),
+        ),
+        if (_askAccept)
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              'Devam etmek için kullanım koşullarını kabul edin.',
+              style: Theme.of(context).textTheme.bodyLarge
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        const SizedBox(height: 12),
         FilledButton(onPressed: _continue, child: const Text('Devam et')),
       ],
     );

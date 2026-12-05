@@ -1,3 +1,4 @@
+import 'documents.dart';
 import 'phone.dart';
 
 /// Kayıtta seçilen paket. Fiyat ve ödeme uygulamada yoktur.
@@ -42,7 +43,7 @@ class Person {
     this.approved = false,
   });
 
-  final String name;
+  String name;
   final String phone;
   Role role;
 
@@ -98,8 +99,44 @@ class GroupEvent {
   bool get isOpenAlert => level != null && calledBy == null;
 }
 
+/// Kullanıcının gördüğü ve onayladığı bir metin.
+class Agreement {
+  const Agreement({
+    required this.title,
+    required this.version,
+    required this.when,
+    required this.action,
+  });
+
+  final String title;
+  final String version;
+  final DateTime when;
+
+  /// “Kabul edildi” ya da yalnızca bilgilendirme için “Gösterildi”.
+  final String action;
+}
+
+/// “Bu numaranın sahibi WhatsApp mesajı almayı kabul etti” beyanı:
+/// kim, hangi numara için, ne zaman.
+class Declaration {
+  const Declaration({
+    required this.by,
+    required this.name,
+    required this.phone,
+    required this.when,
+  });
+
+  final String by;
+  final String name;
+  final String phone;
+  final DateTime when;
+}
+
 class Account {
   Account({required this.phone, this.name = '', this.plan = Plan.free});
+
+  final List<Agreement> agreements = [];
+  final List<Declaration> declarations = [];
 
   /// Kurucunun 5 ile başlayan 10 haneli numarası.
   final String phone;
@@ -140,9 +177,53 @@ class Account {
     Role.protectedPerson => false,
   };
 
+  /// Aynı metnin yeni onayı eskisinin yerine geçer.
+  void recordAgreement(Agreement agreement) {
+    agreements
+      ..removeWhere((a) => a.title == agreement.title)
+      ..add(agreement);
+  }
+
+  bool fitsPlan(Plan plan) {
+    final limit = plan.personLimit;
+    return limit == null || protectedCount <= limit;
+  }
+
+  void setPlan(Plan plan, {required String by}) {
+    if (roleOf(by) != Role.founder || !fitsPlan(plan)) {
+      throw StateError('Paket değiştirilemez.');
+    }
+    this.plan = plan;
+  }
+
+  void rename(String phone, String name) {
+    if (phone == this.phone) {
+      this.name = name;
+    } else {
+      personWith(phone)?.name = name;
+    }
+  }
+
+  /// Yöneticinin kendi isteğiyle gruptan ayrılması.
+  void leave(String viewer) {
+    final person = personWith(viewer);
+    if (person == null) throw StateError('Kurucu gruptan ayrılamaz.');
+    _log(person, 'Gruptan ayrıldı', by: viewer);
+    people.remove(person);
+  }
+
+  /// Rıza kutusu işaretlenmeden çağrılmaz; beyan kaydedilir.
   void addPerson(Person person, {required String by}) {
     if (!canManagePeople(by)) throw StateError('Kişi ekleme yetkisi yok.');
     people.add(person);
+    declarations.add(
+      Declaration(
+        by: nameOf(by),
+        name: person.displayName,
+        phone: person.phone,
+        when: DateTime.now(),
+      ),
+    );
     _log(person, 'Gruba eklendi', by: by);
   }
 
@@ -213,6 +294,9 @@ class AccountStore {
 
   void save(Account account) => _accounts[account.phone] = account;
 
+  /// Hesap ve grubun kayıtları birlikte silinir.
+  void delete(String phone) => _accounts.remove(phone);
+
   /// Arka uç yokken ekranları denemek için tamamen sentetik grup.
   static Account _previewAccount() {
     const mother = '5000000001';
@@ -227,7 +311,30 @@ class AccountStore {
       detail: 'Uyarı özetlerinin paylaşılmasını onayladı.',
     );
 
+    final joined = ago(const Duration(days: 4));
+    Declaration declared(String phone, String name) =>
+        Declaration(by: 'Mehmet', name: name, phone: phone, when: joined);
+
     return Account(phone: previewRegisteredPhone, name: 'Mehmet')
+      ..agreements.addAll([
+        Agreement(
+          title: termsTitle,
+          version: documentsVersion,
+          when: joined,
+          action: 'Kabul edildi',
+        ),
+        Agreement(
+          title: noticeTitle,
+          version: documentsVersion,
+          when: joined,
+          action: 'Gösterildi',
+        ),
+      ])
+      ..declarations.addAll([
+        declared(mother, 'Annem'),
+        declared(father, 'Babam'),
+        declared(previewAdminPhone, 'Ayşe'),
+      ])
       ..people.addAll([
         Person(name: 'Annem', phone: mother, approved: true),
         Person(name: 'Babam', phone: father, approved: true),

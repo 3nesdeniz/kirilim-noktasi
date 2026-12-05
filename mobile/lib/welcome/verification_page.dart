@@ -38,7 +38,11 @@ class _VerificationPageState extends State<VerificationPage> {
     Navigator.of(context).pushAndRemoveUntil<void>(
       MaterialPageRoute(
         builder: (_) => session != null
-            ? HomePage(account: session.account, viewer: session.viewer)
+            ? HomePage(
+                accounts: widget.accounts,
+                account: session.account,
+                viewer: session.viewer,
+              )
             : NamePage(
                 accounts: widget.accounts,
                 account: Account(phone: widget.phone),
