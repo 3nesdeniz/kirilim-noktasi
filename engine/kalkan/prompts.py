@@ -19,7 +19,14 @@ EXTRACT = (
     "bu konu dışı değildir; anlatılan kişinin ya da kurumun kullanıcıdan ne istediğini talep_edilen_eylem alanına, "
     "kendini kim olarak tanıttığını gonderen_iddiasi ve iddia_edilen_kurum alanlarına, acele ve gizlilik baskısını "
     "ilgili alanlara anlatımdan çıkar. İstek kullanıcıya yöneltilmişse ve kullanıcı henüz yerine getirmemişse de "
-    "eylemi yaz."
+    "eylemi yaz. Anlatan kişi isteği doğru bulmasa, şüphelense ya da sorgulasa bile istek vardır: 'acil para "
+    "istiyor' her zaman para_gonder demektir. Örnekler: "
+    "'Bir tanıdığım acil para istiyor ama şüpheleniyorum, dolandırıcılık mı?' → talep_edilen_eylem=[para_gonder], "
+    "gonderen_iddiasi=tanidik, aciliyet=yuksek. "
+    "'Banka görevlisiyim dedi, hesabıma el konulacak, hemen para göndermem gerekiyormuş, doğru mu?' → "
+    "talep_edilen_eylem=[para_gonder], gonderen_iddiasi=kurum, iddia_edilen_kurum=banka, aciliyet=yuksek. "
+    "'Polis aradı, güvenli hesaba para aktarmamı istiyor, ne yapayım?' → talep_edilen_eylem=[baska_hesaba_aktar], "
+    "gonderen_iddiasi=kurum, iddia_edilen_kurum=polis."
 )
 
 GATHER = (

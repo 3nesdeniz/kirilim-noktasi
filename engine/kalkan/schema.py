@@ -52,8 +52,9 @@ class Extraction(BaseModel):
     bota_soru: bool = Field(
         False,
         description=(
-            "Yalnızca konusu dolandırıcılık, mesaj, arama ya da para isteğiyle hiç ilgili olmayan bir istekse "
-            "(ör. yemek tarifi) true. Kullanıcı kendisine gelen bir mesaj, arama ya da isteği anlatıp 'doğru mu?', "
+            "Yalnızca metin incelenecek bir mesaj, bildirim ya da olay anlatımı DEĞİLSE ve bota yöneltilmiş alakasız "
+            "bir istekse (ör. yemek tarifi) true. Metin bir mesaj, duyuru, hatırlatma ya da olay anlatımıysa zararsız "
+            "görünse bile false. Kullanıcı kendisine gelen bir mesaj, arama ya da isteği anlatıp 'doğru mu?', "
             "'ne yapmalıyım?' diye soruyorsa false"
         ),
     )
