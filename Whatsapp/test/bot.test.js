@@ -6,7 +6,7 @@ import { test } from 'node:test'
 
 import { createBot } from '../src/bot.js'
 import {
-  AI_IMAGE_NOTE, compose, FAILED, formatResult, parseClaim, senderQuestion, UNSUPPORTED, WHY_HINT, WORKING,
+  AI_IMAGE_NOTE, compose, FAILED, formatResult, parseClaim, senderQuestion, UNSUPPORTED, WORKING,
 } from '../src/replies.js'
 
 const PHONE = '+905000000001'
@@ -141,61 +141,12 @@ test('sonuç tek bakışta okunur: renk çubuğu, seviye ve ne yapılacağı; ye
     assert.equal(bar, bars[level].repeat(5))
     assert.equal(title, `*${titles[level]}*`)
     assert.equal(line, level === 'no_known_threat' ? 'Yine de dikkatli olun.' : 'Parayı göndermeyin, önce kişiyi sesli arayın.')
-    assert.ok(out.endsWith(WHY_HINT))
+    assert.equal(out.split('\n').length, 3) // çubuk, seviye, tek cümle: başka satır yok
     assert.doesNotMatch(out, /Mesaj tanıdık biri|Kural kontrolü|Yapay zeka değerlendirmesi/)
     // Yeşil, bilinen tehdit bulunamadı için bile kullanılmaz.
     assert.doesNotMatch(out, /[🟢🟩✅✔]/u)
     assert.doesNotMatch(out.toLocaleLowerCase('tr'), /güvenli(?![kğ])/)
   }
-})
-
-test('gösterilecek açıklama yoksa "?" ipucu da yoktur; eksik kontrol görünür kalır', () => {
-  const out = formatResult({ status: 'done', level: 'suspicious', model_failed: true })
-  assert.ok(!out.includes(WHY_HINT))
-  assert.match(out, /Eksik kontrol/)
-})
-
-test('"?" yazınca uzun açıklama gelir, motor çağrılmaz; başka mesaj gelince bırakılır', async () => {
-  const { bot, calls, sent } = setup([
-    done('high_risk', { explanation: LONG, rule_reason: 'Kural.', model_reason: 'Model.' }),
-    done('suspicious', { explanation: '' }), // gösterilecek açıklaması yok
-    { status: 'off_topic', reply: 'Yalnızca şüpheli mesajları kontrol ederim.' },
-  ])
-  await bot.handle(PHONE, text('Anne acil para gönder', 'yes'))
-  assert.ok(sent.at(-1).endsWith(WHY_HINT))
-
-  await bot.handle(PHONE, text('?'))
-  assert.equal(calls.length, 1)
-  assert.equal(sent.at(-1), compose(`${LONG}\n\nKural kontrolü: Kural.\n\nYapay zeka değerlendirmesi: Model.`))
-
-  // Tekrar sorulabilir.
-  await bot.handle(PHONE, text('neden'))
-  assert.match(sent.at(-1), /Kural kontrolü: Kural\./)
-  assert.equal(calls.length, 1)
-
-  // Yeni bir mesaj eski açıklamayı bırakır; "?" artık sıradan bir mesajdır ve motora gider.
-  await bot.handle(PHONE, text('Başka bir mesaj', 'yes'))
-  await bot.handle(PHONE, text('?'))
-  assert.equal(calls.length, 3)
-  assert.ok(!sent.at(-1).includes('Kural kontrolü'))
-})
-
-test('önceki sonuç yokken "?" sıradan bir mesajdır', async () => {
-  const { bot, calls } = setup([{ status: 'off_topic', reply: 'Yalnızca şüpheli mesajları kontrol ederim.' }])
-  await bot.handle(PHONE, text('?'))
-  assert.equal(calls.length, 1)
-})
-
-test('açıklama süresi dolunca "?" bir şey getirmez', async () => {
-  const { bot, calls, sent } = setup(
-    [done('high_risk', { explanation: LONG }), { status: 'off_topic', reply: 'Tamam.' }],
-    { detailsTtlMs: 20 },
-  )
-  await bot.handle(PHONE, text('Anne acil para gönder', 'yes'))
-  await sleep(60)
-  await bot.handle(PHONE, text('?'))
-  assert.equal(calls.length, 2)
-  assert.ok(!sent.at(-1).includes(LONG))
 })
 
 test('kart: seviye görselde, altında yalnızca tek cümle; başlık ve renk çubuğu yazıyla tekrarlanmaz', async () => {
@@ -212,7 +163,7 @@ test('kart: seviye görselde, altında yalnızca tek cümle; başlık ve renk ç
   const caption = cards[0].text
   assert.doesNotMatch(caption, /Yüksek risk|🟥|🟨|🟦/)
   assert.match(caption, /TR12 •••• 34|ptt-kargo\[\.\]example/)
-  assert.ok(caption.endsWith(WHY_HINT))
+  assert.ok(caption.split('\n').length <= 2) // tek cümle
   // Sonuç görsel olarak gitti; yazı olarak ikinci kez gönderilmez.
   assert.equal(sent.filter((message) => message.includes('Yüksek risk')).length, 0)
 })
@@ -242,20 +193,36 @@ test('kart yalnızca karar için gider; sorular ve okunamayanlar yazıyla', asyn
   assert.match(sent.at(-1), /Okunamadı\./)
 })
 
-test('kart gönderilen sonuçta da "?" açıklamayı getirir', async () => {
-  const { bot, calls, sent } = setup([done('high_risk', { explanation: LONG, rule_reason: 'Kural.' })], {
-    sendCard: async () => {},
-  })
-  await bot.handle(PHONE, text('Anne acil para gönder', 'yes'))
-  await bot.handle(PHONE, text('?'))
-  assert.equal(calls.length, 1)
-  assert.match(sent.at(-1), /Kural kontrolü: Kural\./)
-})
-
 test('üç seviye kartı da var, PNG ve küçük; renkleri yeşil değil', () => {
   for (const name of ['yuksek-risk', 'supheli', 'tehdit-bulunamadi']) {
     const file = readFileSync(new URL(`../assets/${name}.png`, import.meta.url))
     assert.deepEqual([...file.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], name)
     assert.ok(file.length > 5_000 && file.length < 300_000, `${name}: ${file.length} bayt`)
   }
+})
+
+test('açıklama gönderilmez: "?" yazmak sıradan bir mesajdır, görselin altı çok kısadır', async () => {
+  const cards = []
+  const { bot, calls } = setup(
+    [done('high_risk', { explanation: LONG, rule_reason: 'Kural.', model_reason: 'Model.' }), { status: 'off_topic', reply: 'Tamam.' }],
+    { sendCard: async (_, level, text) => cards.push({ level, text }) },
+  )
+  await bot.handle(PHONE, text('Anne acil para gönder', 'yes'))
+  assert.equal(cards[0].text, 'Parayı göndermeyin, önce kişiyi sesli arayın.')
+  assert.doesNotMatch(cards[0].text, /Kural|Yapay zeka değerlendirmesi|\?/)
+
+  await bot.handle(PHONE, text('?'))
+  assert.equal(calls.length, 2) // açıklama beklenmez; "?" motora giden sıradan bir mesajdır
+})
+
+test('açıklama yoksa seviyeye göre kısa bir öneri yazılır; kart altsız kalmaz', () => {
+  const caption = (level) => formatResult({ status: 'done', level, explanation: '' }, { card: true })
+  assert.equal(caption('high_risk'), 'Para, parola ya da kod vermeyin.')
+  assert.equal(caption('suspicious'), 'Emin değilseniz kişiyi bildiğiniz numaradan arayın.')
+  assert.equal(caption('no_known_threat'), 'Yine de dikkatli olun.')
+})
+
+test('sesli anlatım ve eksik kontrol uyarıları tek kısa satırdır', () => {
+  const out = formatResult(done('no_known_threat', { model_failed: true }), { voice: true, card: true })
+  assert.equal(out, 'Yine de dikkatli olun.\n\nSes yanlış anlaşılmış olabilir; yazarak da kontrol edin.\n\nEksik kontrol: sonuç eksik olabilir.')
 })

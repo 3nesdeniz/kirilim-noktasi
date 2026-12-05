@@ -129,28 +129,17 @@ const TITLES = {
  */
 const BARS = { high_risk: '🟥', suspicious: '🟨', no_known_threat: '🟦' }
 
-export const WHY_HINT = '_Nedenini görmek için_ *?* _yazın._'
+/** Açıklama "ne yapmalı" ile biter; sonuçta yalnızca o cümle görünür. Açıklama yoksa seviyeye göre kısa bir öneri. */
+const FALLBACK = {
+  high_risk: 'Para, parola ya da kod vermeyin.',
+  suspicious: 'Emin değilseniz kişiyi bildiğiniz numaradan arayın.',
+  no_known_threat: 'Yine de dikkatli olun.',
+}
 
-/** Açıklama "ne yapmalı" ile biter; sonuç mesajında yalnızca o cümle görünür. */
 export function summaryOf(result) {
-  if (result.level === 'no_known_threat') return 'Yine de dikkatli olun.'
+  if (result.level === 'no_known_threat') return FALLBACK.no_known_threat
   const sentences = (result.explanation ?? '').trim().split(/(?<=[.!?])\s+/).filter(Boolean)
-  return sentences.at(-1) ?? null
-}
-
-/** "?" ya da "neden" yazan kişi uzun açıklamayı ister. */
-export function isWhy(text) {
-  const answer = plain(text).replace(/\?+$/, '?')
-  return ['?', 'neden', 'neden?', 'nedeni', 'neden böyle', 'neden böyle?', 'ayrıntı', 'ayrinti', 'detay'].includes(answer)
-}
-
-/** Kısa mesajda görünmeyen açıklama ve gerekçeler. Gösterilecek bir şey yoksa null. */
-export function formatDetails(result) {
-  const parts = []
-  if (result.explanation) parts.push(result.explanation)
-  if (result.rule_reason) parts.push(`Kural kontrolü: ${result.rule_reason}`)
-  if (result.model_reason) parts.push(`Yapay zeka değerlendirmesi: ${result.model_reason}`)
-  return parts.length ? parts.join('\n\n') : null
+  return sentences.at(-1) ?? FALLBACK[result.level] ?? null
 }
 
 /** WhatsApp'ta kişisel numaradan düğme gönderilemediği için seçenekler numarayla sorulur. */
@@ -204,21 +193,13 @@ export function formatResult(result, { voice = false, imageCheck = false, card =
   const title = result.status === 'done' ? TITLES[result.level] : undefined
   if (!title) throw new Error('tanınmayan cevap')
 
-  // Kart gidiyorsa seviye ve renk görselde yazar; altındaki metin yalnızca tek cümledir.
-  // Kart gönderilemezse üstte renk çubuğu ve seviye yazılır. Uzun açıklama "?" ile ayrıca gelir.
+  // Kart gidiyorsa seviye ve renk görselde yazar; altındaki metin çok kısa, tek cümledir.
+  // Kart gönderilemezse üstte renk çubuğu ve seviye yazılır. Uzun açıklama gönderilmez.
   const head = card
     ? summaryOf(result)
     : [BARS[result.level].repeat(5), title, summaryOf(result)].filter(Boolean).join('\n')
   const parts = head ? [head] : []
-  if (result.level === 'no_known_threat' && voice) {
-    parts.push(
-      'Ses yanlış anlaşılmış olabilir. Olanları yazarak da kontrol edin. ' +
-        'Para, altın ya da kod isteniyorsa vermeyin.',
-    )
-  }
-  if (result.model_failed) {
-    parts.push('Eksik kontrol: Yapay zeka değerlendirmesi çalışmadı; sonuç eksik olabilir.')
-  }
-  if (formatDetails(result)) parts.push(WHY_HINT)
+  if (result.level === 'no_known_threat' && voice) parts.push('Ses yanlış anlaşılmış olabilir; yazarak da kontrol edin.')
+  if (result.model_failed) parts.push('Eksik kontrol: sonuç eksik olabilir.')
   return note(parts.join('\n\n'))
 }
