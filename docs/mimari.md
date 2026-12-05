@@ -31,7 +31,7 @@ POST /analyze  { message, extraction, sender_claim: "known" | "unknown" | "unsur
 
 Para, IBAN, link ya da kod istemeyen mesaj ilk çağrıda `done` döner. Süre dolarsa API `sender_claim: "unsure"` gönderir.
 
-**5 Aralık eki:** görsel girdide cevap `ai_image_guess` alanını da taşır (resim yapay zekayla üretilmiş olabilir). Seviyeyi ve gerekçeleri etkilemez, güven puanı vermez, "gerçek" demez. Mevcut görsel okuma çağrısının bir alanıdır. Doğruluğu ölçülmedi; ayrıntı [`../engine/README.md`](../engine/README.md).
+**5 Aralık eki:** görsel girdide cevap `ai_image_guess` alanını da taşır (resim yapay zekayla üretilmiş olabilir). Seviyeyi ve gerekçeleri etkilemez, güven puanı vermez, "gerçek" demez. Mevcut görsel okuma çağrısının bir alanıdır. Doğruluğu ölçülmedi; ayrıntı [`../engine/README.md`](../engine/README.md). Fotoğraf kontrolü ekranı (`image_check: true`) bu tahmin için ayrıca Muse Wonder'a sorar; sonuç yine seviyeyi etkilemez.
 
 ### API'nin demo sürümü (`api/`)
 

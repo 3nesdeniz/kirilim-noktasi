@@ -94,6 +94,7 @@ class ExtractionBundle(BaseModel):
     fields: Extraction
     failed: bool = False  # model çıkarımı yapamadı, yalnızca regex var
     ai_image_guess: bool = False  # görsel adımının tahmini; 2. çağrı o adımı atladığı için burada taşınır
+    ai_image_failed: bool = False  # fotoğraf kontrolü istendi ama yapılamadı
 
 
 class Message(BaseModel):
@@ -114,6 +115,8 @@ class AnalyzeRequest(BaseModel):
     forwarded: Literal["no", "yes", "frequently"] = "no"
     tenant: str = "public"
     sender_claim: Literal["known", "unknown", "unsure"] | None = None  # kullanıcının düğme cevabı
+    # Fotoğraf kontrolü ekranı: görsel için ayrı modelle "yapay zeka mı" sorulur (yalnızca 1. çağrı).
+    image_check: bool = False
     extraction: ExtractionBundle | None = None
 
 
@@ -162,3 +165,4 @@ class AnalyzeResponse(BaseModel):
     # Yalnızca görselde: resim yapay zekayla üretilmiş olabilir. Tahmindir, seviyeyi etkilemez.
     # false "gerçek" demek değildir; istemci false için hiçbir şey yazmaz.
     ai_image_guess: bool = False
+    ai_image_failed: bool = False  # image_check istendi ama kontrol yapılamadı

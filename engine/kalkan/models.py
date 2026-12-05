@@ -22,6 +22,10 @@ class Models(Protocol):
         """Görsel ya da sesi yazıya çevirir."""
         ...
 
+    def image_verdict(self, message: Message) -> str:
+        """Fotoğraf kontrolü: görsel için "ai", "real" ya da "unsure"."""
+        ...
+
     def extract(self, text: str) -> Extraction: ...
 
     def gather(self, text: str, tools: dict[str, Callable]) -> list[dict]:

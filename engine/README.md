@@ -30,7 +30,9 @@ response = engine.analyze(AnalyzeRequest(message=Message(content="...")))
 | `off_topic` | Bota yöneltilmiş alakasız istek |
 | `unreadable` | Görsel ya da ses yazıya çevrilemedi |
 
-`ai_image_guess: true`: gönderilen görseldeki resim yapay zekayla üretilmiş görünüyor. Yalnızca görsel girdide, her `status` değerinde döner; 2. çağrıya `extraction` içinde taşınır. Tahmindir: seviyeyi, kuralları ve gerekçeleri etkilemez. `false` "gerçek" demek değildir; istemci `false` için hiçbir şey yazmaz, `true` için yalnızca "Bu görsel yapay zekayla üretilmiş olabilir. Bu bir tahmindir." yazar. Ayrı model çağrısı yoktur; doğruluğu ölçülmedi.
+`ai_image_guess: true`: gönderilen görseldeki resim yapay zekayla üretilmiş görünüyor. Yalnızca görsel girdide, her `status` değerinde döner; 2. çağrıya `extraction` içinde taşınır. Tahmindir: seviyeyi, kuralları ve gerekçeleri etkilemez. `false` "gerçek" demek değildir; istemci `false` için hiçbir şey yazmaz, `true` için yalnızca "Bu görsel yapay zekayla üretilmiş olabilir. Bu bir tahmindir." yazar. Bu hâliyle ayrı model çağrısı yoktur; doğruluğu ölçülmedi.
+
+`image_check: true` (istek; yalnızca fotoğraf kontrolü ekranı, görsel girdi, 1. çağrı): görsel ayrıca `IMAGE_CHECK_MODEL` (varsayılan `meta/muse-wonder`) modeline sorulur ve `ai_image_guess` onun yargısıdır (yalnızca "ai" ise `true`). Çağrı hata verir ya da cevap anlaşılmazsa `ai_image_failed: true` döner; asıl kontrol etkilenmez. Güven puanı ve gerekçe istemciye verilmez. İstek biçimi denendiği gibi tutulur (sistem istemi, şema ve sıcaklık yok). Model, motorun dışında yalnızca birkaç görselle denendi; doğruluk ölçülmedi ve motor içinden gerçek çağrı yapılmadı.
 
 `model_failed: true`: model çıkarımı ya da değerlendirmesi çalışmadı, sonuç yalnızca kurallara dayanıyor. `unreadable` ile birlikte gelirse görsel ya da ses hiç okunamamıştır (model hatası); `false` ise okunmuş ama yazı bulunmamıştır.
 Anahtar, kredi ya da model ayarı hatalıysa sonuç dönmez, `ModelConfigError` fırlatılır.

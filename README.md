@@ -31,6 +31,7 @@ Aşağıdaki kullanım [`engine/`](engine/) içinde uygulandı ve sentetik örne
 | Muse Glimmer 30B | Seviye önerisi (yapılandırılmış çıktı) |
 | Muse Glimmer 30B | Sonucu düz Türkçe anlatma |
 | Whisper Large v3 (`openai/whisper-large-v3`) | Sesli mesajı yazıya çevirme |
+| Muse Wonder (`meta/muse-wonder`) | Fotoğraf kontrolü ekranında "görsel yapay zekayla mı üretilmiş" tahmini (birkaç görselle denendi, doğruluk ölçülmedi) |
 
 Hackathon demosunda model OpenRouter üzerinden çağrılacak. Glimmer açık ağırlıklı olduğu için ürün sürümünde kendi sunucumuzda çalıştırmayı hedefliyoruz.
 

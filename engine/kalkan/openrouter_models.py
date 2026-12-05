@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 from collections.abc import Callable
 from typing import TypeVar
 
@@ -20,6 +21,9 @@ from .toolbox import TOOL_SPECS
 
 TOOL_ROUNDS = 3
 MAX_TOKENS = 4000  # tipik çıktı 100-300 token; bu yalnızca kaçak üretimi durdurur
+IMAGE_CHECK_MAX_TOKENS = 1500
+IMAGE_CHECK_TIMEOUT = 60  # API 150, uygulama 120 sn bekliyor
+VERDICTS = ("ai", "real", "unsure")
 CONFIG_STATUS = {401, 402, 403}  # anahtar, kredi, yetki
 AUDIO_FORMATS = {
     "audio/ogg": "ogg", "audio/opus": "ogg", "audio/mpeg": "mp3", "audio/mp3": "mp3",
@@ -38,6 +42,16 @@ def _plain_text(reply: AIMessage) -> str:
     if isinstance(content, list):
         content = "".join(p.get("text", "") for p in content if isinstance(p, dict) and p.get("type") == "text")
     return content.strip()
+
+
+def _verdict(content: str | None) -> str:
+    """Cevaptaki yargı. Güven puanı ve gerekçe okunmaz, istemciye gitmez."""
+    text = (content or "").strip()
+    fenced = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
+    verdict = json.loads(fenced.group(1) if fenced else text)["verdict"]
+    if verdict not in VERDICTS:
+        raise ValueError("tanınmayan görsel yargısı")
+    return verdict
 
 
 class OpenRouterModels:
@@ -185,6 +199,39 @@ class OpenRouterModels:
             return response.json()["text"]
 
         return self._with_privacy("stt", call)
+
+    def image_verdict(self, message: Message) -> str:
+        """"ai", "real" ya da "unsure". Arızada ya da anlaşılmayan cevapta istisna.
+
+        Tek kullanıcı mesajı (önce metin, sonra görselin özgün baytları); sistem istemi, şema ve sıcaklık yok.
+        """
+        data = message.content
+        if data.startswith("data:"):
+            data = data.split(",", 1)[1]
+        local = self.settings.local_model
+        content = [
+            {"type": "text", "text": prompts.IMAGE_CHECK},
+            {"type": "image_url", "image_url": {"url": f"data:{message.mime_type or 'image/jpeg'};base64,{data}"}},
+        ]
+
+        def call(privacy: dict) -> str:
+            body = {
+                "model": self.settings.image_check_model,
+                "messages": [{"role": "user", "content": content}],
+                "max_tokens": IMAGE_CHECK_MAX_TOKENS,
+            }
+            if privacy and not local:
+                body["provider"] = privacy
+            response = self.http.post(
+                f"{self.settings.base_url}/chat/completions",
+                json=body,
+                headers={"Authorization": f"Bearer {'local' if local else self.settings.api_key}"},
+                timeout=IMAGE_CHECK_TIMEOUT,
+            )
+            response.raise_for_status()
+            return response.json()["choices"][0]["message"]["content"]
+
+        return _verdict(self._with_privacy("image_check", call))
 
     def extract(self, text: str) -> Extraction:
         return self._structured(Extraction, [

@@ -38,6 +38,9 @@ class FakeModels:
     def to_text(self, message: Message) -> Transcript:
         return Transcript(text=message.content)  # sahte: medya içeriği zaten yazı kabul edilir
 
+    def image_verdict(self, message: Message) -> str:
+        return "unsure"
+
     def extract(self, text: str) -> Extraction:
         return _EXTRACTIONS.get(text, Extraction(mesaj_turu="bilgi")).model_copy(deep=True)
 

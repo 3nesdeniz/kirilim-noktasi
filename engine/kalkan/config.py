@@ -28,6 +28,7 @@ class Settings:
     cache_dir: Path
     tavily_api_key: str | None = None  # boşsa web araması sunulmaz
     tavily_search_phones: bool = False
+    image_check_model: str = "meta/muse-wonder"  # fotoğraf kontrolünün "yapay zeka mı" tahmini
 
     @classmethod
     def from_env(cls, env_file: Path = ENGINE_DIR / ".env") -> "Settings":
@@ -65,4 +66,5 @@ class Settings:
             cache_dir=ENGINE_DIR / ".cache",
             tavily_api_key=value("TAVILY_API_KEY") or None,
             tavily_search_phones=search_phones == "on",
+            image_check_model=value("IMAGE_CHECK_MODEL", "meta/muse-wonder"),
         )

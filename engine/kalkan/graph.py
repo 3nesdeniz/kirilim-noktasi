@@ -14,6 +14,7 @@ Loglara mesaj içeriği yazılmaz; yalnızca hata türü yazılır.
 
 import logging
 import operator
+from concurrent.futures import ThreadPoolExecutor
 from typing import Annotated, TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -56,6 +57,7 @@ class State(TypedDict, total=False):
     text: str
     hidden_address: bool
     ai_image: bool
+    ai_image_failed: bool
     read_failed: bool  # görsel ya da ses adımı hata verdi; "okudum, yazı yok" değildir
     regex_hits: dict[str, list[str]]
     bundle: ExtractionBundle
@@ -124,23 +126,41 @@ def _guarded(step: str, call, fallback):
         return fallback
 
 
+def _image_check(models: Models, message) -> tuple[bool, bool]:
+    """(yapay zeka tahmini, kontrol yapılamadı). Ayar hatası dahil hiçbir arıza asıl kontrolü durdurmaz."""
+    try:
+        return models.image_verdict(message) == "ai", False
+    except Exception as error:
+        log.warning("image_check başarısız: %s", type(error).__name__)
+        return False, True
+
+
 def build_graph(models: Models, toolbox: Toolbox | None = None, model_cap: Level = "high_risk"):
     toolbox = toolbox or Toolbox()
 
     # ---- düğümler
     def to_text(state: State):
-        message = state["request"].message
-        if message.type == "text":
-            transcript = Transcript(text=message.content)
-        else:
-            transcript = _guarded("to_text", lambda: models.to_text(message), None)
+        request = state["request"]
+        message = request.message
+        wanted = request.image_check and message.type == "image"
+        # Fotoğraf kontrolü yazı okumayla aynı anda çalışır; bekleme süresi toplanmaz.
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            pending = pool.submit(_image_check, models, message) if wanted else None
+            if message.type == "text":
+                transcript = Transcript(text=message.content)
+            else:
+                transcript = _guarded("to_text", lambda: models.to_text(message), None)
+            checked = pending.result() if pending else None
         failed = transcript is None
         transcript = transcript or Transcript(text="")
+        # İstendiyse ayrı kontrolün cevabı, görsel okuma adımının tahmininin yerine geçer.
+        guess, check_failed = checked or (message.type == "image" and transcript.yapay_gorsel, False)
         return {
             "read_failed": failed,
             "text": transcript.text.strip(),
             "hidden_address": transcript.adres_gorunmuyor,
-            "ai_image": message.type == "image" and transcript.yapay_gorsel,
+            "ai_image": guess,
+            "ai_image_failed": check_failed,
             "trace": ["to_text"],
         }
 
@@ -157,7 +177,8 @@ def build_graph(models: Models, toolbox: Toolbox | None = None, model_cap: Level
         # Yalnızca görüntüyü gören adım bilebilir; metin çıkarımının tahmini yok sayılır.
         fields = fields.model_copy(update={"adres_gorunmuyor": bool(state.get("hidden_address"))})
         bundle = ExtractionBundle(
-            text=state["text"], fields=fields, failed=failed, ai_image_guess=bool(state.get("ai_image"))
+            text=state["text"], fields=fields, failed=failed,
+            ai_image_guess=bool(state.get("ai_image")), ai_image_failed=bool(state.get("ai_image_failed")),
         )
         return {"bundle": bundle, "trace": ["extract"]}
 
@@ -263,32 +284,34 @@ def run(graph, request: AnalyzeRequest) -> State:
     return graph.invoke(initial)
 
 
-def _ai_image_guess(state: State) -> bool:
-    """Yalnızca görsel girdide anlamlıdır. 2. çağrı to_text'i atlar; tahmin bundle ile gelir."""
+def _ai_image_fields(state: State) -> dict[str, bool]:
+    """Yalnızca görsel girdide anlamlıdır. 2. çağrı to_text'i atlar; değerler bundle ile gelir."""
     if state["request"].message.type != "image":
-        return False
+        return {}
     bundle = state.get("bundle")
-    return bool(state.get("ai_image") or (bundle and bundle.ai_image_guess))
+    return {
+        "ai_image_guess": bool(state.get("ai_image") or (bundle and bundle.ai_image_guess)),
+        "ai_image_failed": bool(state.get("ai_image_failed") or (bundle and bundle.ai_image_failed)),
+    }
 
 
 def to_response(state: State) -> AnalyzeResponse:
-    status, guess = state["status"], _ai_image_guess(state)
+    status, image = state["status"], _ai_image_fields(state)
     if status in ("off_topic", "unreadable"):
         return AnalyzeResponse(
-            status=status, reply=state["reply"], ai_image_guess=guess,
-            model_failed=state.get("read_failed", False),
+            status=status, reply=state["reply"], model_failed=state.get("read_failed", False), **image,
         )
 
     bundle = state["bundle"]
     if status == "needs_sender":
         return AnalyzeResponse(
-            status=status, extraction=bundle, model_failed=bundle.failed, ai_image_guess=guess
+            status=status, extraction=bundle, model_failed=bundle.failed, **image
         )
 
     fields, hits, assessment = bundle.fields, state["hits"], state["assessment"]
     common = {
         "status": status,
-        "ai_image_guess": guess,
+        **image,
         "rule_ids": [h.id for h in hits],
         "rule_reason": " ".join(h.reason for h in hits) or None,
         "indicators": {
