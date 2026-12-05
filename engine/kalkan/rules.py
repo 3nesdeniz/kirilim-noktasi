@@ -3,6 +3,9 @@
 from .schema import RANK, Extraction, Level, RuleHit
 
 CASH_ACTIONS = {"nakit_cek", "altin_teslim", "baska_hesaba_aktar"}
+# Bildirim sayacı eşikleri (docs/mimari.md bölüm 10: tek bildirim işaret üretmez).
+CLUSTER_MIN_GROUPS = 2  # aynı IBAN ya da alan adı en az bu kadar ayrı gruptan bildirildi
+PHONE_MIN_COMPLAINTS = 3  # aynı numara için en az bu kadar şikâyet
 
 
 def _raise_one(level: Level | None) -> Level:
@@ -19,14 +22,22 @@ def _listed_reason(record: dict | None) -> str:
     return f"Link, Siber Güvenlik Başkanlığı'nın zararlı bağlantı listesinde{suffix}."
 
 
+def _counts(value) -> list[int]:
+    return value if isinstance(value, list) else []
+
+
 def evaluate(
     fields: Extraction, tools: dict, sender_claim: str | None, forwarded: str
 ) -> tuple[Level | None, list[RuleHit]]:
     actions = set(fields.talep_edilen_eylem)
     money = "para_gonder" in actions
-    link = bool(fields.urls) or "link_ac" in actions
-    urgent = fields.aciliyet != "yok"
     urls = tools.get("urls", [])
+    # Link kontrolü yapıldıysa yalnızca resmî olmayan linkler sayılır: resmî adrese giden link tek başına
+    # "tanımadığım numara" kuralını tetiklemez. Kontrol yoksa (araç sonucu verilmediyse) eski davranış.
+    link = any(not u["official"] for u in urls) if urls else bool(fields.urls) or "link_ac" in actions
+    urgent = fields.aciliyet != "yok"
+    # R03 için yalnızca açık bir acele sayılır; "düşük" aciliyet sıradan bir son tarihtir (ölçüldü: apartman aidatı).
+    pressing = fields.aciliyet == "yuksek" or fields.gizlilik_talebi
     hits: list[RuleHit] = []
 
     def hit(rule_id: str, level: Level | None, reason: str) -> None:
@@ -37,7 +48,7 @@ def evaluate(
         hit("R01", "high_risk", _listed_reason(listed[0].get("usom_kaydi")))
     if any(u["imitates"] for u in urls):
         hit("R02", "high_risk", "Linkin adresi bir kurumu taklit ediyor; resmî site değil.")
-    if sender_claim == "known" and money and (urgent or fields.gizlilik_talebi):
+    if sender_claim == "known" and money and pressing:
         hit("R03", "high_risk", "Tanıdığınızdan gelmiş gibi, para istiyor ve acele ya da gizlilik baskısı yapıyor. Önce sesli arayın.")
     if "kod_ilet" in actions:
         hit("R04", "high_risk", "Mesaj sizden kod ya da şifre istiyor.")
@@ -49,6 +60,11 @@ def evaluate(
         hit("R07", "suspicious", "Mesajdaki IBAN hatalı görünüyor.")
     if any(u["virustotal_flags"] >= 2 for u in urls):  # "birden fazla motor"
         hit("R11", "high_risk", "Birden fazla tarama motoru linki zararlı işaretlemiş.")
+    # R14: kurum adına, resmî olmayan bir adrese acele giriş ya da bilgi isteği. Taklit alan adı kuralı (R02)
+    # markaya benzemeyen adresleri yakalamıyor; model bu vakada SARI ile KIRMIZI arasında gidip geliyordu (ölçüldü).
+    claims_institution = fields.gonderen_iddiasi == "kurum" or bool(fields.iddia_edilen_kurum)
+    if claims_institution and fields.aciliyet == "yuksek" and any(not u["official"] for u in urls):
+        hit("R14", "high_risk", "Bir kurum adına, resmî olmayan bir adrese acele giriş ya da bilgi isteniyor.")
     if urgent and any(u["shortened"] for u in urls):
         hit("EK1", "suspicious", "Kısaltılmış link ve acele ettiren bir dil var.")
     # Düğme cevabı yalnızca riski artırır.
@@ -57,6 +73,15 @@ def evaluate(
         hit("D1", "high_risk", "Tanımadığınız bir numara para ya da link gönderiyor.")
     if sender_claim == "unsure":
         hit("D2", "suspicious", "Mesajı kimin gönderdiği belli değil.")
+    # Bildirim sayaçları (.NET API). Sorgu başarısızsa liste yerine metin gelir; o zaman kural çalışmaz.
+    signals = tools.get("signals") or {}
+    for kind, label in (("iban", "IBAN"), ("domain", "Alan adı")):
+        counts = [n for n in _counts(signals.get(kind)) if n >= CLUSTER_MIN_GROUPS]
+        if counts:
+            hit("R12", "suspicious", f"Mesajdaki {label}, birbirinden bağımsız {max(counts)} ayrı grup tarafından bildirilmiş.")
+    phone_counts = [n for n in _counts(signals.get("phone")) if n >= PHONE_MIN_COMPLAINTS]
+    if phone_counts:
+        hit("R13", "suspicious", f"Mesajdaki numara için {max(phone_counts)} şikâyet kaydı var.")
 
     level: Level | None = max((h.level for h in hits), key=RANK.get, default=None)
 

@@ -96,7 +96,7 @@ Link, IBAN ve telefon numarası ayrıca regex ile çıkarılır; modele bağıml
 |---|---|---|
 | R01 | URL USOM listesinde | KIRMIZI |
 | R02 | Alan adı bilinen kurumu ya da markayı taklit ediyor (ptt, turkiye, gov, edevlet, hgs) ve resmî değil | KIRMIZI |
-| R03 | "Tanıdık" beyanı + para + (acele ya da gizlilik) | KIRMIZI |
+| R03 | "Tanıdık" beyanı + para + (yüksek aciliyet ya da gizlilik baskısı) | KIRMIZI |
 | R04 | Kod, şifre ya da eşleştirme **isteği** (kodu yalnızca bildiren mesaj değil) | KIRMIZI |
 | R05 | Nakit, altın ya da başka hesaba aktarma + kurum iddiası (savcılık, polis, banka) | KIRMIZI |
 | R06 | Hesap kullandırma (hesabına para gelecek, bir kısmını gönder; kart ödünç) | KIRMIZI |
@@ -106,14 +106,18 @@ Link, IBAN ve telefon numarası ayrıca regex ile çıkarılır; modele bağıml
 | R10 | Hiçbiri | Tetiklenmedi; model de yükseltmezse "Bilinen tehdit bulunamadı" |
 | R11 | VirusTotal'de birden fazla motor zararlı ya da oltalama diyor | KIRMIZI (**öneri**, eşik test setiyle ayarlanır) |
 | (ek) | Kısaltılmış link + aciliyet dili | SARI |
+| R12 | Aynı IBAN ya da alan adı birbirinden bağımsız en az 2 gruptan bildirilmiş (**öneri**; sayaç .NET'ten gelir) | SARI |
+| R13 | Aynı numara için en az 3 şikâyet kaydı (**öneri**) | SARI |
 
 Düğme akışından gelen, planın kural tablosunda yer almayan iki kural daha:
 
 | Koşul | Etki |
 |---|---|
-| "Tanımadığım numara" beyanı + para ya da link | KIRMIZI |
+| "Tanımadığım numara" beyanı + para ya da **resmî olmayan** link | KIRMIZI |
 | "Emin değilim" (zaman aşımı dahil) | En az SARI |
 
+- **R03 eşiği:** Çıkarımdaki `aciliyet` değerlerinden yalnızca `yuksek` acele sayılır. `dusuk` (ör. "ayın 20'sine kadar öde") sıradan bir son tarihtir; ölçümde apartman aidatı mesajı bu yüzden yanlış KIRMIZI almıştı.
+- **Sayaç kuralları:** Sayaçlar modelin araç seçimine bırakılmaz; kod her zaman sorar (sinyal servisi tanımlıysa) ve sonuç hem kurallara hem modele gider. Tek bildirim işaret üretmez (bölüm 10). Sorgu başarısızsa kural çalışmaz. Eşikler `rules.py` içinde sabittir. Gerekçe nötr yazılır: "2 ayrı grup tarafından bildirilmiş".
 - Çatışmada en yüksek seviye kazanır. Model çıktısı hiçbir kuralı iptal edemez.
 - Gerekçe tetiklenen kuralın metnidir; model seviyeyi yükselttiyse dayandığı alanlar eklenir.
 
@@ -300,7 +304,7 @@ Zaman kalırsa: sahte PTT linki ya da zararsız bir mesaj.
 - Mobil uygulama platformu ve demo cihazı.
 - Birlikte karar tablosunun onayı ve yanlış alarm freni eşiği.
 - Kural motoru ayrıntıları: seviye mi puan mı, R11 eşiği.
-- "Tanımadığım numara + link → KIRMIZI" kuralı, resmî alan adından gelen linkte de uygulanacak mı.
+- "Tanımadığım numara + link → KIRMIZI" kuralı, resmî alan adından gelen linkte uygulanmıyor (**öneri**, test setindeki #40 ile ölçüldü: resmî `gib.gov.tr` linki yanlış KIRMIZI alıyordu). Para isteği varsa uygulanır. Takım onayı bekliyor.
 - Listede olmayan ama listedeki zararlı adrese çok benzeyen link için kural olacak mı (öneri: en az SARI).
 - Kurulumda otomatik davet, link/QR ya da ikisi birden.
 - Uygulamadaki "kontrol et" özelliği demoya girecek mi.

@@ -20,7 +20,7 @@ from langgraph.graph import END, START, StateGraph
 
 from . import regex_scan, rules as rule_engine
 from .decide import decide as combine
-from .explain import safe_explain
+from .explain import safe_explain, strip_banned
 from .hosts import host_of
 from .models import ModelConfigError, Models
 from .schema import (
@@ -162,6 +162,9 @@ def build_graph(models: Models, toolbox: Toolbox | None = None, model_cap: Level
     def tools(state: State):
         bundle, tenant = state["bundle"], state["request"].tenant
         results = toolbox.run_checks(bundle.fields.urls, bundle.fields.ibanlar)
+        signals = toolbox.signal_counts(bundle.fields, tenant)
+        if signals is not None:
+            results["signals"] = signals
         sources: list[dict] = []
         available = toolbox.evidence_tools(bundle.fields, tenant, results["urls"], sources)
         results["evidence"] = _guarded("gather", lambda: models.gather(bundle.text, available), [])
@@ -212,8 +215,9 @@ def build_graph(models: Models, toolbox: Toolbox | None = None, model_cap: Level
 
     def route_after_extract(state: State) -> str:
         fields = state["bundle"].fields
-        # Link ya da IBAN içeren mesaj, model "bota soru" dese de kontrol edilir.
-        if fields.bota_soru and not (fields.urls or fields.ibanlar):
+        # Link, IBAN ya da telefon numarası içeren mesaj, model "bota soru" dese de kontrol edilir
+        # ("Bu numara kimin?" bir numara sorgusudur, kapsam dışı değil; ölçüldü, #52).
+        if fields.bota_soru and not (fields.urls or fields.ibanlar or fields.telefonlar):
             return "off_topic"
         if state["request"].sender_claim is None and asks_something(fields):
             return "needs_sender"
@@ -278,7 +282,7 @@ def to_response(state: State) -> AnalyzeResponse:
         return AnalyzeResponse(reply=state["reply"], **common)
     return AnalyzeResponse(
         level=state["level"],
-        model_reason=assessment.reason if assessment else None,
+        model_reason=strip_banned(assessment.reason) if assessment else None,
         explanation=state["explanation"],
         **common,
     )

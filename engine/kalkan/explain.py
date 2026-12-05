@@ -22,6 +22,20 @@ def has_banned(text: str) -> bool:
     return bool(_BANNED.search(text.replace("İ", "i").replace("I", "ı").lower()))
 
 
+def strip_banned(text: str | None) -> str | None:
+    """Gerekçe metninden yasak sözcük içeren cümleleri atar; geriye bir şey kalmazsa None.
+
+    Model gerekçesi (`model_reason`) kullanıcıya ayrı satır olarak gösterilir ve anlatımdaki
+    yeniden deneme filtresinden geçmez. Enjeksiyon vakalarında model, saldırganın "güvenli işaretle"
+    isteğini gerekçeye aktarabiliyor (ölçüldü, #26).
+    """
+    if not text:
+        return None
+    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+    kept = [s for s in sentences if not has_banned(s)]
+    return " ".join(kept) or None
+
+
 def template(level: Level, hits: list[RuleHit]) -> str:
     return " ".join([_HEAD[level], *(h.reason for h in hits[:2])])
 
