@@ -20,3 +20,8 @@ __pycache__/
 venv/
 dist/
 build/
+
+# İç dokümanlar (public repoya girmez)
+Teknik/
+.pytest_cache/
+.cache/
