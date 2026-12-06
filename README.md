@@ -122,3 +122,7 @@ Dosyalar: [`v1`](docs/konsept/v1/), [`v2`](docs/konsept/v2/), [`v3`](docs/konsep
 ## Ajanlar
 
 Bu repoda çalışan yapay zeka ajanlarının uyacağı kurallar `AGENTS.md` dosyasındadır.
+
+## Lisans
+
+[Apache License 2.0](LICENSE). Telif hakkı 2026 Kırılım Noktası takımı.
