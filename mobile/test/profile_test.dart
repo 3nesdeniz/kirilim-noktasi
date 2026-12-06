@@ -71,12 +71,20 @@ void main() {
   testWidgets('the founder changes the plan and the name', (tester) async {
     await openProfile(tester, founder);
     expect(find.text('Kurucu'), findsOneWidget);
-    expect(find.text('2 / 4 korunan kişi'), findsOneWidget);
+    expect(find.text('2 korunan kişi'), findsOneWidget);
 
     await tapVisible(tester, find.text('Paketi değiştir'));
     expect(find.text('Kurumsal'), findsNothing);
     expect(
       find.text('Kurumsal paket yalnızca kayıt sırasında seçilebilir.'),
+      findsOneWidget,
+    );
+    // İki kişiyle ücretsiz pakete geçilmez.
+    await tapVisible(tester, find.text('Ücretsiz'));
+    expect(
+      find.text(
+        'Ücretsiz pakette en fazla 1 korunan kişi olur. Önce kişi çıkarın.',
+      ),
       findsOneWidget,
     );
     await tapVisible(tester, find.text('Büyük aile'));

@@ -4,8 +4,8 @@ import 'phone.dart';
 
 /// Kayıtta seçilen paket. Fiyat ve ödeme uygulamada yoktur.
 enum Plan {
-  free('Ücretsiz', '4 kişiye kadar. Tüm özellikler.', 4),
-  largeFamily('Büyük aile', '4 kişiden fazla.', null),
+  free('Ücretsiz', '1 kişiye kadar. Tüm özellikler.', 1),
+  largeFamily('Büyük aile', 'Birden fazla kişi.', null),
   corporate(
     'Kurumsal',
     'Şirketler ve kurumlar için. Yalnızca kayıtta seçilir.',
@@ -471,7 +471,11 @@ class AccountStore {
       when: joined,
     );
 
-    return Account(phone: previewRegisteredPhone, name: 'Mehmet')
+    return Account(
+        phone: previewRegisteredPhone,
+        name: 'Mehmet',
+        plan: Plan.largeFamily,
+      )
       ..agreements.addAll([
         Agreement(
           title: termsTitle,

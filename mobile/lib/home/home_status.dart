@@ -124,7 +124,8 @@ class HomeStatus {
     if (limit == null) return null;
 
     final count = account.protectedCount;
-    if (count < limit - 1) return null;
+    // Tek kişilik pakette "1 yer kaldı" denmez; yalnızca dolunca söylenir.
+    if (count < (limit > 1 ? limit - 1 : limit)) return null;
     return HomeStatus(
       tone: StatusTone.attention,
       title: count < limit ? 'Pakette 1 yer kaldı' : 'Paketiniz doldu',

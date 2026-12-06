@@ -60,13 +60,13 @@ public sealed class GroupTests : IDisposable
     }
 
     [Fact]
-    public async Task Free_plan_stops_at_four_protected_people()
+    public async Task Free_plan_stops_at_one_protected_person()
     {
         var app = await _api.Group();
         for (var i = 1; i <= Plans.FreeProtectedLimit; i++) await Add(app, $"+90500000001{i}");
 
-        var fifth = await app.PostAsJsonAsync("/app/people", new { phone = "+905000000015", declared = true });
-        Assert.Equal("plan_limit", await Error(fifth));
+        var next = await app.PostAsJsonAsync("/app/people", new { phone = "+905000000015", declared = true });
+        Assert.Equal("plan_limit", await Error(next));
 
         await app.PutAsJsonAsync("/app/group", new { plan = Plans.LargeFamily });
         await Add(app, "+905000000015");
@@ -92,6 +92,7 @@ public sealed class GroupTests : IDisposable
     public async Task Admin_manages_protected_people_but_not_roles()
     {
         var app = await _api.Group();
+        await LargeFamily(app);
         var motherId = await Add(app, Mother);
         var adminId = await Add(app, Admin, "Ayşe");
         await app.PatchAsJsonAsync($"/app/people/{adminId}", new { role = "admin" });

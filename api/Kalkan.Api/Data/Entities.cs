@@ -21,7 +21,7 @@ public static class Plans
     public const string Free = "free";
     public const string LargeFamily = "large_family";
     public const string Corporate = "corporate";
-    public const int FreeProtectedLimit = 4;
+    public const int FreeProtectedLimit = 1;
 
     public static bool IsKnown(string plan) => plan is Free or LargeFamily or Corporate;
 }

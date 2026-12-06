@@ -105,8 +105,6 @@ void main() {
     final phone = find.byKey(const Key('person-phone'));
     final add = find.widgetWithText(FilledButton, 'Kişiyi ekle');
     const consentError = 'Eklemek için bu kutuyu işaretleyin.';
-    bool consented() =>
-        tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value!;
 
     // Rıza kutusu boşken kişi eklenmez.
     await tester.enterText(phone, '500 000 00 01');
@@ -114,22 +112,16 @@ void main() {
     expect(find.text(consentError), findsOneWidget);
     expect(find.byType(ListTile), findsOneWidget); // yalnızca kutunun satırı
 
-    await addPerson(tester, '500 000 00 01', name: 'Anne');
-    expect(find.text('Anne'), findsOneWidget);
-    expect(find.textContaining('+90 500 000 00 01'), findsOneWidget);
-    expect(consented(), isFalse);
-
-    await addPerson(tester, '500 000 00 01');
-    expect(find.text('Bu numara zaten eklendi.'), findsOneWidget);
     await addPerson(tester, '500 000 00 42');
     expect(find.text('Kendi numaranızı ekleyemezsiniz.'), findsOneWidget);
 
-    // Ücretsiz paket 4 kişide dolar.
-    for (final number in ['02', '03', '04']) {
-      await addPerson(tester, '500 000 00 $number');
-    }
+    await addPerson(tester, '500 000 00 01', name: 'Anne');
+    expect(find.text('Anne'), findsOneWidget);
+    expect(find.textContaining('+90 500 000 00 01'), findsOneWidget);
+
+    // Ücretsiz paket 1 kişide dolar.
     expect(
-      find.text('Ücretsiz paketteki 4 kişilik yer doldu.'),
+      find.text('Ücretsiz paketteki 1 kişilik yer doldu.'),
       findsOneWidget,
     );
     expect(add, findsNothing);
@@ -137,14 +129,15 @@ void main() {
     await tapVisible(tester, find.byTooltip('Listeden çıkar').first);
     expect(find.text('Anne'), findsNothing);
     expect(add, findsOneWidget);
+    await addPerson(tester, '500 000 00 02');
 
     await tapVisible(tester, find.widgetWithText(TextButton, 'Bitir'));
     final home = find.text('Hızlı işlemler');
     expect(home, findsOneWidget);
     expect(Navigator.of(tester.element(home)).canPop(), isFalse);
-    expect(find.text('3 kişi eklendi. Onay bekleniyor.'), findsOneWidget);
-    expect(find.text('Pakette 1 yer kaldı'), findsOneWidget);
-    expect(find.text('3 / 4 kişi ekli.'), findsOneWidget);
+    expect(find.text('1 kişi eklendi. Onay bekleniyor.'), findsOneWidget);
+    expect(find.text('Paketiniz doldu'), findsOneWidget);
+    expect(find.text('1 / 1 kişi ekli.'), findsOneWidget);
 
     await tapVisible(tester, find.widgetWithText(FilledButton, 'Kişileri gör'));
     expect(find.text('Kişilerim'), findsOneWidget);
@@ -234,7 +227,7 @@ void main() {
         find.widgetWithText(NavigationDestination, label);
     await tester.tap(tab('Profil'));
     await tester.pumpAndSettle();
-    expect(find.text('Paketiniz: Ücretsiz'), findsOneWidget);
+    expect(find.text('Paketiniz: Büyük aile'), findsOneWidget);
 
     await tester.tap(tab('Ana sayfa'));
     await tester.pumpAndSettle();

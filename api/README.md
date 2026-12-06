@@ -70,7 +70,7 @@ Ek hata kodları: `too_large` (413), `invalid_request` (422), `model_config` (50
 | `DELETE /app/people/{id}` | Kişiyi çıkarır; yönetici kendini çıkarırsa gruptan ayrılır (`204`) |
 
 - Kişi: `{id, phone, name, role, approved, notify}`. `phone` `+90…` biçimindedir; istekte `5XXXXXXXXX` ve `05…` de kabul edilir.
-- `plan`: `free` (en fazla 4 korunan kişi), `large_family`, `corporate` (yalnızca kayıtta).
+- `plan`: `free` (en fazla 1 korunan kişi), `large_family`, `corporate` (yalnızca kayıtta).
 - Hata kodları: `declaration_required`, `invalid_phone`, `own_number`, `invalid_plan`, `invalid_role` (400), `not_allowed` (403), `no_group`, `unknown_person` (404), `already_registered`, `number_in_another_group`, `plan_limit`, `plan_not_available` (409).
 
 Bir numara yalnızca bir grupta olabilir (demo varsayımı).

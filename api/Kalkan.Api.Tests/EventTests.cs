@@ -134,6 +134,7 @@ public sealed class EventTests : IDisposable
     public async Task First_caller_is_kept()
     {
         var (app, mother) = await ApprovedMother();
+        await LargeFamily(app);
         var admin = await Add(app, Admin, "Zeynep");
         await app.PatchAsJsonAsync($"/app/people/{admin}", new { role = "admin" });
         var id = (string)(await Send(mother))["event_id"]!;

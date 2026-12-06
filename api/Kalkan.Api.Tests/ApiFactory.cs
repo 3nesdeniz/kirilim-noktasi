@@ -118,9 +118,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     {
         var app = Client(Owner);
         (await app.PutAsJsonAsync("/app/group", new { name = "Mehmet" })).EnsureSuccessStatusCode();
+        // Ücretsiz paket tek kişiliktir; birden fazla kişi büyük aile paketinde eklenir.
+        if (people.Length > 1) await LargeFamily(app);
         foreach (var phone in people) await Add(app, phone);
         return app;
     }
+
+    public static async Task LargeFamily(HttpClient app) =>
+        (await app.PutAsJsonAsync("/app/group", new { plan = Plans.LargeFamily })).EnsureSuccessStatusCode();
 
     public static async Task<string> Add(HttpClient app, string phone, string name = "Ayşe Teyze")
     {

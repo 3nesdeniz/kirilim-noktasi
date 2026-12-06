@@ -28,7 +28,7 @@ void main() {
     expect(empty.tone, StatusTone.calm);
     expect(empty.action, StatusAction.addPerson);
 
-    final quiet = HomeStatus.of(account(people: 2));
+    final quiet = HomeStatus.of(account(people: 2, plan: Plan.largeFamily));
     expect(quiet.tone, StatusTone.calm);
     expect(quiet.title, 'Bekleyen uyarı yok');
     for (final status in [empty, quiet]) {
@@ -37,11 +37,10 @@ void main() {
   });
 
   test('a nearly full or full plan is yellow, never red', () {
-    final near = HomeStatus.of(account(people: 3));
-    expect(near.tone, StatusTone.attention);
-    expect(near.title, 'Pakette 1 yer kaldı');
+    // Tek kişilik ücretsiz pakette boşken uyarı yok, dolunca var.
+    expect(HomeStatus.of(account()).title, isNot('Pakette 1 yer kaldı'));
 
-    final full = HomeStatus.of(account(people: 4));
+    final full = HomeStatus.of(account(people: 1));
     expect(full.tone, StatusTone.attention);
     expect(full.title, 'Paketiniz doldu');
 
