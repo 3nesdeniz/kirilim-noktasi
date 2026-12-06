@@ -119,10 +119,6 @@ Dosyalar: [`v1`](docs/konsept/v1/), [`v2`](docs/konsept/v2/), [`v3`](docs/konsep
 - Tavily web araması (sabit şikâyet, uyarı ve haber siteleri)
 - VirusTotal API (yalnızca demo; ticari kullanım ayrı lisans gerektirir)
 
-## Hackathon notu
-
-İlk commit (4 Aralık 2026, 17:40) kodlama başlangıç saati olan 19:00'dan öncedir. O commit yalnızca repo iskeletini içerir (`README.md`, `AGENTS.md`, `CLAUDE.md`, `.gitignore`), uygulama kodu içermez. Kural gereği uygulama kodu 4 Aralık 19:00'dan sonra sıfırdan yazılmıştır.
-
 ## Ajanlar
 
 Bu repoda çalışan yapay zeka ajanlarının uyacağı kurallar `AGENTS.md` dosyasındadır.
